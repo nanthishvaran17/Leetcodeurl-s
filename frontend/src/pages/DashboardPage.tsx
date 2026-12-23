@@ -40,6 +40,40 @@ interface DashboardPageProps {
   onNavigateTab: (tab: string) => void;
 }
 
+const CONTEST_ATTENDED_STATUSES = new Set([
+  'PUBLIC',
+  'PUBLIC_ATTENDED',
+  'VIRTUAL',
+  'VIRTUAL_ATTENDED',
+  'ATTENDED',
+  'OFFICIAL',
+  'PUBLIC_LIVE',
+  'ATTENDED_ZERO',
+  'ATTENDED_SOLVED',
+]);
+
+function getStudentContestAttendance(st: any): { attended: boolean; contestSolved: number } {
+  const s = st?.stats;
+  const cStatus = String(st?.contest_status || s?.contest_status || '').toUpperCase().trim();
+  const postSolved = Number(s?.post_930_solved ?? st?.post_930_solved ?? s?.today_solved ?? st?.today_solved ?? 0);
+  const contestSolved = Number(
+    s?.weekly_contest_solved ??
+    st?.weekly_contest_solved ??
+    st?.contest_solved ??
+    s?.session_solved ??
+    st?.session_solved ??
+    0
+  );
+  const attended =
+    CONTEST_ATTENDED_STATUSES.has(cStatus) ||
+    postSolved > 0 ||
+    contestSolved > 0;
+  return {
+    attended,
+    contestSolved: contestSolved > 0 ? contestSolved : postSolved,
+  };
+}
+
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   onSelectStudent,
   onOpenImport,
@@ -192,21 +226,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       d.totalSolved += solved;
 
       // Weekly Contest Attendance & Solved Metrics Check
-      const cStatus = String((s as any).contest_status || s.stats?.contest_status || '').toUpperCase();
-      const postSolved = Number(s.stats?.post_930_solved ?? (s as any).post_930_solved ?? s.stats?.today_solved ?? (s as any).today_solved ?? 0);
-      const contestSolved = Number(s.stats?.weekly_contest_solved ?? (s as any).weekly_contest_solved ?? s.stats?.session_solved ?? (s as any).session_solved ?? 0);
-
-      const isContestAttended = cStatus === 'PUBLIC_ATTENDED' ||
-                                cStatus === 'VIRTUAL_ATTENDED' ||
-                                cStatus === 'ATTENDED' ||
-                                postSolved > 0 ||
-                                contestSolved > 0;
+      const { attended: isContestAttended, contestSolved: actualContestSolved } = getStudentContestAttendance(s);
 
       if (isContestAttended) {
         d.contestAttended += 1;
       }
 
-      const actualContestSolved = contestSolved > 0 ? contestSolved : postSolved;
       d.totalContestSolved += actualContestSolved;
 
       const score = rating > 0 ? (rating * 100000) + solved : solved;
@@ -552,17 +577,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     }
 
     // Post 9:31 AM / Weekly Contest Attendance Check
-    const sAny = s as any;
-    const stAny = st as any;
-    const cStatus = String(stAny?.contest_status || sAny?.contest_status || '').toUpperCase();
-    const postSolved = Number(sAny?.post_930_solved ?? stAny?.post_930_solved ?? sAny?.today_solved ?? stAny?.today_solved ?? 0);
-    const contestSolved = Number(sAny?.weekly_contest_solved ?? stAny?.weekly_contest_solved ?? sAny?.session_solved ?? 0);
-
-    const hasAttendedContest = cStatus === 'PUBLIC_ATTENDED' ||
-                               cStatus === 'VIRTUAL_ATTENDED' ||
-                               cStatus === 'ATTENDED' ||
-                               postSolved > 0 ||
-                               contestSolved > 0;
+    const { attended: hasAttendedContest } = getStudentContestAttendance(st);
 
     if (hasAttendedContest) {
       attendedSolversCount++;

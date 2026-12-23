@@ -2065,7 +2065,7 @@ def get_activity_aggregate(
     if student_id:
         st = db.query(Student).filter(Student.id == student_id).first()
         st_stats = st.stats if st else None
-        tot_solved = st_stats.total_solved if st_stats else 0
+        tot_solved = int(st_stats.total_solved) if (st_stats and st_stats.total_solved is not None) else 0
         tot_sub = 0
 
         daily_trend = []
@@ -2139,10 +2139,10 @@ def get_activity_aggregate(
             "relative_time": s.submission_timestamp.strftime("%b %d, %I:%M %p") if s.submission_timestamp else None
         } for s in sub_rows]
 
-        # Badges
+        # Badges (return all earned live LeetCode badges without truncation)
         badge_rows = db.query(LeetCodeBadge).filter(
             LeetCodeBadge.student_id == student_id
-        ).order_by(LeetCodeBadge.awarded_at.desc()).limit(10).all()
+        ).order_by(LeetCodeBadge.awarded_at.desc()).all()
         badges = [{
             "id": b.id,
             "name": b.display_name,

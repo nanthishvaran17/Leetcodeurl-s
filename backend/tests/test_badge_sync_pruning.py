@@ -276,6 +276,47 @@ def test_topics_languages_contest_sync_and_exact_radar_and_attended_count():
         db.close()
 
 
+def test_activity_badges_not_truncated_at_10_and_handles_none_solved():
+    from backend.routes.analytics import get_activity_aggregate
+
+    db = _make_memory_db()
+    try:
+        st = Student(
+            reg_no="732224CI044",
+            name="RITHANYA S",
+            department_id=1,
+            year_level="III",
+            username="RithanyaSivagami",
+            leetcode_url="https://leetcode.com/u/RithanyaSivagami/",
+            is_active=True,
+        )
+        db.add(st)
+        db.flush()
+        db.add(LeetCodeProfileStats(student_id=st.id, total_solved=None, sync_status="invalid_profile"))
+        sync_student_badges(
+            db,
+            st.id,
+            [{"badge_id": str(1000 + i), "display_name": f"Badge {i+1}", "awarded_at": "2026-08-01"} for i in range(13)],
+        )
+        db.commit()
+
+        res = get_activity_aggregate(
+            period="30d",
+            custom_start=None,
+            custom_end=None,
+            dept_id=None,
+            year_level=None,
+            batch=None,
+            student_id=st.id,
+            db=db,
+            current_user=None,
+        )
+        assert len(res["badges"]) == 13
+        assert res["summary"]["active_students"] == 0
+    finally:
+        db.close()
+
+
 def test_merge_phase_a_merges_skills():
     p1 = {"status": "ok", "data": {"skills": [{"topic_name": "String", "topic_slug": "string", "problems_solved": 157, "topic_tier": "fundamental"}]}}
     p2 = {"status": "ok", "data": {"skills": [

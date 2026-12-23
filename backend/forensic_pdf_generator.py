@@ -31,7 +31,9 @@ COLLEGE_LOGO_PATH = os.path.join(os.path.dirname(__file__), "assets", "nandha_em
 if not os.path.exists(COLLEGE_LOGO_PATH):
     COLLEGE_LOGO_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend", "public", "nandha_emblem.png")
 
-JUBILEE_LOGO_PATH = os.path.join(os.path.dirname(__file__), "assets", "nec_25_years_logo.png")
+JUBILEE_LOGO_PATH = os.path.join(os.path.dirname(__file__), "assets", "nec_25_years_logo_transparent.png")
+if not os.path.exists(JUBILEE_LOGO_PATH):
+    JUBILEE_LOGO_PATH = os.path.join(os.path.dirname(__file__), "assets", "nec_25_years_logo.png")
 if not os.path.exists(JUBILEE_LOGO_PATH):
     JUBILEE_LOGO_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend", "public", "nec_25_logo.png")
 
@@ -269,14 +271,14 @@ def generate_forensic_audit_pdf(
     logo_img = None
     if os.path.exists(COLLEGE_LOGO_PATH):
         try:
-            logo_img = RLImage(COLLEGE_LOGO_PATH, width=60, height=40)
+            logo_img = RLImage(COLLEGE_LOGO_PATH, width=60, height=40, mask='auto')
         except Exception:
             logo_img = None
 
     jubilee_img = None
     if os.path.exists(JUBILEE_LOGO_PATH):
         try:
-            jubilee_img = RLImage(JUBILEE_LOGO_PATH, width=52, height=52)
+            jubilee_img = RLImage(JUBILEE_LOGO_PATH, width=52, height=52, mask='auto')
         except Exception:
             jubilee_img = None
 

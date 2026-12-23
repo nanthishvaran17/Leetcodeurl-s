@@ -8,10 +8,115 @@ import datetime
 from typing import Optional, Dict, Any
 from sqlalchemy.orm import Session
 
-from backend.models import WeeklySession
+from sqlalchemy import or_
+from backend.models import WeeklySession, WeeklyPublicResult, WeeklyVirtualResult
 from backend.config.report_config import FINALIZED_STATUSES
 from backend.services.contest_discovery import get_current_ist_datetime
 from backend.logger import logger
+
+
+CONTEST_ATTENDED_STATUSES = (
+    "PUBLIC",
+    "PUBLIC_ATTENDED",
+    "ATTENDED",
+    "OFFICIAL",
+    "PUBLIC_LIVE",
+    "ATTENDED_ZERO",
+    "ATTENDED_SOLVED",
+)
+
+
+def is_test_or_mock_session(contest_name: Any, contest_id: Any = None) -> bool:
+    """
+    Return True only for genuine test/mock contest rows.
+    Normalizes '-' and '_' to spaces before matching \\b(test|mock)\\b so
+    real slugs like 'weekly-contest-533' are never falsely excluded.
+    """
+    norm_name = re.sub(r"[-_]+", " ", str(contest_name or "")).strip()
+    norm_id = re.sub(r"[-_]+", " ", str(contest_id or "")).strip()
+    if re.search(r"\b(test|mock)\b", norm_name, re.IGNORECASE):
+        return True
+    if re.search(r"\b(test|mock)\b", norm_id, re.IGNORECASE):
+        return True
+    return False
+
+
+def resolve_latest_attended_contest_session(
+    db: Session,
+    session_id: Optional[int] = None,
+) -> tuple[Optional[WeeklySession], Optional[int]]:
+    """
+    Resolve the target WeeklySession (explicit session_id, or the most recent
+    completed/live contest session that actually has recorded attendance) and
+    its extracted contest number.
+    """
+    target_session: Optional[WeeklySession] = None
+    if session_id:
+        target_session = db.query(WeeklySession).filter(WeeklySession.id == session_id).first()
+    else:
+        today_ist = get_current_ist_datetime().date()
+        sessions = db.query(WeeklySession).all()
+
+        attended_pub_ids = {
+            row[0]
+            for row in db.query(WeeklyPublicResult.session_id)
+            .filter(
+                or_(
+                    WeeklyPublicResult.participation_status.in_(CONTEST_ATTENDED_STATUSES),
+                    WeeklyPublicResult.total_contest_solved > 0,
+                )
+            )
+            .distinct()
+            .all()
+            if row[0] is not None
+        }
+        attended_vir_ids = {
+            row[0]
+            for row in db.query(WeeklyVirtualResult.session_id)
+            .filter(
+                or_(
+                    WeeklyVirtualResult.participation_status.in_(("VIRTUAL", "VIRTUAL_ATTENDED")),
+                    WeeklyVirtualResult.total_contest_solved > 0,
+                )
+            )
+            .distinct()
+            .all()
+            if row[0] is not None
+        }
+        attended_ids = attended_pub_ids | attended_vir_ids
+
+        eligible = []
+        for s in sessions:
+            if is_test_or_mock_session(s.contest_name, getattr(s, "contest_id", None)):
+                continue
+            s_date = parse_session_date(s.session_date) or datetime.date.min
+            status_up = str(s.status or "").upper().strip()
+            if status_up in ("FINALIZED", "COMPLETED", "VERIFIED") or (
+                s_date <= today_ist and status_up in ("LIVE", "ACTIVE")
+            ):
+                m = re.search(r"\d+", s.contest_name or "")
+                c_num_sort = int(m.group(0)) if m else (s.id or 0)
+                has_att = 1 if s.id in attended_ids else 0
+                is_weekly = 0 if "biweekly" in str(s.contest_name or "").lower() else 1
+                eligible.append((has_att, s_date, is_weekly, c_num_sort, s.id or 0, s))
+
+        eligible.sort(key=lambda item: item[:5], reverse=True)
+        if eligible:
+            target_session = eligible[0][5]
+        else:
+            target_session = (
+                db.query(WeeklySession)
+                .filter(WeeklySession.status.in_(["FINALIZED", "COMPLETED"]))
+                .order_by(WeeklySession.id.desc())
+                .first()
+            )
+
+    c_num: Optional[int] = None
+    if target_session and target_session.contest_name:
+        m = re.search(r"\d+", target_session.contest_name)  # type: ignore
+        if m:
+            c_num = int(m.group(0))
+    return target_session, c_num
 
 
 def parse_session_date(d_str: Any) -> Optional[datetime.date]:

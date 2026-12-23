@@ -79,9 +79,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   useEffect(() => {
     const timer = setTimeout(() => {
       import('../utils/pagePrefetch').then(({ prefetchRoute }) => {
-        prefetchRoute('dashboard');
+        ['dashboard', 'faculty-action-center', 'students', 'staff-dashboard', 'weekly-contest', 'hod-command-center'].forEach(
+          (r) => void prefetchRoute(r)
+        );
       }).catch(() => { });
-    }, 650);
+    }, 200);
     return () => clearTimeout(timer);
   }, []);
 

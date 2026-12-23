@@ -1323,6 +1323,37 @@ def fetch_and_persist_recent_submissions_sync(db: Session, student_id: int, user
     return 0
 
 
+def fetch_and_persist_topic_stats_sync(db: Session, student_id: int, username: str) -> int:
+    """Safely fetch live LeetCode tagProblemCounts for a username and reconcile lc_topic_stats."""
+    if not username:
+        return 0
+    import concurrent.futures
+    import httpx
+    from backend.leetcode_fetcher import fetch_topic_stats
+    from backend.services.badge_sync import sync_student_topics
+
+    async def _run_fetch():
+        async with httpx.AsyncClient(timeout=5.0, follow_redirects=True) as client:
+            return await fetch_topic_stats(username, client=client, retries=1)
+
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+            res = executor.submit(lambda: asyncio.run(_run_fetch())).result(timeout=6.5)
+        if isinstance(res, dict) and res.get("status") == "ok":
+            topics_raw = (res.get("data") or {}).get("topics") or []
+            if topics_raw:
+                upserted, _ = sync_student_topics(db, student_id, topics_raw)
+                db.commit()
+                return upserted
+    except Exception as exc:
+        logger.debug(f"[TOPIC_SYNC] On-demand fetch skipped for student={student_id} @{username}: {exc}")
+        try:
+            db.rollback()
+        except Exception:
+            pass
+    return 0
+
+
 def sync_single_student(student_id: int, db: Session, force_refresh: bool = True) -> Dict[str, Any]:
     """
     Performs single-student instant live refresh directly reading the AUTHORITATIVE DATABASE URL.

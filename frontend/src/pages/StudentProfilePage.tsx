@@ -132,6 +132,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
   };
 
   useEffect(() => {
+    setInsights(null);
+    setInsightsLoaded(false);
     if (student) {
       setDetail(student);
     }
@@ -179,8 +181,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
         setDetail(stRes.data);
       }
 
-      // 2. Fetch heavy AI insights in the background without blocking the modal
-      api.get(`/analytics/compare-students?ids=${encodeURIComponent(targetId)}`)
+      // 2. Fetch live-verified topic insights without stale SWR caching
+      api.get(`/analytics/compare-students`, {
+        params: { ids: targetId, _t: Date.now() },
+        headers: { 'Cache-Control': 'no-cache' },
+      })
         .then(insRes => {
           if (insRes.data && insRes.data.length > 0) {
             setInsights(insRes.data[0].insights);
@@ -327,8 +332,20 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
     notify.info('Live Sync Started', `Fetching latest LeetCode data for ${syncStudentLabel}...`, { category: 'LIVE SYNC' });
     try {
       await api.post(`/sync/student/${targetId}`);
-      const refreshed = await api.get(`/students/${encodeURIComponent(targetId)}`);
+      const refreshed = await api.get(`/students/${encodeURIComponent(targetId)}`, {
+        params: { _t: Date.now() },
+        headers: { 'Cache-Control': 'no-cache' },
+      });
       setDetail(refreshed.data);
+      api.get(`/analytics/compare-students`, {
+        params: { ids: targetId, _t: Date.now() },
+        headers: { 'Cache-Control': 'no-cache' },
+      }).then(insRes => {
+        if (insRes.data && insRes.data.length > 0) {
+          setInsights(insRes.data[0].insights);
+        }
+        setInsightsLoaded(true);
+      }).catch(() => {});
       setSyncSuccess(true);
       window.dispatchEvent(new CustomEvent("student_synced", { detail: { studentId: targetId } }));
       window.dispatchEvent(new Event("refresh_dashboard_summary"));
@@ -961,7 +978,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                         </div>
                         <div>
                           <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">AI Focus Recommendation</h3>
-                          <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Personalized algorithmic guidance</p>
+                          <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                            {insights?.is_live_verified && insights?.synced_topic_count > 0
+                              ? `Verified across ${insights.synced_topic_count} LeetCode tags`
+                              : 'Personalized algorithmic guidance'}
+                          </p>
                         </div>
                       </div>
                       {insights && (

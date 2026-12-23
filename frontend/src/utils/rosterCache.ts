@@ -68,14 +68,32 @@ export function getCachedStudents(userScope?: string | number): any[] {
 }
 
 let _pendingRosterSaveTimer: number | null = null;
+let _rosterCacheEpoch = 0;
+
+export function getCachedStudentsUpdatedAt(userScope?: string | number): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const u = getLoggedInUser();
+    const effectiveScope = userScope !== undefined ? String(userScope) : (u?.id ? String(u.id) : null);
+    const key = effectiveScope ? `nec_cached_students_${effectiveScope}` : 'nec_cached_students';
+    const ts = localStorage.getItem(`${key}_timestamp`);
+    if (!ts) return 0;
+    const parsed = Date.parse(ts);
+    return Number.isFinite(parsed) ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
 
 export function saveCachedStudents(students: any[], userScope?: string | number): void {
   if (typeof window === 'undefined' || !Array.isArray(students)) return;
   const u = getLoggedInUser();
   const effectiveScope = userScope !== undefined ? String(userScope) : (u?.id ? String(u.id) : null);
   const key = effectiveScope ? `nec_cached_students_${effectiveScope}` : 'nec_cached_students';
+  const epochAtSchedule = _rosterCacheEpoch;
 
   const persist = () => {
+    if (epochAtSchedule !== _rosterCacheEpoch) return;
     try {
       localStorage.setItem(key, JSON.stringify(students));
       localStorage.setItem(`${key}_timestamp`, new Date().toISOString());
@@ -148,15 +166,29 @@ export function saveCachedSummary(summary: any, userScope?: string | number): vo
 
 export function clearAllStudentCaches(): void {
   if (typeof window === 'undefined') return;
+  _rosterCacheEpoch += 1;
+  if (_pendingRosterSaveTimer !== null) {
+    window.clearTimeout(_pendingRosterSaveTimer);
+    _pendingRosterSaveTimer = null;
+  }
   try {
-    const keysToRemove: string[] = [];
+    const lsKeysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && (key.startsWith('nec_cached_students') || key.startsWith('nec_cached_summary'))) {
-        keysToRemove.push(key);
+        lsKeysToRemove.push(key);
       }
     }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
+    lsKeysToRemove.forEach(k => localStorage.removeItem(k));
+
+    const ssKeysToRemove: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key && (key.startsWith('nec_my_') || key.startsWith('swr_'))) {
+        ssKeysToRemove.push(key);
+      }
+    }
+    ssKeysToRemove.forEach(k => sessionStorage.removeItem(k));
   } catch (e) {
     console.warn('Could not clear student caches:', e);
   }

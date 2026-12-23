@@ -47,8 +47,28 @@ if (typeof window !== 'undefined') {
     const p = window.location.pathname || '/';
     const h = window.location.hash || '';
     const isAdminOrVerify = p.startsWith('/admin') || p.startsWith('/verify') || h.includes('dev-studio');
-    if (!localStorage.getItem('token') && !isAdminOrVerify) {
+    const hasToken = Boolean(localStorage.getItem('token'));
+    if (!hasToken && !isAdminOrVerify) {
       void import('./pages/LoginPage');
+    } else if (hasToken && !isAdminOrVerify) {
+      // Preload core authenticated shell & role landing page in parallel with stylesheet load (zero waterfall)
+      void import('./components/Navbar');
+      void import('./components/Sidebar');
+      try {
+        const rawUser = localStorage.getItem('user');
+        const parsed = rawUser ? JSON.parse(rawUser) : null;
+        const roleClean = String(parsed?.role || '').trim().toLowerCase();
+        if (['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes(roleClean)) {
+          void import('./pages/FacultyActionCenter');
+          void import('./pages/StaffDashboardView');
+        } else if (roleClean === 'student') {
+          void import('./pages/StudentDashboardView');
+        } else {
+          void import('./pages/DashboardPage');
+        }
+      } catch {
+        void import('./pages/DashboardPage');
+      }
     }
   } catch { }
 }
@@ -84,7 +104,7 @@ async function waitForMainStylesheet(): Promise<void> {
           el.media = 'all';
         });
         resolve();
-      }, 350)
+      }, 150)
     ),
   ]);
 }

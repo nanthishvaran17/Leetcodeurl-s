@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CheckSquare, Square, Users, Sparkles,
@@ -23,6 +23,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
+import { getCachedGetSync } from '../services/api';
 import { useDebounce } from '../hooks/useDebounce';
 import { isValidWhatsAppPhone, formatDisplayPhone, buildWhatsAppDirectUrl } from '../utils/phoneUtils';
 
@@ -1410,11 +1411,19 @@ const UpdateModal: React.FC<{
 
 // Main Page 
 export const FacultyActionCenter: React.FC = () => {
-  const [kpis, setKpis] = useState<FacultyActionKPIs | null>(null);
-  const [items, setItems] = useState<FacultyActionItem[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [filteredCount, setFilteredCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const initialPageSize = typeof window !== 'undefined' && window.innerWidth < 768 ? 10 : 50;
+  const cachedInitKpis = getCachedGetSync<FacultyActionKPIs>('/intelligence/faculty/actions/kpis', { params: {} });
+  const cachedInitList = getCachedGetSync<{ items: FacultyActionItem[]; total: number; total_count: number; filtered_count: number }>(
+    '/intelligence/faculty/actions',
+    { params: { page: 1, page_size: initialPageSize, sort_by: 'priority_score', sort_dir: 'desc' } }
+  );
+
+  const [kpis, setKpis] = useState<FacultyActionKPIs | null>(cachedInitKpis);
+  const [items, setItems] = useState<FacultyActionItem[]>(cachedInitList?.items || []);
+  const hasItemsRef = useRef<boolean>((cachedInitList?.items?.length || 0) > 0);
+  const [totalCount, setTotalCount] = useState(cachedInitList?.total_count ?? cachedInitList?.total ?? 0);
+  const [filteredCount, setFilteredCount] = useState(cachedInitList?.filtered_count ?? cachedInitList?.total ?? 0);
+  const [loading, setLoading] = useState(!(cachedInitList?.items && cachedInitList.items.length > 0));
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
 
@@ -1634,7 +1643,7 @@ export const FacultyActionCenter: React.FC = () => {
   }, []);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    if (!hasItemsRef.current) setLoading(true);
     try {
       const params: Record<string, any> = { page, page_size: pageSize, sort_by: sortBy, sort_dir: sortDir };
       if (filterPriority) params.priority = filterPriority;
@@ -1658,7 +1667,9 @@ export const FacultyActionCenter: React.FC = () => {
         getFacultyActionsList(params)
       ]);
       setKpis(kpiRes);
-      setItems(listRes.items || []);
+      const nextItems = listRes.items || [];
+      hasItemsRef.current = nextItems.length > 0;
+      setItems(nextItems);
       setTotalCount(listRes.total_count ?? listRes.total);
       setFilteredCount(listRes.filtered_count ?? listRes.total);
     } catch (err: any) {

@@ -1843,11 +1843,13 @@ app.include_router(deep_tech_intelligence.router)
 app.include_router(scheduler.router)
 
 
-from backend.routes import stats_snapshot, staff_verification, dev_studio
+from backend.routes import stats_snapshot, staff_verification, dev_studio, code_similarity
 app.include_router(stats_snapshot.router, prefix="/api")
 app.include_router(stats_snapshot.router)
 app.include_router(url_import.router, prefix="/api")
 app.include_router(contest_integrity.router, prefix="/api")
+app.include_router(code_similarity.router, prefix="/api")
+app.include_router(code_similarity.router, include_in_schema=False)
 app.include_router(staff_verification.router)
 app.include_router(dev_studio.router, prefix="/api/dev-studio")
 # Mount Static File Directories

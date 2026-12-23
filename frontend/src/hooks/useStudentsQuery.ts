@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { studentLiveStore } from '../stores/studentLiveStore';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { getCachedStudents, saveCachedStudents, isFacultyUser } from '../utils/rosterCache';
+import { getCachedStudents, getCachedStudentsUpdatedAt, saveCachedStudents, isFacultyUser } from '../utils/rosterCache';
 import { StudentEntity } from '../types/student';
 
 function parseUtcTime(timeStr?: string | null): number {
@@ -22,11 +22,20 @@ export const useStudentsQuery = () => {
 
   const query = useQuery<StudentEntity[]>({
     queryKey,
-    initialData: () => (isFaculty ? getCachedStudents(user?.id) : getCachedStudents()) as StudentEntity[],
+    initialData: () => {
+      const cached = getCachedStudents(user?.id) as StudentEntity[];
+      // Never return [] as initialData: TanStack Query v5 treats non-undefined values as fresh!
+      return cached && cached.length > 0 ? cached : undefined;
+    },
+    initialDataUpdatedAt: () => {
+      const cached = getCachedStudents(user?.id);
+      if (!cached || cached.length === 0) return 0;
+      return getCachedStudentsUpdatedAt(user?.id) || 0;
+    },
     queryFn: async () => {
       const res = await api.get('/students/leaderboard-fast');
       const data = Array.isArray(res.data) ? res.data : [];
-      saveCachedStudents(data, isFaculty ? user?.id : undefined);
+      saveCachedStudents(data, user?.id);
 
       if (isFaculty && data.length === 0) {
         return [];

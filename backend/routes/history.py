@@ -24,6 +24,7 @@ from backend.models import Student, StudentStatSnapshot, Department, User
 from backend.schemas import StudentStatSnapshotOut, ImproverOut
 from backend.security import get_current_user_optional
 from backend.services.authorization_service import apply_role_based_student_filter
+from backend.cache import cache
 
 router = APIRouter(prefix="/api", tags=["History & Growth Intelligence"])
 
@@ -745,73 +746,79 @@ def get_top_improvers(
     Returns top problem solving improvers (biggest delta) over specified period.
     Supports filtering by department code/id and academic year.
     """
-    cutoff = _growth_cutoff(period)
-    students = _filtered_growth_students(db, dept, dept_id, year, year_level, current_user=current_user)
-    growth = _derived_growth(db, students, cutoff, period=period)
-    
-    results = []
-    for student in students:
-        values = growth.get(getattr(student, "id"), {"growth_status": "UNKNOWN", "total": None, "easy": None, "medium": None, "hard": None, "rating": None})
-        if values.get("growth_status") != "VERIFIED":
-            continue
-        # In specific time windows ('today', '7d', '30d'), only students with active problem solve growth are displayed
-        if period in ("today", "7d", "30d") and (values.get("delta_total") or 0) <= 0:
-            continue
-        results.append((student, values))
+    user_scope = f"{current_user.id}:{current_user.role}" if current_user else "public"
+    cache_key = f"growth_improvers_v1:{user_scope}:{period}:{dept}:{dept_id}:{year}:{year_level}:{limit}"
 
-    def _safe_neg(val):
-        return -val if val is not None else float('inf')
+    def _compute():
+        cutoff = _growth_cutoff(period)
+        students = _filtered_growth_students(db, dept, dept_id, year, year_level, current_user=current_user)
+        growth = _derived_growth(db, students, cutoff, period=period)
         
-    results.sort(key=lambda item: (
-        _safe_neg(item[1].get("delta_total")),
-        _safe_neg(item[1].get("delta_hard")),
-        _safe_neg(item[1].get("delta_medium")),
-        _safe_neg(item[1].get("delta_easy")),
-        _safe_neg(item[1].get("delta_rating")),
-        -((item[0].stats.total_solved or 0) if item[0].stats else 0),
-        item[0].name.lower(),
-        item[0].id
-    ))
-    results = results[:limit]
+        results = []
+        for student in students:
+            values = growth.get(getattr(student, "id"), {"growth_status": "UNKNOWN", "total": None, "easy": None, "medium": None, "hard": None, "rating": None})
+            if values.get("growth_status") != "VERIFIED":
+                continue
+            # In specific time windows ('today', '7d', '30d'), only students with active problem solve growth are displayed
+            if period in ("today", "7d", "30d") and (values.get("delta_total") or 0) <= 0:
+                continue
+            results.append((student, values))
 
-    improvers = []
-    for st, values in results:
-        dept_code = st.department.code if st.department else "CSE"
-        sec_name = st.section.name if st.section else None
-        cur_solved = values.get("total_solved") or (
-            ((st.stats.easy_solved or 0) + (st.stats.medium_solved or 0) + (st.stats.hard_solved or 0)) if st.stats else 0
-        )
-        cur_rating = st.stats.contest_rating if st.stats else None
-        username = st.username
-        profile_url = f"https://leetcode.com/u/{username}/" if username else None
-
-        improvers.append(ImproverOut(
-            student_id=st.id,
-            reg_no=st.reg_no,
-            name=st.name,
-            department_code=dept_code,
-            year_level=st.year_level,
-            section_name=sec_name,
-            username=username,
-            profile_url=profile_url,
-            total_solved=cur_solved,
-            easy_solved=st.stats.easy_solved or 0 if st.stats else 0,
-            medium_solved=st.stats.medium_solved or 0 if st.stats else 0,
-            hard_solved=st.stats.hard_solved or 0 if st.stats else 0,
-            delta_solved=values.get("delta_total") if period != "all" else cur_solved,
-            delta_easy=values.get("delta_easy") if period != "all" else (st.stats.easy_solved or 0 if st.stats else 0),
-            delta_medium=values.get("delta_medium") if period != "all" else (st.stats.medium_solved or 0 if st.stats else 0),
-            delta_hard=values.get("delta_hard") if period != "all" else (st.stats.hard_solved or 0 if st.stats else 0),
-            delta_rating=values.get("delta_rating") if period != "all" else None,
-            growth_status=values.get("growth_status") if period != "all" else None,
-            current_status=values.get("current_status"),
-            conflict_reason=values.get("conflict_reason"),
-            baseline=values.get("baseline"),
-            current=values.get("current"),
-            current_contest_rating=cur_rating
+        def _safe_neg(val):
+            return -val if val is not None else float('inf')
+            
+        results.sort(key=lambda item: (
+            _safe_neg(item[1].get("delta_total")),
+            _safe_neg(item[1].get("delta_hard")),
+            _safe_neg(item[1].get("delta_medium")),
+            _safe_neg(item[1].get("delta_easy")),
+            _safe_neg(item[1].get("delta_rating")),
+            -((item[0].stats.total_solved or 0) if item[0].stats else 0),
+            item[0].name.lower(),
+            item[0].id
         ))
+        results = results[:limit]
 
-    return improvers
+        improvers = []
+        for st, values in results:
+            dept_code = st.department.code if st.department else "CSE"
+            sec_name = st.section.name if st.section else None
+            cur_solved = values.get("total_solved") or (
+                ((st.stats.easy_solved or 0) + (st.stats.medium_solved or 0) + (st.stats.hard_solved or 0)) if st.stats else 0
+            )
+            cur_rating = st.stats.contest_rating if st.stats else None
+            username = st.username
+            profile_url = f"https://leetcode.com/u/{username}/" if username else None
+
+            improvers.append(ImproverOut(
+                student_id=st.id,
+                reg_no=st.reg_no,
+                name=st.name,
+                department_code=dept_code,
+                year_level=st.year_level,
+                section_name=sec_name,
+                username=username,
+                profile_url=profile_url,
+                total_solved=cur_solved,
+                easy_solved=st.stats.easy_solved or 0 if st.stats else 0,
+                medium_solved=st.stats.medium_solved or 0 if st.stats else 0,
+                hard_solved=st.stats.hard_solved or 0 if st.stats else 0,
+                delta_solved=values.get("delta_total") if period != "all" else cur_solved,
+                delta_easy=values.get("delta_easy") if period != "all" else (st.stats.easy_solved or 0 if st.stats else 0),
+                delta_medium=values.get("delta_medium") if period != "all" else (st.stats.medium_solved or 0 if st.stats else 0),
+                delta_hard=values.get("delta_hard") if period != "all" else (st.stats.hard_solved or 0 if st.stats else 0),
+                delta_rating=values.get("delta_rating") if period != "all" else None,
+                growth_status=values.get("growth_status") if period != "all" else None,
+                current_status=values.get("current_status"),
+                conflict_reason=values.get("conflict_reason"),
+                baseline=values.get("baseline"),
+                current=values.get("current"),
+                current_contest_rating=cur_rating
+            ).model_dump())
+
+        return improvers
+
+    return cache.get_or_compute(cache_key, _compute, ttl_seconds=45, tags=["students", "growth"])
 
 
 @router.get("/growth/options")

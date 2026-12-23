@@ -1398,10 +1398,11 @@ export const HODCommandCenter: React.FC = () => {
     }
   }, [isHod, isGlobalAdmin, defaultDeptValue, selectedDept, user?.authorized_department_ids, user?.department_id, departments.length]);
 
-  // Summary & Metadata with Instant SWR Session Hydration
+  // Summary & Metadata with Instant User-Scoped SWR Session Hydration
+  const hodCacheKey = `swr_hod_summary_${user?.id || 'anon'}`;
   const [summary, setSummary] = useState<CommandCenterSummary | null>(() => {
     try {
-      const cached = sessionStorage.getItem('swr_hod_summary');
+      const cached = sessionStorage.getItem(hodCacheKey);
       return cached ? JSON.parse(cached) : null;
     } catch {
       return null;
@@ -1466,7 +1467,7 @@ export const HODCommandCenter: React.FC = () => {
   }, [staffList, isDepartmentalHod]);
   const [loading, setLoading] = useState<boolean>(() => {
     try {
-      return !sessionStorage.getItem('swr_hod_summary');
+      return !sessionStorage.getItem(hodCacheKey);
     } catch {
       return true;
     }
@@ -1568,7 +1569,13 @@ export const HODCommandCenter: React.FC = () => {
 
   // Load Scope Data
   const loadScopedData = useCallback(async (isInitial = false, isRefresh = false) => {
-    if (isInitial) setLoading(true); else setScopeLoading(true);
+    if (isInitial) {
+      let hasCached = false;
+      try { hasCached = Boolean(sessionStorage.getItem(hodCacheKey)); } catch { }
+      if (!hasCached) setLoading(true);
+    } else {
+      setScopeLoading(true);
+    }
     setError(null);
 
     const deptId = selectedDept !== 'ALL' ? Number(selectedDept) : undefined;
@@ -1588,7 +1595,7 @@ export const HODCommandCenter: React.FC = () => {
         refresh: isRefresh
       });
       setSummary(summaryData);
-      try { sessionStorage.setItem('swr_hod_summary', JSON.stringify(summaryData)); } catch { }
+      try { sessionStorage.setItem(hodCacheKey, JSON.stringify(summaryData)); } catch { }
       if (summaryData.staff_list) setStaffList(summaryData.staff_list);
       setLastLiveTimestamp(new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }));
     } catch (err: any) {

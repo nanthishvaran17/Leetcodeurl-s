@@ -7,10 +7,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from backend.database import Base
-from backend.models import WeeklySession
+from backend.models import WeeklySession, WeeklyPublicResult
 from backend.services.weekly_session_resolver import (
     resolve_weekly_sessions,
-    extract_contest_number
+    extract_contest_number,
+    is_test_or_mock_session,
+    resolve_latest_attended_contest_session,
 )
 
 
@@ -88,6 +90,34 @@ class TestWeeklySessionResolver(unittest.TestCase):
         self.assertEqual(res["resolution_mode"], "cli_override")
         self.assertEqual(res["current_week_session"].id, 2)
         self.assertEqual(res["last_week_session"].id, 1)
+
+    def test_case5_latest_attended_contest_excludes_empty_biweekly_and_keeps_weekly_slug(self):
+        """Real slugs like 'weekly-contest-533' must not be excluded by 'test' substring, and attended sessions beat empty finalized ones."""
+        self.assertFalse(is_test_or_mock_session("Weekly Contest 533", "weekly-contest-533"))
+        self.assertTrue(is_test_or_mock_session("Weekly Contest Test", "weekly-contest-533"))
+        self.assertTrue(is_test_or_mock_session("Weekly Contest 999", "test-session-1"))
+        self.assertTrue(is_test_or_mock_session("Mock Contest", "mock_contest_1"))
+
+        s533 = WeeklySession(
+            id=28, week_number=28, contest_id="weekly-contest-533",
+            contest_name="Weekly Contest 533", session_date="20.12.2026", status="FINALIZED"
+        )
+        s_biweek = WeeklySession(
+            id=29, week_number=29, contest_id="biweekly-contest-198",
+            contest_name="Biweekly Contest 198", session_date="19.12.2026", status="FINALIZED"
+        )
+        self.db.add_all([s533, s_biweek])
+        self.db.flush()
+        self.db.add(WeeklyPublicResult(
+            session_id=28, student_id=1, reg_no="732224CC001", name="Test Student",
+            dept="CSE(CS)", year="III", participation_status="PUBLIC_ATTENDED", total_contest_solved=2
+        ))
+        self.db.commit()
+
+        sess, c_num = resolve_latest_attended_contest_session(self.db)
+        self.assertIsNotNone(sess)
+        self.assertEqual(sess.id, 28)
+        self.assertEqual(c_num, 533)
 
 
 if __name__ == "__main__":

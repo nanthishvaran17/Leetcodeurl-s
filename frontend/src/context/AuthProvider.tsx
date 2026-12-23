@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import type { User as FirebaseUser } from 'firebase/auth';
 import api, { clearApiCache } from '../services/api';
 import { clearContestCache } from '../services/contestCache';
+import { clearAllStudentCaches } from '../utils/rosterCache';
+import { resetRoutePrefetchCache, warmupPriorityRoutes } from '../utils/pagePrefetch';
 import { queryClient } from '../lib/react-query';
 import { AuthState, AuthUser } from '../services/auth/authTypes';
 import { isMobileBrowser } from '../utils/deviceDetect';
@@ -147,12 +149,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSavedTimeZonePreference(formattedUser.profile_metadata.timezone);
     }
     setUser(formattedUser);
-    localStorage.setItem('user', JSON.stringify(formattedUser));
+    // Clear every cached store BEFORE writing new user so old-session data never leaks across re-login
+    try { sessionStorage.clear(); } catch (_e) { }
     studentLiveStore.clear();
     clearApiCache();
+    clearAllStudentCaches();
     clearContestCache();
-    // Flush all React Query in-memory cache so role-scoped queries re-fetch fresh data
+    resetRoutePrefetchCache();
     queryClient.clear();
+    localStorage.setItem('user', JSON.stringify(formattedUser));
     clearAuthError();
     setAuthState('AUTHORIZED');
 
@@ -161,6 +166,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.dispatchEvent(new CustomEvent('nec_auth_changed', { detail: { user: formattedUser, action: 'login' } }));
       window.dispatchEvent(new CustomEvent('departments_changed'));
     }
+
+    // Immediately warm up role-accessible pages & APIs right after login
+    warmupPriorityRoutes(formattedUser.role, formattedUser);
 
     // Instantly sync mobile push notification device token to user account
     try {
@@ -205,7 +213,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     studentLiveStore.clear();
     clearAdminOtpVerification();
     clearApiCache();
+    clearAllStudentCaches();
     clearContestCache();
+    resetRoutePrefetchCache();
     // Flush all React Query in-memory cache to prevent stale data leaking to next session
     queryClient.clear();
 

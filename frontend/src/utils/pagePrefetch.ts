@@ -74,11 +74,23 @@ const pageImportMap: Record<string, () => Promise<any>> = {
 const prefetchedPages = new Set<string>();
 
 import api from '../services/api';
+import { queryClient } from '../lib/react-query';
+import { saveCachedStudents } from './rosterCache';
+import { prefetchContest } from '../services/contestCache';
 
 /**
  * Prefetches primary API payload on hover/touch intent so tab clicks render in < 1ms from memory
  */
 const prefetchedRouteData = new Map<string, number>();
+let lastWarmupSignature = '';
+let lastWarmupAt = 0;
+
+export function resetRoutePrefetchCache(): void {
+  prefetchedRouteData.clear();
+  lastWarmupSignature = '';
+  lastWarmupAt = 0;
+}
+
 const ROUTE_API_PREFETCH_MAP: Record<string, string[]> = {
   'dashboard': ['/sessions/dashboard-summary', '/analytics/department-comparison'],
   'students': ['/students/leaderboard-fast'],
@@ -90,17 +102,21 @@ const ROUTE_API_PREFETCH_MAP: Record<string, string[]> = {
   'hod-command-center': ['/command-center/summary', '/command-center/departments'],
   'hod': ['/command-center/summary'],
   'command-center': ['/command-center/summary'],
+  'faculty-action-center': ['/intelligence/faculty/actions/kpis'],
+  'faculty': ['/intelligence/faculty/actions/kpis'],
   'system-health': ['/system/health'],
   'growth': ['/growth/improvers'],
+  'reports': ['/reports/available-sundays', '/reports/email-logs', '/reports/hod-snapshots'],
+  'compare': ['/students/leaderboard-fast'],
   'public': ['/public/leaderboard'],
   'settings': ['/settings', '/settings/audit-logs'],
   'hr-candidate-finder': ['/hr-candidate-finder/candidates'],
-  'staff-dashboard': ['/faculty-assignments/my-mentoring-summary', '/faculty-assignments/my-students'],
+  'staff-dashboard': ['/faculty-assignments/my-mentoring-summary', '/faculty-assignments/my-students', '/faculty-assignments/priority-students'],
   'staff': ['/faculty-assignments/my-mentoring-summary', '/faculty-assignments/my-students'],
   'ai-control-center': ['/ai/health', '/ai/status'],
   'accreditation-studio': ['/accreditation/overview'],
   'contest-integrity': ['/contest-integrity/summary'],
-  'hall-of-fame': ['/analytics/hall-of-fame'],
+  'hall-of-fame': ['/sessions/dashboard-summary', '/students/leaderboard-fast'],
 };
 
 export function prefetchRouteData(routeId: string): void {
@@ -122,23 +138,26 @@ export function prefetchRouteData(routeId: string): void {
 /**
  * Prefetches a specific route bundle on hover or touch intent
  */
-export function prefetchRoute(routeId: string): void {
+export function prefetchRoute(routeId: string): Promise<void> {
   const normalized = routeId.trim().toLowerCase();
-  if (prefetchedPages.has(normalized)) return;
+  if (prefetchedPages.has(normalized)) return Promise.resolve();
   
   const loader = pageImportMap[normalized];
   if (loader) {
     prefetchedPages.add(normalized);
-    loader().catch(() => {
+    return loader().catch(() => {
       prefetchedPages.delete(normalized); // Allow retry on error
     });
   }
+  return Promise.resolve();
 }
 
 /**
- * Automatically warms up all core application views & key APIs during browser idle time
+ * Jet-speed post-login warmup: preloads role-relevant JS bundles AND hydrates
+ * React Query + SWR memory caches across pages in non-blocking waves so
+ * every tab switch feels instantaneous with zero loading spinners.
  */
-export function warmupPriorityRoutes(userRole?: string): void {
+export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
   if (typeof window === 'undefined') return;
 
   // Never run automatic batch prefetching during synthetic audits (Lighthouse/PageSpeed) or bot crawls
@@ -154,43 +173,164 @@ export function warmupPriorityRoutes(userRole?: string): void {
     return;
   }
 
-  // Respect Save-Data mode or slow 2G/3G connections
+  // Respect Save-Data mode or slow 2G connections
   const conn = (navigator as any).connection;
   if (conn && (conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g')) {
     return;
   }
 
-  const roleLower = (userRole || '').trim().toLowerCase();
+  let resolvedUser = userObj;
+  if (!resolvedUser) {
+    try {
+      const raw = localStorage.getItem('user');
+      if (raw) resolvedUser = JSON.parse(raw);
+    } catch { }
+  }
+  const roleStr = userRole || resolvedUser?.role || '';
+  const roleLower = String(roleStr).trim().toLowerCase();
+  const userId = resolvedUser?.id ? String(resolvedUser.id) : 'anon';
+  const warmupSig = `${userId}:${roleLower}`;
+  const now = Date.now();
+  if (lastWarmupSignature === warmupSig && now - lastWarmupAt < 60_000) {
+    return;
+  }
+  lastWarmupSignature = warmupSig;
+  lastWarmupAt = now;
+
   const isExecOrHod = ['admin', 'super admin', 'super_admin', 'administrator', 'principal', 'management', 'director', 'hod', 'department hod', 'department_hod'].includes(roleLower);
-  const isStaffOrFaculty = ['faculty', 'staff', 'mentor', 'advisor', 'tutor'].some(r => roleLower.includes(r));
+  const isStaffOrFaculty = ['faculty', 'staff', 'mentor', 'advisor', 'tutor', 'professor'].some(r => roleLower.includes(r));
+  const isStudent = roleLower === 'student';
 
-  // Gently warm only top role-relevant route JS chunks after post-login frame settles;
-  // data payloads are prefetched on hover/touch intent via prefetchRouteData to avoid clogging mobile HTTP pools.
-  const coreRoutes = [
-    'dashboard',
-    'students',
-    'weekly-contest',
-    ...(isStaffOrFaculty ? ['staff-dashboard', 'faculty-action-center'] : []),
-    ...(isExecOrHod ? ['hod-command-center', 'departments'] : []),
-    'account-settings',
-  ];
+  const tier1Routes = isStudent
+    ? ['student-dashboard', 'dashboard', 'weekly-contest', 'account-settings']
+    : [
+        ...(isStaffOrFaculty ? ['faculty-action-center', 'staff-dashboard'] : []),
+        ...(isExecOrHod ? ['hod-command-center'] : []),
+        'dashboard',
+        'students',
+        'weekly-contest',
+      ];
 
-  const runWarmup = () => {
-    let index = 0;
-    const interval = setInterval(() => {
-      if (index < coreRoutes.length) {
-        prefetchRoute(coreRoutes[index]);
-      } else {
-        clearInterval(interval);
-        return;
-      }
-      index++;
-    }, 350);
+  const tier2Routes = isStudent
+    ? ['public', 'growth', 'compare']
+    : [
+        'departments',
+        'growth',
+        'quality',
+        'compare',
+        'reports',
+        'data-issues',
+        'messages',
+        'account-settings',
+        ...(isExecOrHod ? ['hr-candidate-finder', 'settings'] : []),
+      ];
+
+  const roleKey = roleLower ? roleLower.replace(/\s+/g, '_') : 'none';
+  const studentQueryKey = ['students', 'canonical', `${roleKey}_${userId}`];
+  const actionPageSize = typeof window !== 'undefined' && window.innerWidth < 768 ? 10 : 50;
+
+  const runTier1 = () => {
+    // 1. Preload JS chunks for instant navigation
+    tier1Routes.forEach((r) => void prefetchRoute(r));
+
+    if (isStudent) {
+      void queryClient.prefetchQuery({
+        queryKey: ['dashboard', 'summary'],
+        queryFn: () => api.get('/sessions/dashboard-summary').then(r => r.data),
+      });
+      void queryClient.prefetchQuery({
+        queryKey: ['contests', 'current-session'],
+        queryFn: () => api.get('/contests/current-session').then(r => r.data),
+      });
+      return;
+    }
+
+    // 2. Hydrate core React Query stores in parallel
+    void queryClient.prefetchQuery({
+      queryKey: ['dashboard', 'summary'],
+      queryFn: () => api.get('/sessions/dashboard-summary').then(r => r.data),
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ['dashboard', 'departments'],
+      queryFn: () => api.get('/analytics/department-comparison').then(r => {
+        if (Array.isArray(r.data)) return r.data;
+        if (Array.isArray(r.data?.departments)) return r.data.departments;
+        if (Array.isArray(r.data?.data)) return r.data.data;
+        return [];
+      }),
+    });
+    void queryClient.prefetchQuery({
+      queryKey: studentQueryKey,
+      queryFn: async () => {
+        const res = await api.get('/students/leaderboard-fast');
+        const list = Array.isArray(res.data) ? res.data : [];
+        if (list.length > 0) saveCachedStudents(list, resolvedUser?.id);
+        return list;
+      },
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ['contests', 'current-session'],
+      queryFn: () => api.get('/contests/current-session').then(r => r.data),
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ['contests', 'sessions-list'],
+      queryFn: async () => {
+        const res = await api.get('/contests/sessions');
+        const list = Array.isArray(res.data) ? res.data : [];
+        const latestWithAttendance = list.find((s: any) => ((s.officialParticipants || 0) + (s.virtualParticipants || 0)) > 0) || list[0];
+        if (latestWithAttendance?.sessionId) {
+          prefetchContest(latestWithAttendance.sessionId);
+        }
+        return list;
+      },
+    });
+
+    // 3. Role-specific first-screen payloads
+    if (isStaffOrFaculty || isExecOrHod) {
+      void api.get('/intelligence/faculty/actions/kpis', { params: {} }).catch(() => {});
+      void api.get('/intelligence/faculty/actions', {
+        params: { page: 1, page_size: actionPageSize, sort_by: 'priority_score', sort_dir: 'desc' },
+      }).catch(() => {});
+    }
+    if (isStaffOrFaculty) {
+      void api.get('/faculty-assignments/my-mentoring-summary').then(res => {
+        if (res?.data) sessionStorage.setItem(`nec_my_mentoring_summary_${userId}`, JSON.stringify(res.data));
+      }).catch(() => {});
+      void api.get('/faculty-assignments/my-students').then(res => {
+        const list = Array.isArray(res?.data?.students) ? res.data.students : (Array.isArray(res?.data) ? res.data : []);
+        if (list.length > 0) sessionStorage.setItem(`nec_my_assigned_students_${userId}`, JSON.stringify(list));
+      }).catch(() => {});
+      void api.get('/faculty-assignments/priority-students').then(res => {
+        const list = Array.isArray(res?.data?.students) ? res.data.students : (Array.isArray(res?.data) ? res.data : []);
+        if (list.length > 0) sessionStorage.setItem(`nec_my_priority_students_${userId}`, JSON.stringify(list));
+      }).catch(() => {});
+    }
+    if (isExecOrHod) {
+      void api.get('/command-center/departments').catch(() => {});
+    }
   };
 
-  if ('requestIdleCallback' in window) {
-    (window as any).requestIdleCallback(() => setTimeout(runWarmup, 2200), { timeout: 4500 });
-  } else {
-    setTimeout(runWarmup, 2500);
-  }
+  const runTier2 = () => {
+    tier2Routes.forEach((r) => void prefetchRoute(r));
+    if (isStudent) return;
+
+    void queryClient.prefetchQuery({
+      queryKey: ['dashboard', 'dataQuality'],
+      queryFn: () => api.get('/analytics/data-quality').then(r => r.data),
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ['contests', 'post-930-solvers'],
+      queryFn: () => api.get('/contests/post-930-solvers').then(r => r.data),
+    });
+    void api.get('/growth/improvers', { params: { period: '7d', limit: 200 } }).catch(() => {});
+    void api.get('/data-issues/summary').catch(() => {});
+    void api.get('/reports/available-sundays').catch(() => {});
+    if (isExecOrHod) {
+      void api.get('/command-center/summary').catch(() => {});
+    }
+  };
+
+  // Wave 1 runs immediately after initial frame paints (~60ms); Wave 2 warms all remaining tabs (~450ms)
+  setTimeout(runTier1, 60);
+  setTimeout(runTier2, 450);
 }

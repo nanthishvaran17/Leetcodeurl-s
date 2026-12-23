@@ -297,7 +297,7 @@ def export_weekly_performance_pdf(dataset: dict) -> bytes:
         img_flow = None
         if os.path.exists(logo_path):
             try:
-                img_flow = Image(logo_path, width=42, height=42)
+                img_flow = Image(logo_path, width=42, height=42, mask='auto')
             except Exception:
                 pass
 

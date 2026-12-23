@@ -393,6 +393,8 @@ def _add_institutional_header(story: list, title_text: str, subtitle_text: str, 
 
     # 2. Right 25 Years Jubilee Logo
     logo25_candidates = [
+        os.path.join(backend_dir, "assets", "nec_25_years_logo_transparent.png"),
+        os.path.join(repo_root, "frontend", "public", "nec_25_years_logo_transparent.png"),
         os.path.join(repo_root, "frontend", "public", "nec_25_logo.png"),
         os.path.join(backend_dir, "static", "nec_25_logo.png"),
         os.path.join(backend_dir, "assets", "nec_25_years_logo.png"),
@@ -404,7 +406,7 @@ def _add_institutional_header(story: list, title_text: str, subtitle_text: str, 
     img_left = None
     if emblem_path and os.path.exists(emblem_path):
         try:
-            img_left = Image(emblem_path, width=1.35*inch, height=0.60*inch)
+            img_left = Image(emblem_path, width=0.91*inch, height=0.60*inch, mask='auto')
             img_left.hAlign = 'LEFT'
         except Exception:
             img_left = None
@@ -412,7 +414,7 @@ def _add_institutional_header(story: list, title_text: str, subtitle_text: str, 
     img_right = None
     if logo25_path and os.path.exists(logo25_path):
         try:
-            img_right = Image(logo25_path, width=1.35*inch, height=0.60*inch)
+            img_right = Image(logo25_path, width=0.64*inch, height=0.64*inch, mask='auto')
             img_right.hAlign = 'RIGHT'
         except Exception:
             img_right = None

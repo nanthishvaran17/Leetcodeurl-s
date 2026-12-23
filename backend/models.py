@@ -3652,3 +3652,31 @@ class ContestSubmissionCode(Base):
 
     session = relationship("WeeklySession", backref="submission_codes")
     student = relationship("Student", backref="contest_codes")
+
+
+class CodeSimilarityReview(Base):
+    """
+    Persistent Faculty / HOD / Admin review & questioning record for repeated or copied contest submissions.
+    """
+    __tablename__ = "code_similarity_reviews"
+    __table_args__ = (
+        UniqueConstraint("session_id", "q_idx", "student_id", name="uq_code_sim_review_sess_q_student"),
+        Index("ix_code_sim_review_lookup", "session_id", "q_idx", "student_id"),
+        {"extend_existing": True},
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, ForeignKey("weekly_sessions.id"), nullable=False, index=True)
+    q_idx = Column(Integer, nullable=False)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    cluster_hash = Column(String(64), nullable=True, index=True)
+    similarity_pct = Column(Float, default=100.0)
+    match_type = Column(String(30), default="EXACT_COPY")
+    status = Column(String(30), default="QUESTION_RAISED", index=True)  # FLAGGED, QUESTION_RAISED, CONFIRMED_COPY, DISMISSED
+    question_note = Column(Text, nullable=True)
+    reviewed_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    reviewed_by_name = Column(String(120), nullable=True)
+    notified_student = Column(Boolean, default=False)
+
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.timezone.utc), onupdate=lambda: datetime.datetime.now(datetime.timezone.utc))

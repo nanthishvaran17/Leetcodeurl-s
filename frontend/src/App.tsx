@@ -21,7 +21,26 @@ import { StudentProfileSkeleton } from './components/StudentProfileSkeleton';
 import { isAdminOtpVerified } from './utils/adminOtpAuth';
 import { triggerHaptic } from './utils/haptics';
 import { warmupPriorityRoutes, prefetchRoute } from './utils/pagePrefetch';
-import { AnimatedAppSplashScreen } from './components/AnimatedAppSplashScreen';
+
+function getDefaultAuthenticatedTab(roleHint?: string | null): string {
+  try {
+    let roleClean = (roleHint || '').trim().toLowerCase();
+    if (!roleClean && typeof window !== 'undefined') {
+      const stored = localStorage.getItem('user');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        roleClean = String(parsed?.role || '').trim().toLowerCase();
+      }
+    }
+    if (['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes(roleClean)) {
+      return 'faculty-action-center';
+    }
+    if (roleClean === 'student') {
+      return 'student-dashboard';
+    }
+  } catch { }
+  return 'dashboard';
+}
 const Navbar = safeLazy(() => import('./components/Navbar').then(m => ({ default: m.Navbar })));
 const Sidebar = safeLazy(() => import('./components/Sidebar').then(m => ({ default: m.Sidebar })));
 const MobileBottomNav = safeLazy(() => import('./components/MobileBottomNav').then(m => ({ default: m.MobileBottomNav })));
@@ -105,6 +124,7 @@ const HallOfFameKioskPage = safeLazy(() => import('./pages/HallOfFameKioskPage')
 const AccreditationStudioPage = safeLazy(() => import('./pages/AccreditationStudioPage').then(m => ({ default: m.AccreditationStudioPage })));
 const AccessDeniedPage = safeLazy(() => import('./pages/AccessDeniedPage').then(m => ({ default: m.AccessDeniedPage })));
 const ContestIntegrityMonitor = safeLazy(() => import('./pages/ContestIntegrityMonitor').then(m => ({ default: m.ContestIntegrityMonitor })));
+const CodeSimilarityPage = safeLazy(() => import('./pages/CodeSimilarityPage').then(m => ({ default: m.CodeSimilarityPage })));
 const PrivacyPolicyPage = safeLazy(() => import('./pages/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const TermsOfServicePage = safeLazy(() => import('./pages/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
 const HRCandidateFinderPage = safeLazy(() => import('./pages/HRCandidateFinderPage').then(m => ({ default: m.HRCandidateFinderPage })));
@@ -212,37 +232,30 @@ const MainAppContent: React.FC = () => {
 
   // Instant 0ms Route & Data Warmup Engine: Staggered preloading only when authenticated
   useEffect(() => {
-    if (isAuthenticated) {
-      warmupPriorityRoutes(user?.role);
+    if (isAuthenticated && user) {
+      warmupPriorityRoutes(user.role, user);
     }
-  }, [isAuthenticated, user?.role]);
+  }, [isAuthenticated, user]);
   const queryClient = useQueryClient();
   const { refreshAllData } = useGlobalData();
-  const [showSplashScreen, setShowSplashScreen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const p = window.location.pathname;
-    if (p.startsWith('/admin') || p.startsWith('/verify')) return false;
-    try {
-      const isNative = Boolean((window as any).Capacitor?.isNativePlatform?.() || window.location.protocol === 'capacitor:' || window.location.protocol === 'app:');
-      // Native APK already renders Android SplashScreen during WebView init — skip redundant JS overlay
-      if (isNative) return false;
-      if (sessionStorage.getItem('nec_splash_seen') === '1') {
-        return false;
-      }
-    } catch { }
-    return true;
-  });
-  const handleSplashComplete = useCallback(() => {
-    try {
-      sessionStorage.setItem('nec_splash_seen', '1');
-    } catch { }
-    setShowSplashScreen(false);
-  }, []);
   const [activeTab, setActiveTab] = useState(() => {
     if (typeof window !== 'undefined') {
       if (sessionStorage.getItem('admin_login_portal') === 'true' || localStorage.getItem('admin_login_portal') === 'true' || window.location.hash.includes('dev-studio')) {
         return 'dev-studio';
       }
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#/')) {
+        const cleanHash = hash.replace('#/', '').split('?')[0].trim();
+        if (cleanHash && cleanHash !== 'landing' && cleanHash !== 'main-content') {
+          return cleanHash;
+        }
+      }
+      // On authenticated cold boot, jump straight to role destination instead of mounting LandingPage first
+      try {
+        if (localStorage.getItem('token') && localStorage.getItem('user')) {
+          return getDefaultAuthenticatedTab();
+        }
+      } catch { }
     }
     return 'landing';
   });
@@ -509,6 +522,7 @@ const MainAppContent: React.FC = () => {
       if (t === 'hr' || t === 'candidate-finder') return 'hr-candidate-finder';
       if (t === 'contest' || t === 'contests') return 'weekly-contest';
       if (t === 'integrity') return 'integrity-monitor';
+      if (t === 'code-plagiarism' || t === 'plagiarism' || t === 'code-audit' || t === 'contest-code-audit') return 'code-similarity';
       if (t === 'issues' || t === 'student-data-issues') return 'data-issues';
       if (t === 'audit-log') return 'audit';
       if (t === 'ai-control-center') return 'ai-control';
@@ -547,7 +561,7 @@ const MainAppContent: React.FC = () => {
       } else if (isAdminPortal) {
         setActiveTab('dev-studio');
       } else if (isAuthenticated) {
-        setActiveTab('dashboard');
+        setActiveTab(getDefaultAuthenticatedTab(user?.role));
       }
     };
 
@@ -604,10 +618,11 @@ const MainAppContent: React.FC = () => {
       if (showLoginModal) setShowLoginModal(false);
       const cleanHash = (window.location.hash || '').replace('#/', '').replace('#', '').trim();
       if (!cleanHash || cleanHash === 'landing' || cleanHash === 'main-content') {
-        setActiveTab('dashboard');
+        const targetTab = getDefaultAuthenticatedTab(user?.role);
+        setActiveTab(targetTab);
         try {
           if (window.history && window.history.replaceState) {
-            window.history.replaceState({ __necTab: 'dashboard' }, '', '#/dashboard');
+            window.history.replaceState({ __necTab: targetTab }, '', `#/${targetTab}`);
           }
         } catch (_e) { }
       }
@@ -990,28 +1005,7 @@ const MainAppContent: React.FC = () => {
     }
   }, [activeTab, fetchSummary, refreshAllData, queryClient]);
 
-  // Intelligent Background Route & Data Pre-fetching on Idle (authenticated users only)
-  useEffect(() => {
-    if (!user) return;
-    const prefetchLikelyRoutes = () => {
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(() => {
-          import('./pages/DashboardPage');
-          import('./pages/StudentMasterPage');
-          import('./pages/GrowthIntelligencePage');
-          import('./pages/WeeklyContestPage');
-        });
-      } else if (typeof window !== 'undefined') {
-        setTimeout(() => {
-          import('./pages/DashboardPage');
-          import('./pages/StudentMasterPage');
-          import('./pages/GrowthIntelligencePage');
-          import('./pages/WeeklyContestPage');
-        }, 2500);
-      }
-    };
-    prefetchLikelyRoutes();
-  }, [user]);
+  // Priority route + data prefetching is orchestrated by warmupPriorityRoutes() upon authentication.
 
   const triggerCloudSync = async () => {
     try {
@@ -1186,25 +1180,25 @@ const MainAppContent: React.FC = () => {
   // CENTRALIZED ROLE PERMISSION MATRIX 
   // Single source of truth for all role-based tab access.
   // NEVER duplicate this logic across components.
-  const ALL_ACADEMIC_TABS = useMemo(() => ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'reports', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'], []);
+  const ALL_ACADEMIC_TABS = useMemo(() => ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'code-similarity', 'reports', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'], []);
 
   const ROLE_PERMISSIONS = useMemo<Record<string, string[]>>(() => ({
     // Super admin / admin: full system access
-    admin: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'audit', 'settings', 'system-health', 'ai-control', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'dev-studio', 'post930', 'post-930'],
-    administrator: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'audit', 'settings', 'system-health', 'ai-control', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'dev-studio', 'post930', 'post-930'],
-    super_admin: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'audit', 'settings', 'system-health', 'ai-control', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'dev-studio', 'post930', 'post-930'],
-    'super admin': ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'audit', 'settings', 'system-health', 'ai-control', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'dev-studio', 'post930', 'post-930'],
+    admin: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'audit', 'settings', 'system-health', 'ai-control', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'dev-studio', 'post930', 'post-930'],
+    administrator: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'audit', 'settings', 'system-health', 'ai-control', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'dev-studio', 'post930', 'post-930'],
+    super_admin: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'audit', 'settings', 'system-health', 'ai-control', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'dev-studio', 'post930', 'post-930'],
+    'super admin': ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'audit', 'settings', 'system-health', 'ai-control', 'staff-dashboard', 'student-dashboard', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'dev-studio', 'post930', 'post-930'],
     // HOD: command center + faculty tools + staff dashboard (for mentee monitoring)
-    hod: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    'department hod': ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    'placement coordinator': ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    placement_coordinator: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    'placement officer': ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    placement_officer: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    department_hod: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    principal: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'system-health', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    management: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'system-health', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
-    director: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'reports', 'system-health', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    hod: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    'department hod': ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    'placement coordinator': ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    placement_coordinator: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    'placement officer': ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    placement_officer: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    department_hod: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'messages', 'staff-dashboard', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    principal: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'system-health', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    management: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'system-health', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
+    director: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'students', 'hod-command-center', 'faculty-action-center', 'departments', 'compare', 'growth', 'quality', 'data-issues', 'weekly-contest', 'integrity-monitor', 'code-similarity', 'reports', 'system-health', 'messages', 'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'post930', 'post-930'],
     // FACULTY / STAFF MENTOR: full academic & contest tools
     faculty: ALL_ACADEMIC_TABS,
     'faculty mentor': ALL_ACADEMIC_TABS,
@@ -1279,6 +1273,7 @@ const MainAppContent: React.FC = () => {
       'faculty-action-center': 'Faculty Portal',
       'hr-candidate-finder': 'Placement Finder',
       'integrity-monitor': 'Contest Integrity',
+      'code-similarity': 'Code Similarity Audit',
       reports: 'Reports',
       messages: 'Messages',
       'account-settings': 'Account Settings',
@@ -1294,13 +1289,9 @@ const MainAppContent: React.FC = () => {
     document.title = nextTitle;
   }, [activeTab]);
 
-  // Main view renderer with unified root splash screen
+  // Main view renderer
   return (
     <>
-      {/* Signature Persistent Launch Splash Screen (Single Instance at App Root) */}
-      {showSplashScreen && (
-        <AnimatedAppSplashScreen onComplete={handleSplashComplete} />
-      )}
 
       {isAppLocked ? (
         <div className="min-h-screen bg-slate-50 dark:bg-navy-950 flex flex-col items-center justify-center p-4">
@@ -1350,29 +1341,8 @@ const MainAppContent: React.FC = () => {
         <Suspense fallback={<PageSkeleton />}>
           <LoginPage
             onSuccess={() => {
-              // Ensure splash screen never triggers after entering login credentials
               skipNextBiometricLockRef.current = true;
-              setShowSplashScreen(false);
-
-              // Role-aware redirect after login.
-              // IMPORTANT: user state from useAuth() is async — it hasn't updated yet here.
-              // Read role directly from localStorage where AuthContext writes it synchronously.
-              let localRoleClean = '';
-              try {
-                const stored = localStorage.getItem('user');
-                if (stored) {
-                  const parsed = JSON.parse(stored);
-                  localRoleClean = (parsed?.role || '').trim().toLowerCase();
-                }
-              } catch (_e) { }
-              // Fallback to context if localStorage not yet written
-              if (!localRoleClean) localRoleClean = (user?.role || '').trim().toLowerCase();
-
-              if (['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes(localRoleClean)) {
-                setActiveTab('faculty-action-center');
-              } else {
-                setActiveTab('dashboard');
-              }
+              setActiveTab(getDefaultAuthenticatedTab(user?.role));
             }}
           />
         </Suspense>
@@ -1504,6 +1474,12 @@ const MainAppContent: React.FC = () => {
                         isTabAllowed('integrity-monitor')
                           ? <ContestIntegrityMonitor />
                           : renderAccessDenied('Contest Integrity Monitor')
+                      )}
+
+                      {activeTab === 'code-similarity' && (
+                        isTabAllowed('code-similarity')
+                          ? <CodeSimilarityPage />
+                          : renderAccessDenied('Code Similarity Audit')
                       )}
 
                       {activeTab === 'growth' && (
@@ -1642,6 +1618,7 @@ const MainAppContent: React.FC = () => {
                       {![
                         'landing', 'dashboard', 'hod-command-center', 'hod', 'command-center',
                         'faculty-action-center', 'faculty', 'integrity-monitor', 'integrity',
+                        'code-similarity', 'code-plagiarism', 'plagiarism', 'code-audit', 'contest-code-audit',
                         'growth', 'student-dashboard', 'staff-dashboard', 'departments', 'department',
                         'weekly-contest', 'contest', 'contests', 'post930', 'post-930',
                         'students', 'profile', 'compare', 'quality', 'data-quality',

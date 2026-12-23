@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, Users, BarChart3, CheckCircle2, FileSpreadsheet, Settings, ShieldAlert, Globe, Layers, Calendar, TrendingUp, Activity, Cpu, AlertOctagon, X, MessageSquare, Briefcase, User, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, BarChart3, CheckCircle2, FileSpreadsheet, Settings, ShieldAlert, Globe, Layers, Calendar, TrendingUp, Activity, Cpu, AlertOctagon, X, MessageSquare, Briefcase, User, LogOut, Code2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { CollegeLogo } from './CollegeLogo';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -73,6 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
       items: [
         { id: 'departments', label: 'Departments & Sections', icon: Layers },
         { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar },
+        { id: 'code-similarity', label: 'Code Similarity Audit', icon: Code2 },
         { id: 'students', label: 'Student Leaderboard', icon: Users },
         { id: 'compare', label: 'Student Comparison', icon: BarChart3 },
         { id: 'quality', label: 'Data Quality Board', icon: CheckCircle2 },
@@ -113,6 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
       items: [
         { id: 'departments', label: 'Departments & Sections', icon: Layers },
         { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar },
+        { id: 'code-similarity', label: 'Code Similarity Audit', icon: Code2 },
         { id: 'students', label: 'Student Leaderboard', icon: Users },
         { id: 'compare', label: 'Student Comparison', icon: BarChart3 },
         { id: 'quality', label: 'Data Quality Board', icon: CheckCircle2 },
@@ -149,6 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
       items: [
         { id: 'departments', label: 'Departments & Sections', icon: Layers },
         { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar },
+        { id: 'code-similarity', label: 'Code Similarity Audit', icon: Code2 },
         { id: 'students', label: 'Student Leaderboard', icon: Users },
         { id: 'compare', label: 'Student Comparison', icon: BarChart3 },
         { id: 'quality', label: 'Data Quality Board', icon: CheckCircle2 },
@@ -183,6 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
       items: [
         { id: 'departments', label: 'Departments & Sections', icon: Layers },
         { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar },
+        { id: 'code-similarity', label: 'Code Similarity Audit', icon: Code2 },
         { id: 'students', label: 'Student Leaderboard', icon: Users },
         { id: 'compare', label: 'Student Comparison', icon: BarChart3 },
         { id: 'quality', label: 'Data Quality Board', icon: CheckCircle2 },
@@ -238,6 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
     departments: Layers,
     'weekly-contest': Calendar,
     'integrity-monitor': ShieldAlert,
+    'code-similarity': Code2,
     students: Users,
     compare: BarChart3,
     quality: CheckCircle2,

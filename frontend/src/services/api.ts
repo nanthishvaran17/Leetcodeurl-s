@@ -67,11 +67,24 @@ const URL_TTL_OVERRIDES: Record<string, number> = {
   '/command-center/summary': 180_000,       // 3 min
   '/command-center/departments': 10_000,   // 10 sec - instant refresh on allocation changes
   '/faculty-assignments/': 180_000,         // 3 min — instant staff dashboard navigation
+  '/intelligence/faculty/actions': 120_000, // 2 min — instant Faculty Action Center transitions
+  '/growth/improvers': 180_000,             // 3 min
+  '/reports/': 120_000,                     // 2 min
+  '/analytics/compare-students': 180_000,   // 3 min
   '/contests/': 120_000,                    // 2 min
   '/departments': 10_000,                   // 10 sec - instant refresh on allocation changes
   '/sessions/dashboard-summary': 60_000,    // 1 min
   '/system/health': 60_000,                 // 1 min
   '/public/stats': 300_000,                 // 5 min
+};
+
+export const getCachedGetSync = <T = any>(url: string, config?: any): T | null => {
+  try {
+    const key = getRequestKey(url, config);
+    return getCachedData(key, url, false, true) as T | null;
+  } catch {
+    return null;
+  }
 };
 
 const getEffectiveTtl = (url: string): number => {
@@ -123,9 +136,18 @@ export const setCachedData = (key: string, data: any) => {
 
 let _lastRawUserStr: string | null = null;
 let _cachedUserScope = 'public';
+let _apiCacheEpoch = 0;
 
 export const clearApiCache = () => {
+  _apiCacheEpoch += 1;
+  _lastRawUserStr = null;
+  _cachedUserScope = 'public';
   responseCache.clear();
+  inFlightRequests.clear();
+  for (const entry of activeControllers.values()) {
+    try { entry.controller.abort(); } catch (_e) { }
+  }
+  activeControllers.clear();
   try {
     Object.keys(sessionStorage).forEach(k => {
       if (k.startsWith('swr_')) sessionStorage.removeItem(k);
@@ -558,13 +580,16 @@ api.get = async function (url: string, config?: any) {
   }
 
   // If we have any cache, return it IMMEDIATELY
+  const reqEpoch = _apiCacheEpoch;
   if (cached) {
     // If it's stale (older than this URL's TTL), fetch fresh data in background silently
     if (Date.now() - cached.timestamp > getEffectiveTtl(url)) {
       if (!inFlightRequests.has(key)) {
         const req = originalGet.call(api, url, config)
           .then(res => {
-            setCachedData(key, res.data); // Fixed: should be res.data, not res
+            if (reqEpoch === _apiCacheEpoch) {
+              setCachedData(key, res.data);
+            }
             return res;
           })
           .catch(err => {
@@ -575,7 +600,9 @@ api.get = async function (url: string, config?: any) {
             }
           })
           .finally(() => {
-            inFlightRequests.delete(key);
+            if (reqEpoch === _apiCacheEpoch) {
+              inFlightRequests.delete(key);
+            }
             if (activeControllers.get(baseUrl)?.controller.signal === config?.signal) {
               activeControllers.delete(baseUrl);
             }
@@ -594,7 +621,9 @@ api.get = async function (url: string, config?: any) {
 
   // Otherwise, make the real request
   const req = originalGet.call(api, url, config).then(res => {
-    setCachedData(key, res.data); // Store only data in cache
+    if (reqEpoch === _apiCacheEpoch) {
+      setCachedData(key, res.data); // Store only data in cache unless cache was invalidated mid-flight
+    }
     return res;
   }).catch(err => {
     if (axios.isCancel(err) || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {

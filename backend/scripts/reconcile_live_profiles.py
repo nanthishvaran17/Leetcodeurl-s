@@ -45,10 +45,13 @@ async def reconcile_all_live_profiles(batch_size: int = 15) -> Dict[str, int]:
         )
         targets: Dict[int, str] = {}
         for st in students:
-            raw = str(st.primary_leetcode_id or st.username or st.leetcode_url or "").strip()
+            raw = str(st.leetcode_url or st.username or st.primary_leetcode_id or "").strip()
             uname, _, u_stat = extract_leetcode_username(raw)
             if u_stat == "OK" and uname:
                 targets[int(st.id)] = uname
+                if st.primary_leetcode_id and st.primary_leetcode_id.strip().lower() != uname.lower():
+                    st.primary_leetcode_id = uname
+        db.commit()
     finally:
         db.close()
 

@@ -13,6 +13,8 @@ export const PRODUCTION_BACKEND_URL = RAW_ENV_URL
 export const FALLBACK_BACKEND_URL = 'https://nandha-leetcode.duckdns.org'; // External HTTPS Production Endpoint
 
 const ACTIVE_ORIGIN_STORAGE_KEY = 'nec_active_backend_origin';
+const LAST_FAST_ORIGIN_STORAGE_KEY = 'nec_last_fast_origin_v1';
+const LAST_FAST_ORIGIN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 let _activeBackendOrigin: string | null = null;
 let _fastHostProbePromise: Promise<string> | null = null;
 let _fastHostResolved = false;
@@ -26,6 +28,16 @@ export const getActiveBackendOrigin = (): string => {
       _fastHostResolved = true;
       return _activeBackendOrigin;
     }
+    // Cold APK / Electron open: immediately reuse last known fast origin (< 24h) at 0ms without blocking first API call
+    const persistedRaw = typeof localStorage !== 'undefined' ? localStorage.getItem(LAST_FAST_ORIGIN_STORAGE_KEY) : null;
+    if (persistedRaw) {
+      const parsed = JSON.parse(persistedRaw);
+      if (parsed?.origin && /^https?:\/\//i.test(parsed.origin) && Date.now() - Number(parsed.ts || 0) < LAST_FAST_ORIGIN_MAX_AGE_MS) {
+        _activeBackendOrigin = String(parsed.origin).replace(/\/+$/, '');
+        _fastHostResolved = true;
+        return _activeBackendOrigin;
+      }
+    }
   } catch { }
   return PRODUCTION_BACKEND_URL;
 };
@@ -38,10 +50,18 @@ export const setActiveBackendOrigin = (origin: string): void => {
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.setItem(ACTIVE_ORIGIN_STORAGE_KEY, clean);
     }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LAST_FAST_ORIGIN_STORAGE_KEY, JSON.stringify({ origin: clean, ts: Date.now() }));
+    }
   } catch { }
 };
 
-export const hasResolvedFastestBackend = (): boolean => _fastHostResolved;
+export const hasResolvedFastestBackend = (): boolean => {
+  if (_fastHostResolved) return true;
+  // Trigger getActiveBackendOrigin check so persisted localStorage fast origin resolves at 0ms
+  getActiveBackendOrigin();
+  return _fastHostResolved;
+};
 
 /**
  * Concurrently probes primary campus LAN server & external HTTPS server with a tight timeout

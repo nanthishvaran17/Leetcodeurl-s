@@ -146,8 +146,8 @@ async def _sync_single_student_canonical_impl(
                     phase_b_res = await fetch_contest_data(c_username, client)
                     status_code = "SUCCESS"
                 else:
-                    primary_id = str(student.primary_leetcode_id or c_username or "")
-                    secondary_id = str(student.secondary_leetcode_id or "") if student.secondary_leetcode_id else None
+                    primary_id = str(c_username or student.primary_leetcode_id or "")
+                    secondary_id = str(student.secondary_leetcode_id or "") if (student.secondary_leetcode_id and str(getattr(student, "secondary_status", "") or "").lower() == "approved") else None
 
                     tasks = [
                         fetch_profile_and_stats(primary_id, client),

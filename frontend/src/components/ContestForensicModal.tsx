@@ -1570,17 +1570,17 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                   </div>
                                 )}
 
-                                {/* Compact Direct LeetCode Action Links */}
-                                <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                                {/* Direct LeetCode Action Links — Contest Replay & Submission only */}
+                                <div className={activeSubId ? 'grid grid-cols-2 gap-2.5 pt-0.5' : 'flex items-center pt-0.5'}>
                                   <a
                                     href={leaderboardUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="flex-1 min-w-[155px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white/[0.1] dark:hover:bg-white/[0.16] text-white font-bold text-[11px] transition-all text-center whitespace-nowrap"
+                                    className="w-full h-9 flex items-center justify-center gap-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white/[0.1] dark:hover:bg-white/[0.16] text-white font-bold text-xs transition-all text-center whitespace-nowrap min-w-0"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                                    <span>
+                                    <span className="truncate">
                                       {leaderboardPage
                                         ? `Code Replay (Page ${leaderboardPage})`
                                         : 'Contest Replay'}
@@ -1593,22 +1593,12 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       onClick={(e) => e.stopPropagation()}
-                                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-[11px] transition-all border border-slate-200/80 dark:border-white/[0.08] whitespace-nowrap"
+                                      className="w-full h-9 flex items-center justify-center gap-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-xs transition-all border border-slate-200/80 dark:border-white/[0.08] text-center whitespace-nowrap min-w-0"
                                     >
-                                      <ExternalLink className="w-3 h-3 shrink-0" />
-                                      <span>Submission</span>
+                                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                                      <span className="truncate">Submission</span>
                                     </a>
                                   )}
-                                  <a
-                                    href={problemUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-[11px] transition-all border border-slate-200/80 dark:border-white/[0.08] whitespace-nowrap"
-                                  >
-                                    <ExternalLink className="w-3 h-3 shrink-0" />
-                                    <span>Problem</span>
-                                  </a>
                                 </div>
                               </div>
                             );

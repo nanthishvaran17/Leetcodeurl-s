@@ -294,13 +294,15 @@ def export_dynamic_pdf(dataset: dict) -> bytes:
 
     # College Branding Logo
     assets_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
-    logo_path = os.path.join(assets_dir, "nec_25_logo.png")
+    logo_path = os.path.join(assets_dir, "nec_25_years_logo_transparent.png")
+    if not os.path.exists(logo_path):
+        logo_path = os.path.join(assets_dir, "nec_25_logo.png")
     if not os.path.exists(logo_path):
         logo_path = os.path.join(assets_dir, "round_logo.png")
 
     if os.path.exists(logo_path):
         try:
-            img = Image(logo_path, width=42, height=42)
+            img = Image(logo_path, width=42, height=42, mask='auto')
             img.hAlign = 'CENTER'
             elements.append(img)
             elements.append(Spacer(1, 2))

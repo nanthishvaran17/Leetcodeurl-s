@@ -137,7 +137,9 @@ export const StaffDashboardView: React.FC = () => {
   }, [user?.id]);
 
   const fetchMentoringData = async (forceRefresh: boolean = false) => {
-    setLoading(true);
+    if (forceRefresh || myStudents.length === 0) {
+      setLoading(true);
+    }
     try {
       if (forceRefresh) {
         clearApiCache();

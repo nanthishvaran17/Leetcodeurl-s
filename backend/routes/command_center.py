@@ -1487,13 +1487,15 @@ def export_command_center_report_pdf(
     meta_style = ParagraphStyle('CCMeta', parent=styles['Normal'], fontSize=8, textColor=colors.HexColor("#475569"), fontName='Helvetica-Bold', alignment=1, spaceAfter=8)
 
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    logo_path = os.path.join(base_dir, "assets", "nec_25_logo.png")
+    logo_path = os.path.join(base_dir, "assets", "nec_25_years_logo_transparent.png")
+    if not os.path.exists(logo_path):
+        logo_path = os.path.join(base_dir, "assets", "nec_25_logo.png")
     if not os.path.exists(logo_path):
         logo_path = os.path.join(base_dir, "assets", "round_logo.png")
 
     if os.path.exists(logo_path):
         try:
-            img = Image(logo_path, width=42, height=42)
+            img = Image(logo_path, width=42, height=42, mask='auto')
             img.hAlign = 'CENTER'
             elements.append(img)
             elements.append(Spacer(1, 2))

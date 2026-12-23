@@ -81,6 +81,7 @@ export function normalizePageId(tab: string): string {
   if (t === 'issues' || t === 'student-data-issues' || t === 'not-started-issues') return 'data-issues';
   if (t === 'audit-log') return 'audit';
   if (t === 'ai-control-center') return 'ai-control';
+  if (t === 'code-plagiarism' || t === 'plagiarism' || t === 'code-audit' || t === 'contest-code-audit') return 'code-similarity';
   if (t === 'contest' || t === 'contests' || t === 'post930' || t === 'post-930') return 'weekly-contest';
   if (t === 'roster' || t === 'leaderboard') return 'students';
   if (t === 'export') return 'reports';
@@ -128,6 +129,7 @@ export const EXTRA_NAV_PAGES: ExtraNavPageMeta[] = [
   { id: 'departments', label: 'Departments & Sections', section: 'ACADEMIC' },
   { id: 'weekly-contest', label: 'Weekly Contest Tracker', section: 'ACADEMIC', badge: 'LIVE', badgeColor: 'emerald' },
   { id: 'integrity-monitor', label: 'Contest Integrity', section: 'ACADEMIC' },
+  { id: 'code-similarity', label: 'Code Similarity Audit', section: 'ACADEMIC', badge: 'NEW', badgeColor: 'indigo' },
   { id: 'students', label: 'Student Leaderboard', section: 'ACADEMIC' },
   { id: 'compare', label: 'Student Comparison', section: 'ACADEMIC' },
   { id: 'quality', label: 'Data Quality Board', section: 'ACADEMIC' },
