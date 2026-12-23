@@ -931,12 +931,14 @@ def download_forensic_contest_pdf(
     student_id: Optional[int] = Query(None),
     reg: Optional[str] = Query(None),
     contest: Optional[str] = Query(None),
+    session_id: Optional[int] = Query(None),
+    questions: Optional[str] = Query(None),
     name: Optional[str] = Query(None),
     db: Session = Depends(get_db)
 ):
     """
     Downloads the Official LeetCode Contest Forensic Verification Audit Report PDF.
-    Strictly validates student identity with NO fallback to default records.
+    Strictly validates student identity and session_id with NO fallback to mismatched sessions or fake code.
     """
     from backend.forensic_pdf_generator import generate_forensic_audit_pdf
     raw_id = (verification_id or identifier or "").strip()
@@ -984,8 +986,8 @@ def download_forensic_contest_pdf(
         logger.warning(f"[forensic_download_failed] Student not found for identifier={raw_id}, student_id={student_id}")
         raise HTTPException(status_code=404, detail="Student record not found for the requested forensic report.")
 
-    session_id_val = None
-    if contest and isinstance(contest, str):
+    session_id_val = int(session_id) if (isinstance(session_id, int) and session_id > 0) else None
+    if not session_id_val and contest and isinstance(contest, str):
         clean_c = contest.replace("weekly-contest-", "").strip()
         if clean_c.isdigit():
             session_id_val = int(clean_c)
@@ -999,19 +1001,35 @@ def download_forensic_contest_pdf(
                 session_id_val = int(getattr(sess, "id"))
 
     if not session_id_val and raw_id:
-        cert = db.query(CertificateRecord).filter(CertificateRecord.verification_id == raw_id).first()
+        cert = db.query(CertificateRecord).filter(CertificateRecord.verification_id.ilike(raw_id)).first()
         if cert and cert.contest_id:
             clean_c = str(cert.contest_id).replace("weekly-contest-", "").strip()
             if clean_c.isdigit():
                 session_id_val = int(clean_c)
 
+    selected_q_indices = None
+    if questions and isinstance(questions, str):
+        parsed_qs = [int(x.strip()) for x in questions.split(",") if x.strip() in ("1", "2", "3", "4")]
+        if parsed_qs:
+            selected_q_indices = sorted(set(parsed_qs))
+
     clean_reg = re.sub(r'[^A-Za-z0-9]+', '', str(student.reg_no or "")).strip().upper()
-    trace_id = raw_id if (raw_id and (raw_id.startswith("CERT-") or raw_id.startswith("trace_"))) else f"CERT-{clean_reg}-FORENSIC"
-    pdf_bytes = generate_forensic_audit_pdf(db, int(getattr(student, "id")), session_id=session_id_val, trace_id=trace_id)
+    if session_id_val:
+        trace_id = f"CERT-{clean_reg}-S{session_id_val}-FORENSIC"
+    else:
+        trace_id = raw_id if (raw_id and (raw_id.startswith("CERT-") or raw_id.startswith("trace_"))) else f"CERT-{clean_reg}-FORENSIC"
+    pdf_bytes = generate_forensic_audit_pdf(
+        db,
+        int(getattr(student, "id")),
+        session_id=session_id_val,
+        trace_id=trace_id,
+        selected_questions=selected_q_indices,
+    )
 
     clean_name = re.sub(r'[^A-Za-z0-9]+', '_', (student.name or "STUDENT").strip().upper()).strip('_')
-    f_parts = [clean_name, clean_reg, "Forensic_Audit_Report.pdf"]
-    safe_filename = "_".join(f_parts)
+    q_suffix = f"_Q{'_Q'.join(str(q) for q in selected_q_indices)}" if selected_q_indices else ""
+    s_suffix = f"_S{session_id_val}" if session_id_val else ""
+    safe_filename = f"{clean_name}_{clean_reg}{s_suffix}{q_suffix}_Forensic_Audit_Report.pdf"
 
     return Response(
         content=pdf_bytes,
@@ -1021,7 +1039,7 @@ def download_forensic_contest_pdf(
             "Content-Type": "application/pdf",
             "Content-Length": str(len(pdf_bytes)),
             "Access-Control-Expose-Headers": "Content-Disposition, Content-Length, Content-Type",
-            "Cache-Control": "public, max-age=3600"
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"
         }
     )
 

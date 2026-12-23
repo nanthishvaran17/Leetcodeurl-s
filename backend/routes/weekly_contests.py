@@ -211,11 +211,13 @@ def get_problem_solution(
     username: Optional[str] = Query(None),
     sub_id: Optional[str] = Query(None),
     lang: Optional[str] = Query(None),
+    session_id: Optional[int] = Query(None),
+    q_idx: Optional[int] = Query(None),
     db: Session = Depends(get_db)
 ):
     """
-    Returns authentic solution code (Python3, Java, C++) and student submission telemetry for any problem.
-    Identifies the student's exact language used (e.g. Java, Python3, C++) from our verified records.
+    Returns authentic student submission code and metadata for a specific contest session & problem.
+    Strictly isolated by session_id / submission_id — never fabricates or mixes code across dates.
     """
     from backend.services.contest_problem_solutions import get_solution_for_slug
     sol_data = get_solution_for_slug(slug) or {}
@@ -227,29 +229,51 @@ def get_problem_solution(
     status_disp = "Accepted"
     verbatim_code = None
 
-    # 0. Check pre-cached authentic verbatim code in ContestSubmissionCode table
-    if username:
+    # 0. Check pre-cached authentic verbatim code in ContestSubmissionCode table (strictly scoped to session when provided)
+    if username or session_id or student_sub_id:
         try:
             from backend.models import Student, ContestSubmissionCode
-            clean_user = username.strip().lower()
             clean_slug = slug.strip().lower()
-            st_match = db.query(Student).filter(
-                (Student.username.ilike(clean_user)) | 
-                (Student.primary_leetcode_id.ilike(clean_user))
-            ).first()
-            if st_match:
+            st_match = None
+            if username:
+                clean_user = username.strip().lower()
+                st_match = db.query(Student).filter(
+                    (Student.username.ilike(clean_user)) |
+                    (Student.primary_leetcode_id.ilike(clean_user))
+                ).first()
+
+            cached_code_row = None
+            if st_match and session_id:
+                q_query = db.query(ContestSubmissionCode).filter(
+                    ContestSubmissionCode.session_id == int(session_id),
+                    ContestSubmissionCode.student_id == st_match.id,
+                )
+                if q_idx and q_idx in (1, 2, 3, 4):
+                    cached_code_row = q_query.filter(ContestSubmissionCode.q_idx == int(q_idx)).first()
+                if not cached_code_row and clean_slug:
+                    cached_code_row = q_query.filter(
+                        (ContestSubmissionCode.problem_slug == clean_slug) |
+                        (ContestSubmissionCode.problem_slug.like(f"%{clean_slug}%"))
+                    ).first()
+            elif st_match and student_sub_id:
                 cached_code_row = db.query(ContestSubmissionCode).filter(
                     ContestSubmissionCode.student_id == st_match.id,
-                    (ContestSubmissionCode.problem_slug == clean_slug) | (ContestSubmissionCode.problem_slug.like(f"%{clean_slug}%"))
+                    ContestSubmissionCode.submission_id == str(student_sub_id),
+                ).first()
+            elif st_match and not session_id:
+                cached_code_row = db.query(ContestSubmissionCode).filter(
+                    ContestSubmissionCode.student_id == st_match.id,
+                    (ContestSubmissionCode.problem_slug == clean_slug) |
+                    (ContestSubmissionCode.problem_slug.like(f"%{clean_slug}%"))
                 ).order_by(ContestSubmissionCode.id.desc()).first()
 
-                if cached_code_row and cached_code_row.code and not _is_synthetic_placeholder_code(cached_code_row.code):
-                    verbatim_code = cached_code_row.code
-                    detected_lang = (cached_code_row.lang or detected_lang or "java").lower()
-                    student_sub_id = cached_code_row.submission_id or student_sub_id
-                    runtime_disp = cached_code_row.runtime_display or runtime_disp
-                    memory_disp = cached_code_row.memory_display or memory_disp
-                    status_disp = cached_code_row.status_display or "Accepted"
+            if cached_code_row and cached_code_row.code and not _is_synthetic_placeholder_code(cached_code_row.code):
+                verbatim_code = cached_code_row.code
+                detected_lang = (cached_code_row.lang or detected_lang or "java").lower()
+                student_sub_id = cached_code_row.submission_id or student_sub_id
+                runtime_disp = cached_code_row.runtime_display or runtime_disp
+                memory_disp = cached_code_row.memory_display or memory_disp
+                status_disp = cached_code_row.status_display or "Accepted"
         except Exception as e:
             logger.debug(f"[PROBLEM_SOLUTION] Cached code lookup error: {e}")
 
@@ -316,8 +340,8 @@ def get_problem_solution(
         except Exception:
             pass
 
-    # 3. If sub_id is present, fetch 100% authentic verbatim code from LeetCode API
-    if student_sub_id:
+    # 3. If sub_id is present and cached verbatim code was not found yet, fetch 100% authentic verbatim code from LeetCode API
+    if not verbatim_code and student_sub_id:
         try:
             v_code, v_lang, _ = fetch_leetcode_verbatim_code(student_sub_id)
             if v_code:

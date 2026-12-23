@@ -17,8 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  Maximize2,
-  Minimize2
+  WrapText
 } from 'lucide-react';
 import {
   ParticipationRecord,
@@ -185,8 +184,24 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
   const [problemSolutions, setProblemSolutions] = useState<Record<string, { python3: string; java: string; cpp: string; title?: string; sub_id?: string; student_lang?: string; runtime?: string; memory?: string; verbatim_code?: string; is_verbatim?: boolean }>>({});
   const [loadingSolId, setLoadingSolId] = useState<string | null>(null);
   const [showRefLang, setShowRefLang] = useState<Record<string, boolean>>({});
+  const [selectedQuestionFilter, setSelectedQuestionFilter] = useState<number | 'ALL'>('ALL');
+  const [showUnattempted, setShowUnattempted] = useState(false);
+  const [wrapCodeLines, setWrapCodeLines] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : true
+  );
+  const [downloadingQId, setDownloadingQId] = useState<string | null>(null);
 
-  const [fullscreenCodeId, setFullscreenCodeId] = useState<string | null>(null);
+  // Reset all question/code state immediately when switching student or contest session
+  useEffect(() => {
+    setExpandedQuestionId(null);
+    setProblemSolutions({});
+    setSelectedLang({});
+    setShowRefLang({});
+    setSelectedQuestionFilter('ALL');
+    setShowUnattempted(false);
+    setLoadingSolId(null);
+    setDownloadingQId(null);
+  }, [record?.student_id, record?.reg_no, record?.session_id, summary?.session_id]);
 
   // Normalize student academic year label (e.g. "II Year", "III Year")
   const studentYear = record ? normalizeYear(record.year_level, record.reg_no) : '';
@@ -209,22 +224,45 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyNav);
   }, [hasPrevStudent, hasNextStudent, onPrevStudent, onNextStudent]);
 
-  const handleDownloadCode = (code: string, lang: 'python3' | 'java' | 'cpp', qTitle: string) => {
-    if (!code) return;
-    const ext = lang === 'python3' ? 'py' : lang === 'cpp' ? 'cpp' : 'java';
-    const cleanTitle = (qTitle || 'solution').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    const cleanReg = (record?.reg_no || 'student').replace(/[^a-z0-9]+/gi, '_');
-    const filename = `${cleanReg}_${cleanTitle}.${ext}`;
-    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    if (window.navigator?.vibrate) window.navigator.vibrate(15);
+  const handleDownloadQuestionPdf = async (qIndices?: number[], buttonKey?: string) => {
+    if (!record || !record.student_id) return;
+    if (buttonKey) {
+      setDownloadingQId(buttonKey);
+    } else {
+      setIsExportingPdf(true);
+    }
+    try {
+      const cleanReg = (record.reg_no || '').replace(/[^A-Za-z0-9]+/g, '').toUpperCase();
+      const reportTargetId = cleanReg ? `CERT-${cleanReg}-FORENSIC` : `CERT-${record.student_id}-FORENSIC`;
+      const sId = record.session_id || summary?.session_id;
+      const qTag = qIndices && qIndices.length > 0 ? `_Q${qIndices.join('_Q')}` : '';
+      const sTag = sId ? `_S${sId}` : '';
+      const filename = `${cleanReg || record.student_id}${sTag}${qTag}_Forensic_Code_Report.pdf`;
+
+      const queryParams = new URLSearchParams();
+      if (cleanReg) queryParams.set('reg', cleanReg);
+      if (record.student_id) queryParams.set('student_id', String(record.student_id));
+      if (sId) queryParams.set('session_id', String(sId));
+      if (qIndices && qIndices.length > 0) queryParams.set('questions', qIndices.join(','));
+      const queryStr = queryParams.toString() ? `?${queryParams.toString()}` : '';
+
+      const downloadEndpoint = `/certificates/${encodeURIComponent(reportTargetId)}/download-forensic-pdf${queryStr}`;
+
+      await downloadManager.download({
+        endpoint: downloadEndpoint,
+        filename,
+        mimeType: 'application/pdf'
+      });
+      if (window.navigator?.vibrate) window.navigator.vibrate(20);
+    } catch (err) {
+      console.error('Failed to download forensic PDF:', err);
+    } finally {
+      if (buttonKey) {
+        setDownloadingQId(null);
+      } else {
+        setIsExportingPdf(false);
+      }
+    }
   };
 
 
@@ -244,6 +282,69 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
     return cleaned.replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix)\b/g, (m) => m.toUpperCase());
   };
 
+  const loadProblemSolution = async (q: any) => {
+    if (!record || (q.status !== 'SOLVED' && !q.val && q.status !== 'FAILED')) return;
+    if (problemSolutions[q.id]) return;
+
+    const problemSlug = q.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const activeSessionId = record.session_id || summary?.session_id;
+    setLoadingSolId(q.id);
+    try {
+      const res = await api.get(`/contests/problem-solution/${problemSlug}`, {
+        params: {
+          username: record.leetcode_username,
+          sub_id: q.submissionId,
+          lang: q.lang,
+          session_id: activeSessionId,
+          q_idx: q.qIdx
+        }
+      });
+      if (res.data && res.data.solutions) {
+        const sLang = (res.data.student_lang || q.lang || 'java').toLowerCase();
+        const mappedLang = sLang.includes('python') || sLang.includes('py')
+          ? 'python3'
+          : sLang.includes('c++') || sLang.includes('cpp')
+          ? 'cpp'
+          : 'java';
+
+        setProblemSolutions(prev => ({
+          ...prev,
+          [q.id]: {
+            python3: res.data.solutions.python3,
+            java: res.data.solutions.java,
+            cpp: res.data.solutions.cpp,
+            title: res.data.title,
+            sub_id: res.data.submission_id || q.submissionId,
+            student_lang: mappedLang,
+            runtime: res.data.runtime,
+            memory: res.data.memory,
+            verbatim_code: res.data.verbatim_code,
+            is_verbatim: res.data.is_verbatim
+          }
+        }));
+
+        // Lock selected language to the student's authentic solved language
+        setSelectedLang(prev => ({ ...prev, [q.id]: mappedLang }));
+      }
+    } catch {
+      // Never fabricate fake placeholder code on API failure
+      setProblemSolutions(prev => ({
+        ...prev,
+        [q.id]: {
+          python3: '',
+          java: '',
+          cpp: '',
+          sub_id: q.submissionId,
+          student_lang: (q.lang || 'java').toLowerCase(),
+          verbatim_code: '',
+          is_verbatim: false
+        }
+      }));
+    } finally {
+      setLoadingSolId(null);
+    }
+  };
+
   const handleToggleQuestion = async (q: any) => {
     if (q.status !== 'SOLVED' && !q.val && q.status !== 'FAILED') {
       return;
@@ -251,63 +352,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
     const next = expandedQuestionId === q.id ? null : q.id;
     setExpandedQuestionId(next);
     if (!next) return;
-
-    const problemSlug = q.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    if (!problemSolutions[q.id]) {
-      setLoadingSolId(q.id);
-      try {
-        const res = await api.get(`/contests/problem-solution/${problemSlug}`, {
-          params: {
-            username: record.leetcode_username,
-            sub_id: q.submissionId,
-            lang: q.lang
-          }
-        });
-        if (res.data && res.data.solutions) {
-          const sLang = (res.data.student_lang || q.lang || 'java').toLowerCase();
-          const mappedLang = sLang.includes('python') || sLang.includes('py')
-            ? 'python3'
-            : sLang.includes('c++') || sLang.includes('cpp')
-            ? 'cpp'
-            : 'java';
-
-          setProblemSolutions(prev => ({
-            ...prev,
-            [q.id]: {
-              python3: res.data.solutions.python3,
-              java: res.data.solutions.java,
-              cpp: res.data.solutions.cpp,
-              title: res.data.title,
-              sub_id: res.data.submission_id || q.submissionId,
-              student_lang: mappedLang,
-              runtime: res.data.runtime,
-              memory: res.data.memory,
-              verbatim_code: res.data.verbatim_code,
-              is_verbatim: res.data.is_verbatim
-            }
-          }));
-
-          // Lock selected language to the student's authentic solved language
-          setSelectedLang(prev => ({ ...prev, [q.id]: mappedLang }));
-        }
-      } catch {
-        // Never fabricate fake placeholder code on API failure
-        setProblemSolutions(prev => ({
-          ...prev,
-          [q.id]: {
-            python3: '',
-            java: '',
-            cpp: '',
-            sub_id: q.submissionId,
-            student_lang: (q.lang || 'java').toLowerCase(),
-            verbatim_code: '',
-            is_verbatim: false
-          }
-        }));
-      } finally {
-        setLoadingSolId(null);
-      }
-    }
+    await loadProblemSolution(q);
   };
 
   if (typeof document === 'undefined') return null;
@@ -333,32 +378,10 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
   };
 
   const handleExportPdf = async () => {
-    if (!record || !record.student_id) return;
-    setIsExportingPdf(true);
-    try {
-      const cleanReg = (record.reg_no || '').replace(/[^A-Za-z0-9]+/g, '').toUpperCase();
-      const reportTargetId = cleanReg ? `CERT-${cleanReg}-FORENSIC` : `CERT-${record.student_id}-FORENSIC`;
-      const filename = `Forensic_Audit_Report_${reportTargetId}.pdf`;
-      const sId = record.session_id || summary?.session_id;
-
-      const queryParams = new URLSearchParams();
-      if (cleanReg) queryParams.set('reg', cleanReg);
-      if (record.student_id) queryParams.set('student_id', String(record.student_id));
-      if (sId) queryParams.set('session_id', String(sId));
-      const queryStr = queryParams.toString() ? `?${queryParams.toString()}` : '';
-
-      const downloadEndpoint = `/certificates/${encodeURIComponent(reportTargetId)}/download-forensic-pdf${queryStr}`;
-
-      await downloadManager.download({
-        endpoint: downloadEndpoint,
-        filename,
-        mimeType: 'application/pdf'
-      });
-      if (window.navigator?.vibrate) window.navigator.vibrate(20);
-    } catch (err) {
-      console.error('Failed to export forensic PDF:', err);
-    } finally {
-      setIsExportingPdf(false);
+    if (selectedQuestionFilter !== 'ALL') {
+      await handleDownloadQuestionPdf([selectedQuestionFilter]);
+    } else {
+      await handleDownloadQuestionPdf(undefined);
     }
   };
 
@@ -870,9 +893,12 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                         </a>
                       )}
 
-                      {/* Contest */}
+                      {/* Contest & Exact Session Date */}
                       <span className="inline-flex items-center font-bold text-slate-700 dark:text-slate-200 bg-slate-100/90 dark:bg-white/[0.06] px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-white/[0.08] text-[10.5px] sm:text-[11px] shadow-2xs whitespace-nowrap">
-                        <span>{record.contest_title || summary?.contest_title || 'Weekly Contest'}</span>
+                        <span>
+                          {record.contest_title || summary?.contest_title || 'Weekly Contest'}
+                          {summary?.target_date_ist ? ` • ${summary.target_date_ist}` : ''}
+                        </span>
                       </span>
                     </div>
                   </div>
@@ -1056,28 +1082,98 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                     </div>
                   )}
 
-                  {/* Question Rows (Q1 - Q4) */}
-                  <div className="space-y-2.5 pt-2">
-                    {forensicQuestions.map((q, idx) => {
-                      const isSolved = q.status === 'SOLVED' || q.val;
-                      const isFailed = q.status === 'FAILED';
+                  {/* Question Filter Pills (Only solved questions: 1 solved = 1, 2 solved = 2, etc.) */}
+                  {(() => {
+                    const solvedList = forensicQuestions.filter((fq) => fq.status === 'SOLVED' || fq.val || fq.status === 'FAILED');
+                    const unattemptedList = forensicQuestions.filter((fq) => fq.status !== 'SOLVED' && !fq.val && fq.status !== 'FAILED');
+                    const visibleQuestions = selectedQuestionFilter === 'ALL'
+                      ? (showUnattempted ? forensicQuestions : solvedList)
+                      : solvedList.filter((fq) => fq.qIdx === selectedQuestionFilter);
 
-                      // Find previous solved question with seconds to calculate interval
-                      let intervalLabel = 'from start';
-                      if (q.qSec && q.qSec > 0) {
-                        const prevSolved = forensicQuestions
-                          .slice(0, idx)
-                          .reverse()
-                          .find((pq) => (pq.status === 'SOLVED' || pq.val) && pq.qSec && pq.qSec > 0);
-                        if (prevSolved && prevSolved.qSec) {
-                          const diffSec = q.qSec - prevSolved.qSec;
-                          if (diffSec > 0) {
-                            const dMins = Math.floor(diffSec / 60);
-                            const dSecs = diffSec % 60;
-                            intervalLabel = dMins > 0 ? `+${dMins}m ${dSecs > 0 ? `${dSecs}s` : ''} after ${prevSolved.id}`.trim() : `+${dSecs}s after ${prevSolved.id}`;
-                          }
-                        }
-                      }
+                    return (
+                      <>
+                        {solvedList.length > 0 ? (
+                          <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedQuestionFilter('ALL')}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
+                                  selectedQuestionFilter === 'ALL'
+                                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-2xs'
+                                    : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:bg-slate-200/70'
+                                }`}
+                              >
+                                All Solved ({solvedList.length})
+                              </button>
+                              {solvedList.map((sq) => (
+                                <button
+                                  key={sq.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedQuestionFilter(sq.qIdx);
+                                    setExpandedQuestionId(sq.id);
+                                    void loadProblemSolution(sq);
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition cursor-pointer border ${
+                                    selectedQuestionFilter === sq.qIdx
+                                      ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
+                                      : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/25 hover:bg-emerald-100/80'
+                                  }`}
+                                >
+                                  {sq.id}
+                                </button>
+                              ))}
+                            </div>
+                            {unattemptedList.length > 0 && selectedQuestionFilter === 'ALL' && (
+                              <button
+                                type="button"
+                                onClick={() => setShowUnattempted((prev) => !prev)}
+                                className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 underline underline-offset-2 cursor-pointer"
+                              >
+                                {showUnattempted ? 'Hide Unattempted' : `+${unattemptedList.length} Unattempted`}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                              0 questions solved in this contest session.
+                            </span>
+                            {unattemptedList.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setShowUnattempted((prev) => !prev)}
+                                className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 underline underline-offset-2 cursor-pointer"
+                              >
+                                {showUnattempted ? 'Hide problem list' : 'Show contest problems'}
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="space-y-2.5 pt-1">
+                          {visibleQuestions.map((q) => {
+                            const isSolved = q.status === 'SOLVED' || q.val;
+                            const isFailed = q.status === 'FAILED';
+                            const qListIdx = forensicQuestions.findIndex((fq) => fq.id === q.id);
+
+                            // Find previous solved question with seconds to calculate interval
+                            let intervalLabel = 'from start';
+                            if (q.qSec && q.qSec > 0) {
+                              const prevSolved = forensicQuestions
+                                .slice(0, qListIdx)
+                                .reverse()
+                                .find((pq) => (pq.status === 'SOLVED' || pq.val) && pq.qSec && pq.qSec > 0);
+                              if (prevSolved && prevSolved.qSec) {
+                                const diffSec = q.qSec - prevSolved.qSec;
+                                if (diffSec > 0) {
+                                  const dMins = Math.floor(diffSec / 60);
+                                  const dSecs = diffSec % 60;
+                                  intervalLabel = dMins > 0 ? `+${dMins}m ${dSecs > 0 ? `${dSecs}s` : ''} after ${prevSolved.id}`.trim() : `+${dSecs}s after ${prevSolved.id}`;
+                                }
+                              }
+                            }
 
                       const isExpanded = expandedQuestionId === q.id;
                       const problemSlug = q.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -1306,7 +1402,23 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                         )}
                                       </div>
 
-                                      <div className="flex items-center gap-1.5">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setWrapCodeLines((w) => !w);
+                                          }}
+                                          className={`px-2 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border transition cursor-pointer ${
+                                            wrapCodeLines
+                                              ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30'
+                                              : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08]'
+                                          }`}
+                                          title="Toggle code line wrapping"
+                                        >
+                                          <WrapText className="w-3.5 h-3.5" />
+                                          <span>Wrap</span>
+                                        </button>
                                         <button
                                           type="button"
                                           onClick={(e) => {
@@ -1320,32 +1432,43 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                         </button>
                                         <button
                                           type="button"
+                                          disabled={downloadingQId === q.id}
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            handleDownloadCode(curSol!.verbatim_code!, studentLang, q.title);
+                                            void handleDownloadQuestionPdf([q.qIdx], q.id);
                                           }}
-                                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] transition cursor-pointer"
-                                          title="Download source file"
+                                          className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                          title={`Download ${q.id} verified PDF report`}
                                         >
-                                          <Download className="w-3.5 h-3.5" />
+                                          {downloadingQId === q.id ? (
+                                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                          ) : (
+                                            <Download className="w-3.5 h-3.5" />
+                                          )}
+                                          <span>{downloadingQId === q.id ? 'PDF...' : `${q.id} PDF`}</span>
                                         </button>
                                       </div>
                                     </div>
 
                                     {/* Real Verbatim Code Block */}
                                     <div className="rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1117] text-left">
-                                      <div className="px-3.5 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[10.5px] font-mono">
-                                        <span className="text-emerald-400 font-bold uppercase flex items-center gap-1.5">
-                                          <ShieldCheck className="w-3.5 h-3.5" />
-                                          <span>Verbatim Submission</span>
+                                      <div className="px-3.5 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2 text-[10.5px] font-mono">
+                                        <span className="text-emerald-400 font-bold uppercase flex items-center gap-1.5 truncate">
+                                          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                                          <span className="truncate">Verbatim Submission • {q.id}</span>
                                         </span>
-                                        <span className="text-slate-400">{record.leetcode_username ? `@${record.leetcode_username}` : ''}</span>
+                                        <span className="text-slate-400 shrink-0">{record.leetcode_username ? `@${record.leetcode_username}` : ''}</span>
                                       </div>
-                                      <pre className="p-3.5 text-slate-100 font-mono text-[11.5px] leading-relaxed overflow-x-auto max-h-72 select-text">
+                                      <pre className="p-3 sm:p-3.5 text-slate-100 font-mono text-[11px] sm:text-[11.5px] leading-relaxed overflow-x-auto max-h-80 select-text custom-scrollbar">
                                         <code>
                                           {curSol!.verbatim_code!.split('\n').map((line, lineIdx) => (
-                                            <div key={lineIdx} className="whitespace-pre">
-                                              {highlightCodeLine(line, studentLang)}
+                                            <div key={lineIdx} className="flex items-start gap-2.5">
+                                              <span className="text-slate-600 select-none w-5 shrink-0 text-right tabular-nums text-[10px] pt-[1px]">
+                                                {lineIdx + 1}
+                                              </span>
+                                              <span className={`min-w-0 flex-1 ${wrapCodeLines ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'}`}>
+                                                {highlightCodeLine(line, studentLang)}
+                                              </span>
                                             </div>
                                           ))}
                                         </code>
@@ -1447,47 +1570,45 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                   </div>
                                 )}
 
-                                {/* Direct LeetCode Action Links */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {/* Compact Direct LeetCode Action Links */}
+                                <div className="flex items-center gap-2 flex-wrap pt-0.5">
                                   <a
                                     href={leaderboardUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition-all text-center"
+                                    className="flex-1 min-w-[155px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white/[0.1] dark:hover:bg-white/[0.16] text-white font-bold text-[11px] transition-all text-center whitespace-nowrap"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                                     <span>
                                       {leaderboardPage
-                                        ? `Open Leaderboard (Page ${leaderboardPage}) ↗`
-                                        : 'Open Contest Leaderboard (Code Replay) ↗'}
+                                        ? `Code Replay (Page ${leaderboardPage})`
+                                        : 'Contest Replay'}
                                     </span>
                                   </a>
 
-                                  <div className="flex items-center gap-2">
-                                    {activeSubId && (
-                                      <a
-                                        href={`https://leetcode.com/submissions/detail/${activeSubId}/`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-xs transition-all border border-slate-200/80 dark:border-white/[0.08] text-center"
-                                      >
-                                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                                        <span>Submission</span>
-                                      </a>
-                                    )}
+                                  {activeSubId && (
                                     <a
-                                      href={problemUrl}
+                                      href={`https://leetcode.com/submissions/detail/${activeSubId}/`}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       onClick={(e) => e.stopPropagation()}
-                                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-xs transition-all border border-slate-200/80 dark:border-white/[0.08] text-center"
+                                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-[11px] transition-all border border-slate-200/80 dark:border-white/[0.08] whitespace-nowrap"
                                     >
-                                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                                      <span>Open Problem</span>
+                                      <ExternalLink className="w-3 h-3 shrink-0" />
+                                      <span>Submission</span>
                                     </a>
-                                  </div>
+                                  )}
+                                  <a
+                                    href={problemUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-[11px] transition-all border border-slate-200/80 dark:border-white/[0.08] whitespace-nowrap"
+                                  >
+                                    <ExternalLink className="w-3 h-3 shrink-0" />
+                                    <span>Problem</span>
+                                  </a>
                                 </div>
                               </div>
                             );
@@ -1496,23 +1617,34 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                       );
                     })}
                   </div>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
 
               {/* Thumb-Friendly Sticky Mobile Bottom Action Dock */}
-              <div className="p-3.5 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-navy-950/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-white/5 flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+              <div className="p-3 sm:p-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-navy-950/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-white/5 flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleExportPdf}
                   disabled={isExportingPdf}
-                  className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 font-bold text-xs transition-all active:scale-95 border border-slate-200 dark:border-navy-700 flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50"
+                  className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 font-bold text-xs transition-all active:scale-95 border border-slate-200 dark:border-navy-700 flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   {isExportingPdf ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
                   ) : (
-                    <FileText className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <FileText className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   )}
-                  <span>{isExportingPdf ? 'Generating...' : 'Export Forensic PDF'}</span>
+                  <span>
+                    {isExportingPdf
+                      ? 'Generating...'
+                      : selectedQuestionFilter !== 'ALL'
+                        ? `Download Q${selectedQuestionFilter} PDF`
+                        : record.problems_solved > 0
+                          ? `Download Code PDF (${record.problems_solved})`
+                          : 'Export PDF'}
+                  </span>
                 </button>
 
                 <button
@@ -1521,10 +1653,10 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                     onClose();
                     if (onStudentClick) onStudentClick(record);
                   }}
-                  className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition-colors active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition-colors active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <span>View Full Profile</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Full Profile</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
               </div>
             </motion.div>

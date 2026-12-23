@@ -42,7 +42,8 @@ def build_normalized_forensic_report(
     search: Optional[str] = None,
     session_id: Optional[int] = None,
     trace_id: Optional[str] = None,
-    student_id: Optional[int] = None
+    student_id: Optional[int] = None,
+    selected_questions: Optional[list] = None
 ) -> Dict[str, Any]:
     """
     SINGLE SOURCE OF TRUTH: Builds one normalized, verified forensic report payload.
@@ -258,13 +259,84 @@ def build_normalized_forensic_report(
     canonical_data = f"{final_trace_id}:{student.id}:{student.name}:{student.reg_no}:{dept_code}:{year_level}:{username_str}:{session_obj.contest_id or session_obj.id}:{contest_name}:{contest_date}:{participation_status}:{total_solved}:{q1_val},{q2_val},{q3_val},{q4_val}:{score_val}"
     sha256_checksum = hashlib.sha256(canonical_data.encode('utf-8')).hexdigest()
 
-    # Questions structure
-    questions = [
-        {"q_num": 1, "name": "Q1", "status": "Accepted" if q1_val else "Not Solved", "points": q1_pts, "max_points": 3, "solved": bool(q1_val)},
-        {"q_num": 2, "name": "Q2", "status": "Accepted" if q2_val else "Not Solved", "points": q2_pts, "max_points": 4, "solved": bool(q2_val)},
-        {"q_num": 3, "name": "Q3", "status": "Accepted" if q3_val else "Not Solved", "points": q3_pts, "max_points": 5, "solved": bool(q3_val)},
-        {"q_num": 4, "name": "Q4", "status": "Accepted" if q4_val else "Not Solved", "points": q4_pts, "max_points": 6, "solved": bool(q4_val)},
-    ]
+    # Questions structure enriched with authentic session-scoped submission code & titles (zero fake code)
+    from backend.models import ContestSubmissionCode
+    from backend.routes.weekly_contests import _is_synthetic_placeholder_code, fetch_leetcode_verbatim_code
+    from backend.services.contest_discovery import fetch_leetcode_contest_questions
+
+    title_by_idx: Dict[int, str] = {}
+    contest_slug = (session_obj.contest_id or "").strip()
+    if contest_slug:
+        try:
+            raw_qs = fetch_leetcode_contest_questions(contest_slug, allow_live_network=False) or []
+            for idx_i, q_obj in enumerate(raw_qs[:4], start=1):
+                q_t = (q_obj or {}).get("title")
+                if q_t:
+                    title_by_idx[idx_i] = str(q_t).strip()
+        except Exception:
+            pass
+
+    code_rows = db.query(ContestSubmissionCode).filter(
+        ContestSubmissionCode.session_id == session_obj.id,
+        ContestSubmissionCode.student_id == student.id,
+    ).all()
+    code_by_q: Dict[int, Any] = {int(r.q_idx): r for r in code_rows if getattr(r, "q_idx", None) in (1, 2, 3, 4)}
+
+    q_vals = {1: q1_val, 2: q2_val, 3: q3_val, 4: q4_val}
+    q_max_pts = {1: 3, 2: 4, 3: 5, 4: 6}
+    q_pts_map = {1: q1_pts, 2: q2_pts, 3: q3_pts, 4: q4_pts}
+    allowed_set = set(int(x) for x in selected_questions if int(x) in (1, 2, 3, 4)) if selected_questions else None
+
+    questions = []
+    solved_details = []
+    for q_idx in (1, 2, 3, 4):
+        is_q_solved = bool(q_vals[q_idx])
+        c_row = code_by_q.get(q_idx)
+        slug_title = ""
+        if c_row and getattr(c_row, "problem_slug", None):
+            slug_title = str(c_row.problem_slug).replace("-", " ").title()
+        q_title = title_by_idx.get(q_idx) or slug_title or f"Question {q_idx}"
+
+        sub_id_val = getattr(c_row, "submission_id", None) if c_row else None
+        lang_val = getattr(c_row, "lang", None) if c_row else None
+        runtime_val = getattr(c_row, "runtime_display", None) if c_row else None
+        memory_val = getattr(c_row, "memory_display", None) if c_row else None
+        raw_code = getattr(c_row, "code", None) if c_row else None
+        verbatim_code = raw_code if (raw_code and not _is_synthetic_placeholder_code(raw_code)) else None
+
+        if prev_record:
+            if not lang_val:
+                lang_val = getattr(prev_record, f"q{q_idx}_lang", None)
+            if not sub_id_val:
+                sub_id_val = getattr(prev_record, f"q{q_idx}_sub_id", None)
+
+        if is_q_solved and not verbatim_code and sub_id_val:
+            try:
+                v_code, v_lang, _ = fetch_leetcode_verbatim_code(str(sub_id_val))
+                if v_code and not _is_synthetic_placeholder_code(v_code):
+                    verbatim_code = v_code
+                    if v_lang and not lang_val:
+                        lang_val = str(v_lang)
+            except Exception:
+                pass
+
+        q_entry = {
+            "q_num": q_idx,
+            "name": f"Q{q_idx}",
+            "title": q_title,
+            "status": "Accepted" if is_q_solved else "Not Solved",
+            "points": q_pts_map[q_idx],
+            "max_points": q_max_pts[q_idx],
+            "solved": is_q_solved,
+            "lang": (lang_val or "Not Recorded") if is_q_solved else None,
+            "submission_id": str(sub_id_val) if (is_q_solved and sub_id_val) else None,
+            "runtime": runtime_val,
+            "memory": memory_val,
+            "code": verbatim_code if is_q_solved else None,
+        }
+        questions.append(q_entry)
+        if is_q_solved and (allowed_set is None or q_idx in allowed_set):
+            solved_details.append(q_entry)
 
     from backend.time_utils import format_ist, now_utc
     retrieved_at = format_ist(now_utc(), "%d %b %Y, %I:%M %p IST")
@@ -386,6 +458,7 @@ def build_normalized_forensic_report(
             "rating": rating_str
         },
         "questions": questions,
+        "solved_questions_detail": solved_details,
         "result": {
             "participation_status": participation_status,
             "q1": q1_val,
@@ -453,6 +526,7 @@ def build_normalized_forensic_report(
                 "problems_solved": total_solved,
                 "contest_score": score_val,
                 "questions": questions,
+        "solved_questions_detail": solved_details,
                 "score_breakdown": {
                     "q1": q1_val,
                     "q2": q2_val,
