@@ -5,13 +5,14 @@ Latest Release: **v4.9.0 (VersionCode 128)**
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,135,847` bytes / `16.14 MB`, SHA-256: `975A6476121923DF42753D89E9388F4CE152145410A0F498E3C0A29CA45BA4F5`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,135,603` bytes / `16.14 MB`, SHA-256: `57E7D8198BB38184DECE896A0EBB1F64770AF95F5FBCEB30282F26F05A26AC9A`)
 - **Direct Download Links:**
   - [Nandha_LeetCode_Intelligence_v4.9.0_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.0/Nandha_LeetCode_Intelligence_v4.9.0_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
 ### Changelog v4.9.0 (Latest Production — Build 128 Milestone)
+- **🧹 Forensic Modal Declutter (`ContestForensicModal.tsx`)**: Removed all small clock, checkmark, target, timer, and award decorative icon badges across the 4 KPI tiles, Question Breakdown header, question solve timestamps, and header contest chip, and cleaned up decorative dots/gradients for crisp typography.
 - **🎨 Security & Login Matte Graphite Redesign (`AccountProfileSettings.tsx`)**: Removed the ambient corner radial glow, gradient icon blocks, and tinted Security Posture bento tiles (`2FA Status`, `Sessions`, `Encryption`), standardized Password & Credentials, Biometrics & Security Vault, Active Devices, and Login Audit Log to clean matte surfaces with single brand-blue primary actions.
 - **🛠️ Account Profile Dark UI & Date of Birth `DD/MM/YYYY` Fix (`index.css`, `AccountProfileSettings.tsx`, `DateOfBirthModal.tsx`)**: Fixed `.dark` tint CSS selectors in `index.css` so `focus-within:bg-*` / `hover:bg-*` never trigger permanent rainbow row highlights in **Identity & Contact**, normalized Date of Birth strictly to `DD/MM/YYYY` across display/validation/save/`DateOfBirthModal`, added Esc/Back closing to `DateOfBirthModal`, and added clean bottom action-bar clearance.
 - **🔐 Google Password Manager & Android Autofill Integration (`CredentialManagerPlugin.java`, `MainActivity.java`, `AndroidManifest.xml`, `strings.xml`, `assetlinks.json`, `main.py`, `LoginPage.tsx`)**: Added native Android Credential Manager (`androidx.credentials:1.3.0`) save-password sheet & one-tap account selector with app name/icon, enabled `importantForAutofill="yes"` on the Capacitor WebView, published `/.well-known/assetlinks.json` (`delegate_permission/common.get_login_creds`) with the release keystore SHA-256 so Chrome Web & Android APK share saved credentials seamlessly, and added icon metadata to web `PasswordCredential` storage.
