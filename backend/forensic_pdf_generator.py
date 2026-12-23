@@ -31,6 +31,10 @@ COLLEGE_LOGO_PATH = os.path.join(os.path.dirname(__file__), "assets", "nandha_em
 if not os.path.exists(COLLEGE_LOGO_PATH):
     COLLEGE_LOGO_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend", "public", "nandha_emblem.png")
 
+JUBILEE_LOGO_PATH = os.path.join(os.path.dirname(__file__), "assets", "nec_25_years_logo.png")
+if not os.path.exists(JUBILEE_LOGO_PATH):
+    JUBILEE_LOGO_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend", "public", "nec_25_logo.png")
+
 
 def _wrap_code_for_pdf(code: str, max_cols: int = 92) -> str:
     """Wrap long source code lines cleanly so code never overflows the single black page border."""
@@ -249,13 +253,20 @@ def generate_forensic_audit_pdf(
 
     story = []
 
-    # 1. Header with Logo & College Info
+    # 1. Header with Left College Emblem + Center Info + Right 25 Years Logo
     logo_img = None
     if os.path.exists(COLLEGE_LOGO_PATH):
         try:
-            logo_img = RLImage(COLLEGE_LOGO_PATH, width=54, height=54)
+            logo_img = RLImage(COLLEGE_LOGO_PATH, width=60, height=40)
         except Exception:
             logo_img = None
+
+    jubilee_img = None
+    if os.path.exists(JUBILEE_LOGO_PATH):
+        try:
+            jubilee_img = RLImage(JUBILEE_LOGO_PATH, width=52, height=52)
+        except Exception:
+            jubilee_img = None
 
     college_text = [
         Paragraph("NANDHA ENGINEERING COLLEGE (AUTONOMOUS)", title_style),
@@ -266,11 +277,15 @@ def generate_forensic_audit_pdf(
         Paragraph("OFFICIAL LEETCODE CONTEST FORENSIC VERIFICATION AUDIT REPORT", doc_header_style)
     ]
 
-    if logo_img:
-        header_table = Table([[logo_img, college_text]], colWidths=[65, 455])
+    if logo_img or jubilee_img:
+        header_table = Table(
+            [[logo_img or "", college_text, jubilee_img or ""]],
+            colWidths=[65, 400, 65]
+        )
         header_table.setStyle(TableStyle([
             ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
             ('ALIGN', (0,0), (0,0), 'CENTER'),
+            ('ALIGN', (2,0), (2,0), 'CENTER'),
         ]))
         story.append(header_table)
     else:
@@ -292,6 +307,9 @@ def generate_forensic_audit_pdf(
     p_status = part_status
     contest_rank = c_rank
     contest_rating = c_rat
+    contest_duration = p_data.get("duration") or "—"
+    finish_time_disp = p_data.get("finishTime") or "—"
+    global_profile_rank = p_data.get("globalRank") or "—"
     profile_url = st_data.get("profileUrl") or f"https://leetcode.com/u/{username}"
 
     # 3. Student Identification Table
@@ -350,10 +368,16 @@ def generate_forensic_audit_pdf(
             Paragraph(f"<b>{tot_solved} / 4 Problems</b> (Score: {contest_score})", body_bold)
         ],
         [
-            Paragraph("<b>Official Global Rank:</b>", body_style),
-            Paragraph(f"<b>{xml_escape(str(contest_rank))}</b>", body_bold),
+            Paragraph("<b>Contest Global Rank:</b>", body_style),
+            Paragraph(f"<b>{xml_escape(str(contest_rank))}</b>" + (f" <font size='7.5' color='#475569'>(Profile: {xml_escape(str(global_profile_rank))})</font>" if global_profile_rank and global_profile_rank != "—" and global_profile_rank != contest_rank else ""), body_bold),
             Paragraph("<b>Contest Rating:</b>", body_style),
             Paragraph(f"<b>{xml_escape(str(contest_rating))}</b>", body_bold)
+        ],
+        [
+            Paragraph("<b>Contest Duration:</b>", body_style),
+            Paragraph(f"<b>{xml_escape(str(contest_duration))}</b>", body_bold),
+            Paragraph("<b>Finish Clock Time:</b>", body_style),
+            Paragraph(f"<b>{xml_escape(str(finish_time_disp))}</b>", body_bold)
         ]
     ]
 
@@ -454,8 +478,10 @@ def generate_forensic_audit_pdf(
 
             raw_code = qd.get("code")
             table_rows = [[header_para]]
+            wrapped_line_count = 1
             if raw_code and str(raw_code).strip():
                 wrapped_lines = _wrap_code_for_pdf(str(raw_code), max_cols=94).split("\n")
+                wrapped_line_count = len(wrapped_lines)
                 chunk_size = 8
                 for c_idx in range(0, len(wrapped_lines), chunk_size):
                     chunk_text = "\n".join(wrapped_lines[c_idx:c_idx + chunk_size])
@@ -481,8 +507,12 @@ def generate_forensic_audit_pdf(
                 ('LEFTPADDING', (0,0), (-1,-1), 7),
                 ('RIGHTPADDING', (0,0), (-1,-1), 7),
             ]))
-            story.append(code_box)
-            story.append(Spacer(1, 8))
+            # Keep normal-sized question code intact on one page instead of splitting half across page breaks
+            if wrapped_line_count <= 48:
+                story.append(KeepTogether([code_box, Spacer(1, 8)]))
+            else:
+                story.append(code_box)
+                story.append(Spacer(1, 8))
 
     # 7. Cryptographic Source Audit Trail
     audit_section_num = 4 if solved_details else 3

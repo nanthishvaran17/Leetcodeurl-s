@@ -37,6 +37,68 @@ def derive_clean_contest_name(session_obj) -> str:
     return raw_name or f"Weekly Contest {getattr(session_obj, 'id', '')}"
 
 
+def _format_duration_hms(total_seconds: Optional[int]) -> str:
+    if total_seconds is None or total_seconds <= 0:
+        return "—"
+    sec = int(total_seconds)
+    h = sec // 3600
+    m = (sec % 3600) // 60
+    s = sec % 60
+    if h > 0:
+        return f"{h}h {m}m {s}s" if s > 0 else f"{h}h {m}m"
+    if m > 0:
+        return f"{m}m {s}s" if s > 0 else f"{m}m"
+    return f"{s}s"
+
+
+def _format_clock_ist(start_hour24: int, elapsed_seconds: Optional[int]) -> str:
+    if elapsed_seconds is None or elapsed_seconds <= 0:
+        return "—"
+    total = start_hour24 * 3600 + int(elapsed_seconds)
+    h24 = (total // 3600) % 24
+    m = (total % 3600) // 60
+    s = total % 60
+    disp_h = 12 if (h24 % 12 == 0) else (h24 % 12)
+    ampm = "PM" if h24 >= 12 else "AM"
+    return f"{disp_h:02d}:{m:02d}:{s:02d} {ampm} IST"
+
+
+def _extract_elapsed_seconds(finish_raw: Any, contest_name: str, session_date_str: str) -> Optional[int]:
+    if not finish_raw:
+        return None
+    s = str(finish_raw).strip()
+    if not s or s.lower() in ("none", "null", "—", "-"):
+        return None
+    if re.fullmatch(r"\d{10,13}", s):
+        epoch_s = int(s) // 1000 if len(s) == 13 else int(s)
+        dt_utc = datetime.datetime.fromtimestamp(epoch_s, tz=datetime.timezone.utc)
+        dt_ist = dt_utc + datetime.timedelta(hours=5, minutes=30)
+        start_hr = 20 if "biweekly" in (contest_name or "").lower() else 8
+        start_dt = dt_ist.replace(hour=start_hr, minute=0, second=0, microsecond=0)
+        diff = int((dt_ist - start_dt).total_seconds())
+        if 0 < diff <= 4 * 3600:
+            return diff
+    if re.fullmatch(r"\d+", s):
+        val = int(s)
+        if 0 < val < 86400:
+            return val
+    hms = re.search(r"(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?", s, re.IGNORECASE)
+    if hms and any(hms.groups()):
+        h = int(hms.group(1) or 0)
+        m = int(hms.group(2) or 0)
+        sec = int(hms.group(3) or 0)
+        tot = h * 3600 + m * 60 + sec
+        if tot > 0:
+            return tot
+    colon = re.match(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?$", s)
+    if colon:
+        a, b, c = int(colon.group(1)), int(colon.group(2)), colon.group(3)
+        if c is not None:
+            return a * 3600 + b * 60 + int(c)
+        return a * 60 + b
+    return None
+
+
 def build_normalized_forensic_report(
     db: Session,
     search: Optional[str] = None,
@@ -234,8 +296,44 @@ def build_normalized_forensic_report(
     q3_pts = 5 if q3_val else 0
     q4_pts = 6 if q4_val else 0
 
-    rank_str = f"#{contest_result.contest_rank}" if (contest_result and contest_result.contest_rank) else (f"#{prev_record.official_rank}" if (prev_record and prev_record.official_rank) else (f"#{virtual_result.contest_rank}" if (virtual_result and virtual_result.contest_rank) else "—"))
-    rating_str = f"{contest_result.contest_rating:.2f}" if (contest_result and contest_result.contest_rating) else (f"{virtual_result.contest_rating:.2f}" if (virtual_result and virtual_result.contest_rating) else "—")
+    raw_rank = (
+        (contest_result.contest_rank if (contest_result and contest_result.contest_rank) else None)
+        or (prev_record.official_rank if (prev_record and prev_record.official_rank) else None)
+        or (virtual_result.contest_rank if (virtual_result and virtual_result.contest_rank) else None)
+    )
+    rank_str = f"#{int(raw_rank):,}" if raw_rank else "—"
+
+    from backend.models import LeetCodeProfileStats, StudentStatSnapshot
+    stat_row = db.query(LeetCodeProfileStats).filter(LeetCodeProfileStats.student_id == student.id).first()
+    raw_rating = (
+        (contest_result.contest_rating if (contest_result and contest_result.contest_rating) else None)
+        or (virtual_result.contest_rating if (virtual_result and virtual_result.contest_rating) else None)
+    )
+    if not raw_rating:
+        try:
+            snap_row = (
+                db.query(StudentStatSnapshot)
+                .filter(
+                    StudentStatSnapshot.student_id == student.id,
+                    StudentStatSnapshot.contest_rating.isnot(None),
+                    StudentStatSnapshot.contest_rating > 0,
+                )
+                .order_by(StudentStatSnapshot.id.desc())
+                .first()
+            )
+            if snap_row and snap_row.contest_rating:
+                raw_rating = snap_row.contest_rating
+        except Exception:
+            pass
+    if not raw_rating and stat_row and stat_row.contest_rating:
+        raw_rating = stat_row.contest_rating
+    rating_str = f"{float(raw_rating):.2f}" if raw_rating else "—"
+
+    raw_global_rank = (
+        (stat_row.contest_global_ranking if (stat_row and stat_row.contest_global_ranking) else None)
+        or (stat_row.public_profile_ranking if (stat_row and stat_row.public_profile_ranking) else None)
+    )
+    global_rank_str = f"#{int(raw_global_rank):,}" if raw_global_rank else "—"
 
     clean_reg = "".join(c for c in str(student.reg_no or "") if c.isalnum()).upper()
     final_trace_id = trace_id or target_trace
@@ -289,6 +387,19 @@ def build_normalized_forensic_report(
 
     questions = []
     solved_details = []
+    ev_json_data: Dict[str, Any] = {}
+    if contest_result and getattr(contest_result, "evidence_json", None):
+        try:
+            import json as _json
+            ev_json_data = (
+                _json.loads(contest_result.evidence_json)
+                if isinstance(contest_result.evidence_json, str)
+                else (contest_result.evidence_json or {})
+            )
+        except Exception:
+            ev_json_data = {}
+
+    obs_secs: list = []
     for q_idx in (1, 2, 3, 4):
         is_q_solved = bool(q_vals[q_idx])
         c_row = code_by_q.get(q_idx)
@@ -304,11 +415,25 @@ def build_normalized_forensic_report(
         raw_code = getattr(c_row, "code", None) if c_row else None
         verbatim_code = raw_code if (raw_code and not _is_synthetic_placeholder_code(raw_code)) else None
 
+        if c_row and getattr(c_row, "time_seconds", None):
+            obs_secs.append(int(c_row.time_seconds))
         if prev_record:
             if not lang_val:
                 lang_val = getattr(prev_record, f"q{q_idx}_lang", None)
             if not sub_id_val:
                 sub_id_val = getattr(prev_record, f"q{q_idx}_sub_id", None)
+            pv_sec = getattr(prev_record, f"q{q_idx}_observed_seconds", None)
+            if pv_sec and int(pv_sec) > 0:
+                obs_secs.append(int(pv_sec))
+        if contest_result:
+            cr_sec = getattr(contest_result, f"q{q_idx}_observed_seconds", None)
+            if cr_sec and int(cr_sec) > 0:
+                obs_secs.append(int(cr_sec))
+        if ev_json_data:
+            if not lang_val:
+                lang_val = ev_json_data.get(f"q{q_idx}_lang")
+            if not sub_id_val:
+                sub_id_val = ev_json_data.get(f"q{q_idx}_sub_id")
 
         if is_q_solved and not verbatim_code and sub_id_val:
             try:
@@ -337,6 +462,26 @@ def build_normalized_forensic_report(
         questions.append(q_entry)
         if is_q_solved and (allowed_set is None or q_idx in allowed_set):
             solved_details.append(q_entry)
+
+    # Resolve Contest Duration & Entry/Finish Clock from observed seconds / finish_time
+    fin_candidates = [
+        getattr(prev_record, "finish_time", None) if prev_record else None,
+        getattr(contest_result, "finish_time", None) if contest_result else None,
+        getattr(virtual_result, "finish_time", None) if virtual_result else None,
+    ]
+    parsed_fin_sec = None
+    for fc in fin_candidates:
+        parsed_fin_sec = _extract_elapsed_seconds(fc, contest_name, contest_date)
+        if parsed_fin_sec:
+            break
+
+    max_obs_sec = max(obs_secs) if obs_secs else None
+    min_obs_sec = min(obs_secs) if obs_secs else None
+    duration_seconds = max_obs_sec or parsed_fin_sec
+    start_hour24 = 20 if "biweekly" in (contest_name or "").lower() else 8
+    duration_str = _format_duration_hms(duration_seconds) if total_solved > 0 else "0 mins"
+    finish_clock_str = _format_clock_ist(start_hour24, duration_seconds) if (total_solved > 0 and duration_seconds) else "—"
+    entry_clock_str = _format_clock_ist(start_hour24, min_obs_sec) if (total_solved > 0 and min_obs_sec) else "—"
 
     from backend.time_utils import format_ist, now_utc
     retrieved_at = format_ist(now_utc(), "%d %b %Y, %I:%M %p IST")
@@ -455,7 +600,11 @@ def build_normalized_forensic_report(
             "totalProblems": 4,
             "score": score_val,
             "rank": rank_str,
-            "rating": rating_str
+            "globalRank": global_rank_str,
+            "rating": rating_str,
+            "duration": duration_str,
+            "finishTime": finish_clock_str,
+            "entryTime": entry_clock_str,
         },
         "questions": questions,
         "solved_questions_detail": solved_details,

@@ -10,6 +10,7 @@ from backend.main import app
 from backend.models import (
     ContestSubmissionCode,
     Department,
+    LeetCodeProfileStats,
     Student,
     WeeklyPublicResult,
     WeeklySession,
@@ -94,10 +95,22 @@ def test_session_scoped_code_and_pdf_selection():
                 participation_status="PUBLIC_ATTENDED",
                 total_contest_solved=2,
                 contest_score=7,
+                contest_rank=32,
+                contest_rating=1855.0,
+                q1_observed_seconds=420,
+                q2_observed_seconds=1845,
                 q1=1,
                 q2=1,
                 q3=0,
                 q4=0,
+            )
+        )
+        db.add(
+            LeetCodeProfileStats(
+                student_id=student.id,
+                total_solved=308,
+                contest_rating=1855.0,
+                contest_global_ranking=62561,
             )
         )
 
@@ -157,6 +170,11 @@ def test_session_scoped_code_and_pdf_selection():
         r_s2_all = build_normalized_forensic_report(db, student_id=student.id, session_id=s2.id)
         assert len(r_s2_all["solved_questions_detail"]) == 2
         assert [q["q_num"] for q in r_s2_all["solved_questions_detail"]] == [1, 2]
+        assert r_s2_all["participation"]["rank"] == "#32"
+        assert r_s2_all["participation"]["globalRank"] == "#62,561"
+        assert r_s2_all["participation"]["rating"] == "1855.00"
+        assert r_s2_all["participation"]["duration"] == "30m 45s"
+        assert r_s2_all["participation"]["finishTime"] == "08:30:45 AM IST"
 
         r_s2_q1_only = build_normalized_forensic_report(db, student_id=student.id, session_id=s2.id, selected_questions=[1])
         assert len(r_s2_q1_only["solved_questions_detail"]) == 1
