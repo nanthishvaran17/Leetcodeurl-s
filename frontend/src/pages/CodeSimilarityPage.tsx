@@ -364,11 +364,10 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
                   onSelect(s);
                   setOpen(false);
                 }}
-                className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-brand-50 dark:bg-brand-600/20 text-brand-900 dark:text-white border border-brand-500/40'
-                    : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] border border-transparent'
-                }`}
+                className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${isSelected
+                  ? 'bg-brand-50 dark:bg-brand-600/20 text-brand-900 dark:text-white border border-brand-500/40'
+                  : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] border border-transparent'
+                  }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -408,9 +407,8 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
             return !prev;
           });
         }}
-        className={`w-full px-3 py-1.5 rounded-lg text-left bg-slate-50 hover:bg-slate-100 dark:bg-[#1B1F27] dark:hover:bg-[#232834] border text-slate-900 dark:text-white flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-          open ? 'border-brand-500 ring-2 ring-brand-500/25' : 'border-slate-200 dark:border-white/10'
-        }`}
+        className={`w-full px-3 py-1.5 rounded-lg text-left bg-slate-50 hover:bg-slate-100 dark:bg-[#1B1F27] dark:hover:bg-[#232834] border text-slate-900 dark:text-white flex items-center justify-between gap-2 transition-colors cursor-pointer ${open ? 'border-brand-500 ring-2 ring-brand-500/25' : 'border-slate-200 dark:border-white/10'
+          }`}
       >
         <div className="min-w-0 flex-1">
           <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
@@ -1539,264 +1537,264 @@ export const CodeSimilarityPage: React.FC = () => {
                     const hiddenCount = Math.max(0, cluster.students.length - visibleStudents.length);
 
                     return (
-                    <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#111318] p-3.5 sm:p-4 space-y-3.5">
-                      {/* Mobile Cards */}
-                      <div className="sm:hidden space-y-2.5">
-                        {visibleStudents.map((st, idx) => {
-                          const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
-                          return (
-                            <div key={st.student_id} className="p-3.5 rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-slate-800 space-y-2.5">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">#{idx + 1}</span>
-                                    <span className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug">{st.name}</span>
-                                  </div>
-                                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono mt-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopy(`m-reg-${st.student_id}`, st.reg_no)}
-                                      className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold hover:text-brand-600 flex items-center gap-1 cursor-pointer"
-                                    >
-                                      <span>{st.reg_no}</span>
-                                      {copiedKey === `m-reg-${st.student_id}` ? <Check size={10} className="text-emerald-500" /> : <Copy size={10} className="text-slate-400" />}
-                                    </button>
-                                    <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">{st.dept} / {st.year}</span>
-                                  </div>
-                                </div>
-                                <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border shrink-0 ${revMeta.cls}`}>
-                                  {revMeta.label}
-                                </span>
-                              </div>
-
-                              {st.question_note && (
-                                <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-800/60">
-                                  Question: {st.question_note}
-                                </p>
-                              )}
-
-                              {st.contest_languages && st.contest_languages.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                                  <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Solved:</span>
-                                  {st.contest_languages.map((clItem) => (
-                                    <span
-                                      key={`${st.student_id}-${clItem.q_idx}`}
-                                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${langBadgeClass(clItem.lang)}`}
-                                    >
-                                      {clItem.q_label}: {clItem.lang}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-
-                              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
-                                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border whitespace-nowrap ${matchPctBadgeClass(st.similarity_pct)}`}>
-                                    {st.similarity_pct}%
-                                  </span>
-                                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(st.lang || cluster.lang)}`}>
-                                    {st.lang || cluster.lang}
-                                  </span>
-                                  {st.submission_id && (
-                                    <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate">
-                                      #{st.submission_id}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setInspectTarget({
-                                        cluster,
-                                        primaryStudent: st,
-                                        compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
-                                      })
-                                    }
-                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 whitespace-nowrap cursor-pointer"
-                                  >
-                                    View Code
-                                  </button>
-                                  {canModifyReviews && (
-                                    <button
-                                      type="button"
-                                      onClick={() => openReviewModal(cluster, [st])}
-                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white whitespace-nowrap cursor-pointer"
-                                    >
-                                      Question
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Desktop Table */}
-                      <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#16191F] overflow-x-auto stylish-scrollbar">
-                        <table className="w-full text-left border-collapse text-xs">
-                          <thead>
-                            <tr className="bg-slate-100 dark:bg-[#0D1015] border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                              <th className="py-3 px-3 w-12 text-center">S.No</th>
-                              <th className="py-3 px-3">Student</th>
-                              <th className="py-3 px-3 whitespace-nowrap">Dept / Year</th>
-                              <th className="py-3 px-3">Problem Solved</th>
-                              <th className="py-3 px-3 text-center whitespace-nowrap">Language</th>
-                              <th className="py-3 px-3 text-center whitespace-nowrap">Match %</th>
-                              <th className="py-3 px-3 text-center whitespace-nowrap">Status &amp; Faculty Question</th>
-                              <th className="py-3 px-3 text-center whitespace-nowrap">Solved Languages</th>
-                              <th className="py-3 px-3 pr-4 text-center whitespace-nowrap w-[1%]">Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
-                            {visibleStudents.map((st, idx) => {
-                              const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
-                              const solvedLang = st.lang || cluster.lang;
-                              return (
-                                <tr key={st.student_id} className="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
-                                  <td className="py-3 px-3 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">{idx + 1}</td>
-                                  <td className="py-3 px-3">
-                                    <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug">{st.name}</div>
-                                    <div className="flex items-center gap-2 text-[11px] font-mono mt-1">
+                      <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#111318] p-3.5 sm:p-4 space-y-3.5">
+                        {/* Mobile Cards */}
+                        <div className="sm:hidden space-y-2.5">
+                          {visibleStudents.map((st, idx) => {
+                            const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
+                            return (
+                              <div key={st.student_id} className="p-3.5 rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-slate-800 space-y-2.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">#{idx + 1}</span>
+                                      <span className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug">{st.name}</span>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono mt-1">
                                       <button
                                         type="button"
-                                        onClick={() => handleCopy(`d-reg-${st.student_id}`, st.reg_no)}
+                                        onClick={() => handleCopy(`m-reg-${st.student_id}`, st.reg_no)}
                                         className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold hover:text-brand-600 flex items-center gap-1 cursor-pointer"
-                                        title="Copy register number"
                                       >
                                         <span>{st.reg_no}</span>
-                                        {copiedKey === `d-reg-${st.student_id}` && <Check size={10} className="text-emerald-500" />}
+                                        {copiedKey === `m-reg-${st.student_id}` ? <Check size={10} className="text-emerald-500" /> : <Copy size={10} className="text-slate-400" />}
                                       </button>
-                                      {st.submission_id && (
-                                        <span className="text-slate-600 dark:text-slate-300 font-medium">Sub #{st.submission_id}</span>
-                                      )}
+                                      <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">{st.dept} / {st.year}</span>
                                     </div>
-                                  </td>
-                                  <td className="py-3 px-3 whitespace-nowrap">
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
-                                      {st.dept} • {st.year}
-                                    </span>
-                                  </td>
-                                  <td className="py-3 px-3 max-w-[220px]">
-                                    <div className="flex items-center gap-2 min-w-0">
-                                      <span className="inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300 border border-brand-200 dark:border-brand-800 shrink-0">
-                                        {cluster.question_label}
+                                  </div>
+                                  <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border shrink-0 ${revMeta.cls}`}>
+                                    {revMeta.label}
+                                  </span>
+                                </div>
+
+                                {st.question_note && (
+                                  <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-800/60">
+                                    Question: {st.question_note}
+                                  </p>
+                                )}
+
+                                {st.contest_languages && st.contest_languages.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                    <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Solved:</span>
+                                    {st.contest_languages.map((clItem) => (
+                                      <span
+                                        key={`${st.student_id}-${clItem.q_idx}`}
+                                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${langBadgeClass(clItem.lang)}`}
+                                      >
+                                        {clItem.q_label}: {clItem.lang}
                                       </span>
-                                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title={cluster.problem_title}>
-                                        {cluster.problem_title}
-                                      </span>
-                                    </div>
-                                  </td>
-                                  <td className="py-3 px-3 text-center whitespace-nowrap">
-                                    <div className="inline-flex flex-col items-center gap-0.5">
-                                      <span className={`inline-flex px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold border ${langBadgeClass(solvedLang)}`}>
-                                        {solvedLang}
-                                      </span>
-                                      {st.runtime_display && st.runtime_display !== '—' && (
-                                        <span className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
-                                          {st.runtime_display}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </td>
-                                  <td className="py-3 px-3 text-center whitespace-nowrap">
-                                    <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold border ${matchPctBadgeClass(st.similarity_pct)}`}>
+                                    ))}
+                                  </div>
+                                )}
+
+                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+                                    <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border whitespace-nowrap ${matchPctBadgeClass(st.similarity_pct)}`}>
                                       {st.similarity_pct}%
                                     </span>
-                                  </td>
-                                  <td className="py-3 px-3 text-center">
-                                    <div className="flex flex-col items-center justify-center">
-                                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${revMeta.cls}`}>
-                                        {revMeta.label}
+                                    <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(st.lang || cluster.lang)}`}>
+                                      {st.lang || cluster.lang}
+                                    </span>
+                                    {st.submission_id && (
+                                      <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate">
+                                        #{st.submission_id}
                                       </span>
-                                      {st.question_note && (
-                                        <p className="text-xs text-slate-800 dark:text-slate-200 mt-1 line-clamp-2 font-medium max-w-xs text-center">
-                                          {st.question_note}
-                                        </p>
-                                      )}
-                                    </div>
-                                  </td>
-                                  <td className="py-3 px-3 text-center">
-                                    <div className="inline-flex flex-wrap items-center justify-center gap-1 max-w-[230px]">
-                                      {(st.contest_languages && st.contest_languages.length > 0
-                                        ? st.contest_languages
-                                        : [{ q_idx: cluster.q_idx, q_label: cluster.question_label, lang: solvedLang }]
-                                      ).map((clItem) => (
-                                        <span
-                                          key={`${st.student_id}-${clItem.q_idx}`}
-                                          title={`${clItem.q_label} solved in ${clItem.lang}`}
-                                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(clItem.lang)} ${clItem.q_idx === cluster.q_idx ? 'ring-1 ring-current/30' : 'opacity-90'}`}
-                                        >
-                                          <span className="font-bold">{clItem.q_label}:</span>
-                                          <span>{clItem.lang}</span>
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </td>
-                                  <td className="py-3 px-3 pr-4 text-center whitespace-nowrap w-[1%]">
-                                    <div className="inline-flex items-center gap-1.5">
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setInspectTarget({
+                                          cluster,
+                                          primaryStudent: st,
+                                          compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
+                                        })
+                                      }
+                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 whitespace-nowrap cursor-pointer"
+                                    >
+                                      View Code
+                                    </button>
+                                    {canModifyReviews && (
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          setInspectTarget({
-                                            cluster,
-                                            primaryStudent: st,
-                                            compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
-                                          })
-                                        }
-                                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                                        onClick={() => openReviewModal(cluster, [st])}
+                                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white whitespace-nowrap cursor-pointer"
                                       >
-                                        <Eye size={13} /> View Code
+                                        Question
                                       </button>
-                                      {canModifyReviews && (
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Desktop Table */}
+                        <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#16191F] overflow-x-auto stylish-scrollbar">
+                          <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                              <tr className="bg-slate-100 dark:bg-[#0D1015] border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                <th className="py-3 px-3 w-12 text-center">S.No</th>
+                                <th className="py-3 px-3">Student</th>
+                                <th className="py-3 px-3 whitespace-nowrap">Dept / Year</th>
+                                <th className="py-3 px-3">Problem Solved</th>
+                                <th className="py-3 px-3 text-center whitespace-nowrap">Language</th>
+                                <th className="py-3 px-3 text-center whitespace-nowrap">Match %</th>
+                                <th className="py-3 px-3 text-center whitespace-nowrap">Status &amp; Faculty Question</th>
+                                <th className="py-3 px-3 text-center whitespace-nowrap">Solved Languages</th>
+                                <th className="py-3 px-3 pr-4 text-center whitespace-nowrap w-[1%]">Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                              {visibleStudents.map((st, idx) => {
+                                const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
+                                const solvedLang = st.lang || cluster.lang;
+                                return (
+                                  <tr key={st.student_id} className="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
+                                    <td className="py-3 px-3 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">{idx + 1}</td>
+                                    <td className="py-3 px-3">
+                                      <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug">{st.name}</div>
+                                      <div className="flex items-center gap-2 text-[11px] font-mono mt-1">
                                         <button
                                           type="button"
-                                          onClick={() => openReviewModal(cluster, [st])}
-                                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white inline-flex items-center gap-1 cursor-pointer"
+                                          onClick={() => handleCopy(`d-reg-${st.student_id}`, st.reg_no)}
+                                          className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold hover:text-brand-600 flex items-center gap-1 cursor-pointer"
+                                          title="Copy register number"
                                         >
-                                          <MessageSquarePlus size={13} /> Question
+                                          <span>{st.reg_no}</span>
+                                          {copiedKey === `d-reg-${st.student_id}` && <Check size={10} className="text-emerald-500" />}
                                         </button>
-                                      )}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {cluster.students.length > 12 && (
-                        <div className="flex items-center justify-between gap-2 px-1">
-                          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                            Showing {visibleStudents.length} of {cluster.students.length} matched students
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setShowAllStudentsByCluster((prev) => ({
-                                ...prev,
-                                [cluster.cluster_id]: !showAllSt,
-                              }))
-                            }
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#16191F] hover:bg-slate-100 dark:hover:bg-slate-800 text-brand-700 dark:text-brand-300 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors"
-                          >
-                            {showAllSt ? 'Show Top 12' : `Show Remaining ${hiddenCount} Students`}
-                          </button>
+                                        {st.submission_id && (
+                                          <span className="text-slate-600 dark:text-slate-300 font-medium">Sub #{st.submission_id}</span>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-3 px-3 whitespace-nowrap">
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
+                                        {st.dept} • {st.year}
+                                      </span>
+                                    </td>
+                                    <td className="py-3 px-3 max-w-[220px]">
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <span className="inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300 border border-brand-200 dark:border-brand-800 shrink-0">
+                                          {cluster.question_label}
+                                        </span>
+                                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title={cluster.problem_title}>
+                                          {cluster.problem_title}
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td className="py-3 px-3 text-center whitespace-nowrap">
+                                      <div className="inline-flex flex-col items-center gap-0.5">
+                                        <span className={`inline-flex px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold border ${langBadgeClass(solvedLang)}`}>
+                                          {solvedLang}
+                                        </span>
+                                        {st.runtime_display && st.runtime_display !== '—' && (
+                                          <span className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+                                            {st.runtime_display}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-3 px-3 text-center whitespace-nowrap">
+                                      <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold border ${matchPctBadgeClass(st.similarity_pct)}`}>
+                                        {st.similarity_pct}%
+                                      </span>
+                                    </td>
+                                    <td className="py-3 px-3 text-center">
+                                      <div className="flex flex-col items-center justify-center">
+                                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${revMeta.cls}`}>
+                                          {revMeta.label}
+                                        </span>
+                                        {st.question_note && (
+                                          <p className="text-xs text-slate-800 dark:text-slate-200 mt-1 line-clamp-2 font-medium max-w-xs text-center">
+                                            {st.question_note}
+                                          </p>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-3 px-3 text-center">
+                                      <div className="inline-flex flex-wrap items-center justify-center gap-1 max-w-[230px]">
+                                        {(st.contest_languages && st.contest_languages.length > 0
+                                          ? st.contest_languages
+                                          : [{ q_idx: cluster.q_idx, q_label: cluster.question_label, lang: solvedLang }]
+                                        ).map((clItem) => (
+                                          <span
+                                            key={`${st.student_id}-${clItem.q_idx}`}
+                                            title={`${clItem.q_label} solved in ${clItem.lang}`}
+                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(clItem.lang)} ${clItem.q_idx === cluster.q_idx ? 'ring-1 ring-current/30' : 'opacity-90'}`}
+                                          >
+                                            <span className="font-bold">{clItem.q_label}:</span>
+                                            <span>{clItem.lang}</span>
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </td>
+                                    <td className="py-3 px-3 pr-4 text-center whitespace-nowrap w-[1%]">
+                                      <div className="inline-flex items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setInspectTarget({
+                                              cluster,
+                                              primaryStudent: st,
+                                              compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
+                                            })
+                                          }
+                                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                          <Eye size={13} /> View Code
+                                        </button>
+                                        {canModifyReviews && (
+                                          <button
+                                            type="button"
+                                            onClick={() => openReviewModal(cluster, [st])}
+                                            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white inline-flex items-center gap-1 cursor-pointer"
+                                          >
+                                            <MessageSquarePlus size={13} /> Question
+                                          </button>
+                                        )}
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
                         </div>
-                      )}
 
-                      {/* Representative Full-Height Unclipped Code View */}
-                      <CodeSnapshotBlock
-                        clusterId={cluster.cluster_id}
-                        questionLabel={cluster.question_label}
-                        lang={cluster.lang}
-                        code={cluster.canonical_code}
-                        isCopied={copiedKey === `code-${cluster.cluster_id}`}
-                        onCopy={() => handleCopy(`code-${cluster.cluster_id}`, cluster.canonical_code)}
-                      />
-                    </div>
+                        {cluster.students.length > 12 && (
+                          <div className="flex items-center justify-between gap-2 px-1">
+                            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                              Showing {visibleStudents.length} of {cluster.students.length} matched students
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setShowAllStudentsByCluster((prev) => ({
+                                  ...prev,
+                                  [cluster.cluster_id]: !showAllSt,
+                                }))
+                              }
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#16191F] hover:bg-slate-100 dark:hover:bg-slate-800 text-brand-700 dark:text-brand-300 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors"
+                            >
+                              {showAllSt ? 'Show Top 12' : `Show Remaining ${hiddenCount} Students`}
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Representative Full-Height Unclipped Code View */}
+                        <CodeSnapshotBlock
+                          clusterId={cluster.cluster_id}
+                          questionLabel={cluster.question_label}
+                          lang={cluster.lang}
+                          code={cluster.canonical_code}
+                          isCopied={copiedKey === `code-${cluster.cluster_id}`}
+                          onCopy={() => handleCopy(`code-${cluster.cluster_id}`, cluster.canonical_code)}
+                        />
+                      </div>
                     );
                   })()}
                 </div>
@@ -1838,222 +1836,214 @@ export const CodeSimilarityPage: React.FC = () => {
               />
 
               <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#1B1F27] shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-brand-600/10 text-brand-600 dark:text-brand-400 flex items-center justify-center border border-brand-500/20">
-                  <SlidersHorizontal size={16} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900 dark:text-white text-sm">Filter Contest Audit</span>
-                    {activeFilterCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                        {activeFilterCount} active
-                      </span>
-                    )}
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-brand-600/10 text-brand-600 dark:text-brand-400 flex items-center justify-center border border-brand-500/20">
+                    <SlidersHorizontal size={16} />
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Swipe down or tap Apply when done</p>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-900 dark:text-white text-sm">Filter Contest Audit</span>
+                      {activeFilterCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                          {activeFilterCount} active
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Swipe down or tap Apply when done</p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFilterOpen(false)}
+                  aria-label="Close filters"
+                  className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsMobileFilterOpen(false)}
-                aria-label="Close filters"
-                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
-              >
-                <X size={16} />
-              </button>
-            </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 stylish-scrollbar">
-              {/* Contest Session Chips */}
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Contest Session &amp; Date
-                </label>
-                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
-                  {sessionOptions.map((opt) => {
-                    const active = opt.value === (sessionId || data?.session?.id || 0);
-                    return (
+              <div className="flex-1 overflow-y-auto p-4 space-y-4 stylish-scrollbar">
+                {/* Contest Session Chips */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Contest Session &amp; Date
+                  </label>
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+                    {sessionOptions.map((opt) => {
+                      const active = opt.value === (sessionId || data?.session?.id || 0);
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic('selection');
+                            setSessionId(Number(opt.value));
+                            setExpandedClusters({});
+                          }}
+                          className={`w-full px-3 py-2.5 rounded-xl text-xs border flex items-center justify-between gap-2 text-left cursor-pointer transition-colors ${active
+                            ? 'bg-brand-50 dark:bg-brand-950/50 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold'
+                            : 'bg-slate-50 dark:bg-[#16191F] border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
+                            }`}
+                        >
+                          <span className="truncate">{opt.label}</span>
+                          {opt.badge && (
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border shrink-0 ${opt.badgeTone === 'success'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                              }`}>
+                              {opt.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Department Chips */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Department
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {deptOptions.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={isHodLockedSingleDept}
+                        onClick={() => {
+                          triggerHaptic('selection');
+                          setDept(String(opt.value));
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${dept === opt.value
+                          ? 'bg-brand-600 text-white border-brand-600'
+                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                          }`}
+                      >
+                        {opt.value === 'ALL' ? 'All Departments' : opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Year Chips */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Academic Year
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {yearOptions.map((opt) => (
                       <button
                         key={opt.value}
                         type="button"
                         onClick={() => {
                           triggerHaptic('selection');
-                          setSessionId(Number(opt.value));
-                          setExpandedClusters({});
+                          setYear(String(opt.value));
                         }}
-                        className={`w-full px-3 py-2.5 rounded-xl text-xs border flex items-center justify-between gap-2 text-left cursor-pointer transition-colors ${
-                          active
-                            ? 'bg-brand-50 dark:bg-brand-950/50 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold'
-                            : 'bg-slate-50 dark:bg-[#16191F] border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
-                        }`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${year === opt.value
+                          ? 'bg-brand-600 text-white border-brand-600'
+                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                          }`}
                       >
-                        <span className="truncate">{opt.label}</span>
-                        {opt.badge && (
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border shrink-0 ${
-                            opt.badgeTone === 'success'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-                              : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
-                          }`}>
-                            {opt.badge}
-                          </span>
-                        )}
+                        {opt.label}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Department Chips */}
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Department
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {deptOptions.map((opt) => (
+                {/* Question Selector */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Contest Question
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
-                      key={opt.value}
                       type="button"
-                      disabled={isHodLockedSingleDept}
-                      onClick={() => {
-                        triggerHaptic('selection');
-                        setDept(String(opt.value));
-                      }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
-                        dept === opt.value
-                          ? 'bg-brand-600 text-white border-brand-600'
-                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
-                      }`}
-                    >
-                      {opt.value === 'ALL' ? 'All Departments' : opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Year Chips */}
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Academic Year
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {yearOptions.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('selection');
-                        setYear(String(opt.value));
-                      }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
-                        year === opt.value
-                          ? 'bg-brand-600 text-white border-brand-600'
-                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Question Selector */}
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Contest Question
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setQIdx(null)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
-                      qIdx === null
+                      onClick={() => setQIdx(null)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${qIdx === null
                         ? 'bg-brand-600 text-white border-brand-600'
                         : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
-                    }`}
-                  >
-                    All Questions
-                  </button>
-                  {questions.map((q) => (
-                    <button
-                      key={q.q_idx}
-                      type="button"
-                      onClick={() => setQIdx(qIdx === q.q_idx ? null : q.q_idx)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
-                        qIdx === q.q_idx
+                        }`}
+                    >
+                      All Questions
+                    </button>
+                    {questions.map((q) => (
+                      <button
+                        key={q.q_idx}
+                        type="button"
+                        onClick={() => setQIdx(qIdx === q.q_idx ? null : q.q_idx)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${qIdx === q.q_idx
                           ? 'bg-brand-600 text-white border-brand-600'
                           : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
-                      }`}
-                    >
-                      {q.label} ({q.submission_count})
-                    </button>
-                  ))}
+                          }`}
+                      >
+                        {q.label} ({q.submission_count})
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Match Type & Sensitivity */}
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Match Type &amp; Sensitivity
-                </label>
-                <div className="flex flex-wrap gap-1.5 pb-1">
-                  {[
-                    { id: 'ALL', label: 'All Types' },
-                    { id: 'EXACT_COPY', label: 'Exact Copy' },
-                    { id: 'RENAMED_CLONE', label: 'Renamed Clone' },
-                    { id: 'HIGH_SIMILARITY', label: 'High Match' },
-                  ].map((mt) => (
-                    <button
-                      key={mt.id}
-                      type="button"
-                      onClick={() => setMatchType(mt.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
-                        matchType === mt.id
+                {/* Match Type & Sensitivity */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Match Type &amp; Sensitivity
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 pb-1">
+                    {[
+                      { id: 'ALL', label: 'All Types' },
+                      { id: 'EXACT_COPY', label: 'Exact Copy' },
+                      { id: 'RENAMED_CLONE', label: 'Renamed Clone' },
+                      { id: 'HIGH_SIMILARITY', label: 'High Match' },
+                    ].map((mt) => (
+                      <button
+                        key={mt.id}
+                        type="button"
+                        onClick={() => setMatchType(mt.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${matchType === mt.id
                           ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#2A303D] dark:text-white dark:border-white/20'
                           : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
-                      }`}
-                    >
-                      {mt.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="space-y-1.5">
-                  {sensitivityOptions.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setMinSimilarity(Number(opt.value))}
-                      className={`w-full px-3 py-2 rounded-xl text-xs border flex items-center justify-between gap-2 text-left cursor-pointer ${
-                        minSimilarity === opt.value
+                          }`}
+                      >
+                        {mt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="space-y-1.5">
+                    {sensitivityOptions.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setMinSimilarity(Number(opt.value))}
+                        className={`w-full px-3 py-2 rounded-xl text-xs border flex items-center justify-between gap-2 text-left cursor-pointer ${minSimilarity === opt.value
                           ? 'bg-brand-50 dark:bg-brand-950/50 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold'
                           : 'bg-slate-50 dark:bg-[#16191F] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200'
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      <span className="text-[10.5px] font-mono font-bold">{opt.badge}</span>
-                    </button>
-                  ))}
+                          }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span className="text-[10.5px] font-mono font-bold">{opt.badge}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3 p-4 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] shrink-0" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))' }}>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="w-full h-11 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-[#111318] hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-              >
-                <RotateCcw size={14} className="shrink-0" />
-                <span>Reset</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsMobileFilterOpen(false)}
-                className="w-full h-11 px-3 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
-              >
-                <span className="truncate">Apply ({visibleClusters.length} Clusters)</span>
-              </button>
-            </div>
+              <div className="grid grid-cols-2 gap-3 p-4 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] shrink-0" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))' }}>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="w-full h-11 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-[#111318] hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <RotateCcw size={14} className="shrink-0" />
+                  <span>Reset</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFilterOpen(false)}
+                  className="w-full h-11 px-3 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <span className="truncate">Apply ({visibleClusters.length} Clusters)</span>
+                </button>
+              </div>
             </motion.div>
           </div>
         </AnimatePresence>,
@@ -2096,22 +2086,20 @@ export const CodeSimilarityPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMobileComparePane('primary')}
-                className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${
-                  mobileComparePane === 'primary'
-                    ? 'bg-brand-600 text-white border-brand-600'
-                    : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
-                }`}
+                className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${mobileComparePane === 'primary'
+                  ? 'bg-brand-600 text-white border-brand-600'
+                  : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
+                  }`}
               >
                 1. {inspectTarget.primaryStudent.name}
               </button>
               <button
                 type="button"
                 onClick={() => setMobileComparePane('peer')}
-                className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${
-                  mobileComparePane === 'peer'
-                    ? 'bg-brand-600 text-white border-brand-600'
-                    : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
-                }`}
+                className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${mobileComparePane === 'peer'
+                  ? 'bg-brand-600 text-white border-brand-600'
+                  : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
+                  }`}
               >
                 2. {inspectTarget.compareStudent ? inspectTarget.compareStudent.name : 'Matched Peer'}
               </button>
