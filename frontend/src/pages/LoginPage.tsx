@@ -528,16 +528,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const credSignInRef = useRef(handleCredentialManagerSignIn);
   credSignInRef.current = handleCredentialManagerSignIn;
 
-  const handleAutofillFocus = useCallback(() => {
-    if (!isCapacitorNative()) return;
-    const cm = getAndroidCredentialManager();
-    if (cm?.requestAutofill) {
-      try {
-        void cm.requestAutofill().catch(() => { });
-      } catch { }
-    }
-  }, []);
-
   // Load remembered username (and purge any legacy plaintext password key) on mount
   useEffect(() => {
     try {
@@ -1399,7 +1389,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type="text"
                               value={username}
                               onChange={(e) => setUsername(e.target.value)}
-                              onFocus={handleAutofillFocus}
                               placeholder="username or email"
                               autoComplete="username"
                               autoCapitalize="none"
@@ -1422,7 +1411,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type={showPassword ? "text" : "password"}
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
-                              onFocus={handleAutofillFocus}
                               placeholder="••••••••"
                               autoComplete="current-password"
                               enterKeyHint="done"
