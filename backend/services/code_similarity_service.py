@@ -276,8 +276,12 @@ def _match_dept_filter(student_dept: str, target_dept: Optional[str]) -> bool:
     s = (student_dept or "").strip().upper()
     if s == t:
         return True
-    if t in ("CSE(CS)", "CSE (CS)", "CYBER", "CS") and ("CS" in s and "CSE" in s or s == "CSE(CS)"):
-        return True
+    cs_aliases = {"CSE(CS)", "CSE (CS)", "CSE-CS", "CSE(CY)", "CYBER", "CS"}
+    if t in cs_aliases:
+        return s in cs_aliases or "CYBER" in s
+    iot_aliases = {"CSE(IOT)", "CSE (IOT)", "CSE-IOT", "IOT"}
+    if t in iot_aliases:
+        return s in iot_aliases or "IOT" in s
     return s == t
 
 
@@ -406,11 +410,16 @@ def analyze_session_code_similarity(
     dept_set: Set[str] = set()
     year_set: Set[str] = set()
     question_meta_map: Dict[int, Dict[str, Any]] = {}
+    student_contest_langs_map: Dict[int, Dict[int, str]] = defaultdict(dict)
 
     for code_row, student, dept_obj in raw_rows:
         if _is_placeholder_or_trivial(code_row.code):
             continue
         fam = _lang_family(code_row.lang)
+        lang_disp = format_lang_display(code_row.lang)
+        q_num = int(code_row.q_idx or 1)
+        if q_num not in student_contest_langs_map[student.id]:
+            student_contest_langs_map[student.id][q_num] = lang_disp
         norm_text = _strip_comments_and_ws(code_row.code, fam)
         if len(norm_text) < 20:
             continue
@@ -427,7 +436,6 @@ def analyze_session_code_similarity(
             if year_val != "—":
                 year_set.add(year_val)
 
-        q_num = int(code_row.q_idx or 1)
         q_title = _format_question_title(q_title_hints.get(q_num), code_row.problem_slug, q_num)
         if q_num not in question_meta_map:
             question_meta_map[q_num] = {
@@ -453,7 +461,7 @@ def analyze_session_code_similarity(
             "problem_slug": code_row.problem_slug or "",
             "problem_title": q_title,
             "lang_family": fam,
-            "lang_display": format_lang_display(code_row.lang),
+            "lang_display": lang_disp,
             "submission_id": code_row.submission_id,
             "runtime_display": code_row.runtime_display,
             "memory_display": code_row.memory_display,
@@ -632,9 +640,15 @@ def analyze_session_code_similarity(
             near_cnt += 1
 
         student_items = []
+        _yr_rank_map = {"I": 1, "II": 2, "III": 3, "IV": 4}
         filtered_members_sorted = sorted(
             filtered_members,
-            key=lambda m: (m["dept"], m["year"], m["reg_no"]),
+            key=lambda m: (
+                m["dept"],
+                _yr_rank_map.get(re.sub(r"\s*year\b", "", str(m["year"] or ""), flags=re.IGNORECASE).strip().upper(), 99),
+                (m["name"] or "").upper(),
+                m["reg_no"],
+            ),
         )
         for m in filtered_members_sorted:
             matched_student_ids.add(m["student_id"])
@@ -666,6 +680,10 @@ def analyze_session_code_similarity(
                 "time_seconds": m["time_seconds"],
                 "similarity_pct": ind_sim,
                 "code": m["code"],
+                "contest_languages": [
+                    {"q_idx": qk, "q_label": f"Q{qk}", "lang": ql}
+                    for qk, ql in sorted(student_contest_langs_map.get(m["student_id"], {}).items())
+                ],
                 "review_status": r_status,
                 "question_note": rev.question_note if rev else "",
                 "reviewed_by_name": rev.reviewed_by_name if rev else None,
@@ -698,6 +716,27 @@ def analyze_session_code_similarity(
         and _match_year_filter(r["year"], year)
         and (not q_idx or r["q_idx"] == int(q_idx))
     )
+
+    lang_sub_counts: Dict[str, int] = defaultdict(int)
+    lang_student_sets: Dict[str, Set[int]] = defaultdict(set)
+    for r in records:
+        if (
+            r["in_scope"]
+            and _match_dept_filter(r["dept"], dept)
+            and _match_year_filter(r["year"], year)
+            and (not q_idx or r["q_idx"] == int(q_idx))
+        ):
+            ld = r["lang_display"]
+            lang_sub_counts[ld] += 1
+            lang_student_sets[ld].add(r["student_id"])
+    available_languages = [
+        {
+            "lang": ld,
+            "submissions": cnt,
+            "students": len(lang_student_sets[ld]),
+        }
+        for ld, cnt in sorted(lang_sub_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    ]
 
     year_order = {"I": 1, "II": 2, "III": 3, "IV": 4}
     sorted_years = sorted(year_set, key=lambda y: (year_order.get(y.upper().replace("YEAR", "").strip(), 99), y))
@@ -733,6 +772,7 @@ def analyze_session_code_similarity(
         "clusters": visible_clusters,
         "available_departments": sorted(dept_set),
         "available_years": sorted_years,
+        "available_languages": available_languages,
     }
 
 

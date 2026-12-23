@@ -35,6 +35,7 @@ interface CustomDropdownProps {
   hideTriggerBadge?: boolean;
   forceDirection?: 'up' | 'down' | 'auto';
   compact?: boolean;
+  disabled?: boolean;
 }
 
 export const CustomDropdown: React.FC<CustomDropdownProps> = ({
@@ -55,7 +56,8 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   menuWidthClass,
   hideTriggerBadge = false,
   forceDirection = 'auto',
-  compact = false
+  compact = false,
+  disabled = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   useEscapeKey(() => setIsOpen(false), isOpen);
@@ -103,6 +105,10 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
     }
     return true;
   });
+
+  useEffect(() => {
+    if (disabled && isOpen) setIsOpen(false);
+  }, [disabled, isOpen]);
 
   // Keep focusedIndex in sync with selected value when opened
   useEffect(() => {
@@ -290,7 +296,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 350 }}
-              className="relative z-10 w-full max-h-[82vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8"
+              className="relative z-10 w-full max-h-[82vh] flex flex-col bg-white dark:bg-[#16191F] rounded-t-[28px] border-t border-slate-200 dark:border-white/[0.08] shadow-2xl overflow-hidden pb-8"
             >
               {/* Interactive Top Swipe Bar */}
               <SwipeHandle 
@@ -533,7 +539,9 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       {/* Trigger Button */}
       <button
         type="button"
+        disabled={disabled}
         onKeyDown={(e) => {
+          if (disabled) return;
           if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
             updateCoords();
@@ -541,6 +549,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
           }
         }}
         onClick={() => {
+          if (disabled) return;
           if (!isOpen) {
             // Scroll to view logic if near bottom or top
             const rect = dropdownRef.current?.getBoundingClientRect();
@@ -555,10 +564,12 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
           }
           setIsOpen(!isOpen);
         }}
-        className={`flex items-center justify-between flex-nowrap space-x-1.5 transition-all duration-200 text-left cursor-pointer group shadow-sm box-border active:scale-[0.98] touch-manipulation border ${
+        className={`flex items-center justify-between flex-nowrap space-x-1.5 transition-all duration-200 text-left group shadow-sm box-border touch-manipulation border ${
+          disabled ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98]'
+        } ${
           triggerClassName || (compact
-            ? 'w-full h-9 min-h-[36px] py-1 px-2.5 rounded-xl bg-white dark:bg-slate-800/90 border-slate-300 dark:border-slate-700 hover:border-brand-500/60'
-            : 'w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl bg-white dark:bg-slate-800/90 border-slate-300 dark:border-slate-700 hover:border-brand-500/60'
+            ? 'w-full h-9 min-h-[36px] py-1 px-2.5 rounded-xl bg-white dark:bg-[#1B1F27] border-slate-200 dark:border-white/[0.08] hover:border-brand-500/60'
+            : 'w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl bg-white dark:bg-[#1B1F27] border-slate-200 dark:border-white/[0.08] hover:border-brand-500/60'
           )
         } ${
           isOpen

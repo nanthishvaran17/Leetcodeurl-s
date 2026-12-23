@@ -8,16 +8,17 @@ Generates bordered A4 PDF reports featuring:
 - Page X of Y numbering & forensic trace ID footer
 - Boxed repeated code clusters ("Submitted by N students", Question Number & Title, Similarity %)
 - Matched Student Evidence table (S.No, Reg No, Student Name, Dept/Year, Q.No, Sub ID, Match %, Review/Question)
-- Wrapped verbatim source code block inside each cluster box for oral/viva questioning
+- Wrapped verbatim source code block inside each cluster box showing total matched students
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 import hashlib
 import io
 import os
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 from xml.sax.saxutils import escape as xml_escape
 
 import openpyxl
@@ -83,11 +84,19 @@ def _resolve_dept_display(dept_code: str, clusters: List[Dict[str, Any]]) -> str
     return "All Authorized Departments"
 
 
-def _wrap_code_for_pdf(code: str, max_cols: int = 90) -> str:
+def _wrap_code_for_pdf(code: str, max_cols: int = 104, max_lines: int = 34) -> str:
     if not code:
         return ""
     wrapped: List[str] = []
+    prev_blank = False
     for raw_line in str(code).replace("\r\n", "\n").replace("\r", "\n").replace("\t", "    ").split("\n"):
+        if not raw_line.strip():
+            # Collapse blank lines inside code so vertical PDF space stays compact for staff scanning
+            if prev_blank or not wrapped:
+                continue
+            prev_blank = True
+            continue
+        prev_blank = False
         if len(raw_line) <= max_cols:
             wrapped.append(raw_line)
         else:
@@ -96,12 +105,14 @@ def _wrap_code_for_pdf(code: str, max_cols: int = 90) -> str:
             pos = 0
             first = True
             while pos < len(raw_line):
-                width = max_cols if first else max(28, max_cols - len(cont_indent))
+                width = max_cols if first else max(32, max_cols - len(cont_indent))
                 chunk = raw_line[pos : pos + width]
                 wrapped.append(chunk if first else f"{cont_indent}{chunk}")
                 pos += width
                 first = False
-    return "\n".join(wrapped[:65]) + ("\n... [Code truncated in summary PDF — inspect full code in Excel/Portal]" if len(wrapped) > 65 else "")
+    if len(wrapped) > max_lines:
+        return "\n".join(wrapped[:max_lines]) + f"\n... [+{len(wrapped) - max_lines} more lines — open Portal/Excel for full code]"
+    return "\n".join(wrapped)
 
 
 def _format_match_label(match_type: str, sim_pct: float) -> str:
@@ -121,6 +132,11 @@ def _format_year_compact(raw_year: Any) -> str:
         return "—"
     cleaned = re.sub(r"\s*year\b", "", txt, flags=re.IGNORECASE).strip()
     return cleaned or txt
+
+
+def _year_sort_rank(raw_year: Any) -> int:
+    clean = _format_year_compact(raw_year).upper()
+    return {"I": 1, "II": 2, "III": 3, "IV": 4}.get(clean, 99)
 
 
 def _format_review_label(status: str) -> str:
@@ -162,35 +178,45 @@ def _make_numbered_canvas(trace_id: str, footer_meta: str, doc_title: str):
         def _draw_chrome(self, page_num: int, total_pages: int):
             self.saveState()
             page_w, page_h = A4
-            margin = 18
+            margin = 14
             # Clean outer border
             self.setStrokeColor(colors.HexColor("#1E293B"))
-            self.setLineWidth(1.0)
+            self.setLineWidth(0.9)
             self.rect(margin, margin, page_w - 2 * margin, page_h - 2 * margin, stroke=1, fill=0)
 
             self.setStrokeColor(colors.HexColor("#CBD5E1"))
-            self.setLineWidth(0.5)
-            self.line(margin + 10, margin + 18, page_w - margin - 10, margin + 18)
+            self.setLineWidth(0.45)
+            self.line(margin + 8, margin + 16, page_w - margin - 8, margin + 16)
 
-            self.setFont("Helvetica", 7.3)
-            self.setFillColor(colors.HexColor("#475569"))
-            self.drawString(margin + 12, margin + 6.5, f"Nandha Engineering College (Autonomous)  •  {footer_meta}  •  {trace_id}")
+            self.setFont("Times-Roman", 7.6)
+            self.setFillColor(colors.HexColor("#334155"))
+            self.drawString(margin + 10, margin + 5.5, f"Nandha Engineering College (Autonomous)  •  {footer_meta}  •  {trace_id}")
 
-            self.setFont("Helvetica-Bold", 8)
+            self.setFont("Times-Bold", 8.2)
             self.setFillColor(colors.HexColor("#0F172A"))
-            self.drawRightString(page_w - margin - 12, margin + 6.5, f"Page {page_num} of {total_pages}")
+            self.drawRightString(page_w - margin - 10, margin + 5.5, f"Page {page_num} of {total_pages}")
             self.restoreState()
 
     return _SimilarityPdfCanvas
 
 
 def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Faculty / Admin") -> bytes:
-    """Builds the official boxed NEC Code Similarity Evidence PDF report."""
+    """Builds the official compact NEC Code Similarity Evidence PDF report using Times New Roman."""
     session = analysis.get("session") or {}
     filters = analysis.get("filters_applied") or {}
     stats = analysis.get("stats") or {}
-    clusters = analysis.get("clusters") or []
-    scope = analysis.get("scope") or {}
+    clusters_raw = analysis.get("clusters") or []
+    # Order clusters strictly Q1 -> Q2 -> Q3 -> Q4 and sequential cluster ID order
+    clusters = sorted(
+        clusters_raw,
+        key=lambda c: (
+            int(c.get("q_idx") or 99),
+            -int(c.get("total_matching_students") or 0),
+            -int(c.get("scoped_student_count") or len(c.get("students") or [])),
+            -float(c.get("similarity_pct") or 0.0),
+            str(c.get("cluster_id") or ""),
+        ),
+    )
 
     contest_name = str(session.get("contest_name") or "Weekly Contest")
     session_date = str(session.get("session_date") or "—")
@@ -206,44 +232,49 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
     trace_id = f"SIM-{hashlib.sha256(trace_seed.encode('utf-8')).hexdigest()[:10].upper()}"
     doc_title = f"{contest_name} - Code Similarity Evidence Report"
 
+    # Wider usable width (555pt) & tighter vertical margins reduce page count dramatically while preserving clarity
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
         buf,
         pagesize=A4,
-        leftMargin=26,
-        rightMargin=26,
-        topMargin=26,
-        bottomMargin=42,
+        leftMargin=20,
+        rightMargin=20,
+        topMargin=20,
+        bottomMargin=34,
         title=doc_title,
         author="Nandha Engineering College (Autonomous)",
     )
 
     styles = getSampleStyleSheet()
-    title_st = ParagraphStyle("NecTitle", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=14, leading=17, alignment=1, textColor=colors.HexColor("#0F172A"))
-    sub_st = ParagraphStyle("NecSub", parent=styles["Normal"], fontName="Helvetica", fontSize=8, leading=10.5, alignment=1, textColor=colors.HexColor("#475569"))
-    rep_st = ParagraphStyle("NecRep", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=10.5, leading=13, alignment=1, textColor=colors.HexColor("#1E3A8A"))
-    lbl_st = ParagraphStyle("Lbl", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=8, leading=10.5, textColor=colors.HexColor("#1E293B"))
-    val_st = ParagraphStyle("Val", parent=styles["Normal"], fontName="Helvetica", fontSize=8, leading=10.5, textColor=colors.HexColor("#0F172A"))
-    tbl_hdr_st = ParagraphStyle("TblHdr", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=7.8, leading=10, textColor=colors.white)
-    tbl_cell_st = ParagraphStyle("TblCell", parent=styles["Normal"], fontName="Helvetica", fontSize=7.6, leading=10, textColor=colors.HexColor("#0F172A"))
-    tbl_bold_st = ParagraphStyle("TblBold", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=7.6, leading=10, textColor=colors.HexColor("#0F172A"))
-    code_st = ParagraphStyle("CodePre", parent=styles["Normal"], fontName="Courier", fontSize=6.8, leading=8.5, textColor=colors.HexColor("#0F172A"))
+    title_st = ParagraphStyle("NecTitle", parent=styles["Normal"], fontName="Times-Bold", fontSize=14, leading=16.5, alignment=1, textColor=colors.HexColor("#0F172A"))
+    sub_st = ParagraphStyle("NecSub", parent=styles["Normal"], fontName="Times-Roman", fontSize=8.0, leading=10.0, alignment=1, textColor=colors.HexColor("#334155"))
+    rep_st = ParagraphStyle("NecRep", parent=styles["Normal"], fontName="Times-Bold", fontSize=10.4, leading=12.8, alignment=1, textColor=colors.HexColor("#1E3A8A"))
+    lbl_st = ParagraphStyle("Lbl", parent=styles["Normal"], fontName="Times-Bold", fontSize=8.0, leading=10.0, textColor=colors.HexColor("#0F172A"))
+    val_st = ParagraphStyle("Val", parent=styles["Normal"], fontName="Times-Roman", fontSize=8.0, leading=10.0, textColor=colors.HexColor("#0F172A"))
+    tbl_hdr_st = ParagraphStyle("TblHdr", parent=styles["Normal"], fontName="Times-Bold", fontSize=7.6, leading=9.2, textColor=colors.white)
+    tbl_cell_st = ParagraphStyle("TblCell", parent=styles["Normal"], fontName="Times-Roman", fontSize=7.5, leading=9.0, textColor=colors.HexColor("#0F172A"))
+    tbl_center_st = ParagraphStyle("TblCenter", parent=tbl_cell_st, alignment=1)
+    tbl_bold_st = ParagraphStyle("TblBold", parent=styles["Normal"], fontName="Times-Bold", fontSize=7.5, leading=9.0, textColor=colors.HexColor("#0F172A"))
+    cohort_hdr_st = ParagraphStyle("CohortHdr", parent=styles["Normal"], fontName="Times-Bold", fontSize=7.5, leading=9.2, textColor=colors.HexColor("#1E3A8A"))
+    cohort_strip_st = ParagraphStyle("CohortStrip", parent=styles["Normal"], fontName="Times-Italic", fontSize=7.3, leading=9.0, textColor=colors.HexColor("#1E293B"))
+    sec_hdr_st = ParagraphStyle("SecHdr", parent=styles["Normal"], fontName="Times-Bold", fontSize=10.0, leading=12.5, textColor=colors.HexColor("#1B365D"))
+    code_st = ParagraphStyle("CodePre", parent=styles["Normal"], fontName="Courier-Bold", fontSize=6.9, leading=8.3, textColor=colors.black)
 
     story: List[Any] = []
 
     # 1. College Emblem + 25 Years Jubilee Header
-    logo_img = RLImage(COLLEGE_LOGO_PATH, width=56, height=38, mask="auto") if os.path.exists(COLLEGE_LOGO_PATH) else ""
-    jubilee_img = RLImage(JUBILEE_LOGO_PATH, width=48, height=48, mask="auto") if os.path.exists(JUBILEE_LOGO_PATH) else ""
+    logo_img = RLImage(COLLEGE_LOGO_PATH, width=52, height=35, mask="auto") if os.path.exists(COLLEGE_LOGO_PATH) else ""
+    jubilee_img = RLImage(JUBILEE_LOGO_PATH, width=44, height=44, mask="auto") if os.path.exists(JUBILEE_LOGO_PATH) else ""
     header_center = [
         Paragraph("NANDHA ENGINEERING COLLEGE (AUTONOMOUS)", title_st),
-        Spacer(1, 2),
+        Spacer(1, 1.5),
         Paragraph("Approved by AICTE, New Delhi • Affiliated to Anna University, Chennai • Accredited by NAAC with 'A+' Grade", sub_st),
         Paragraph("Erode - 638 052, Tamil Nadu, India • Code Similarity & Academic Integrity Directorate", sub_st),
-        Spacer(1, 4),
+        Spacer(1, 3),
         Paragraph("WEEKLY CONTEST CODE SIMILARITY & REPEATED SUBMISSION AUDIT REPORT", rep_st),
     ]
     if logo_img or jubilee_img:
-        hdr_tbl = Table([[logo_img or "", header_center, jubilee_img or ""]], colWidths=[62, 415, 62])
+        hdr_tbl = Table([[logo_img or "", header_center, jubilee_img or ""]], colWidths=[58, 439, 58])
         hdr_tbl.setStyle(TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("ALIGN", (0, 0), (0, 0), "CENTER"),
@@ -253,10 +284,10 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
     else:
         story.extend(header_center)
 
-    story.append(Spacer(1, 6))
-    story.append(HRFlowable(width="100%", thickness=1.4, color=colors.HexColor("#1B365D"), spaceAfter=8))
+    story.append(Spacer(1, 4))
+    story.append(HRFlowable(width="100%", thickness=1.2, color=colors.HexColor("#1B365D"), spaceAfter=5))
 
-    # 2. Report Metadata Box (Department, Year, Contest, Question, Scope)
+    # 2. Report Metadata Box (Department, Year, Contest, Question, Logged-in Generator)
     meta_rows = [
         [
             Paragraph("Department:", lbl_st),
@@ -277,19 +308,19 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
             Paragraph(xml_escape(generated_at_str), val_st),
         ],
     ]
-    meta_tbl = Table(meta_rows, colWidths=[80, 238, 78, 143])
+    meta_tbl = Table(meta_rows, colWidths=[78, 254, 76, 147])
     meta_tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
         ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#1B365D")),
         ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ("LEFTPADDING", (0, 0), (-1, -1), 6),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
     ]))
     story.append(meta_tbl)
-    story.append(Spacer(1, 8))
+    story.append(Spacer(1, 5))
 
     # 3. KPI Summary Box
     kpi_rows = [
@@ -300,80 +331,262 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
             Paragraph("<b>Questions Raised</b>", ParagraphStyle("K4", parent=lbl_st, alignment=1)),
         ],
         [
-            Paragraph(f"<b>{stats.get('scoped_submissions', 0)}</b>", ParagraphStyle("KV1", parent=title_st, fontSize=12)),
-            Paragraph(f"<b>{stats.get('repeated_clusters', 0)}</b>", ParagraphStyle("KV2", parent=title_st, fontSize=12, textColor=colors.HexColor("#B91C1C"))),
-            Paragraph(f"<b>{stats.get('matched_students_count', 0)}</b>", ParagraphStyle("KV3", parent=title_st, fontSize=12, textColor=colors.HexColor("#1E3A8A"))),
-            Paragraph(f"<b>{stats.get('questions_raised_count', 0)}</b>", ParagraphStyle("KV4", parent=title_st, fontSize=12, textColor=colors.HexColor("#92400E"))),
+            Paragraph(f"<b>{stats.get('scoped_submissions', 0)}</b>", ParagraphStyle("KV1", parent=title_st, fontSize=11.5)),
+            Paragraph(f"<b>{stats.get('repeated_clusters', 0)}</b>", ParagraphStyle("KV2", parent=title_st, fontSize=11.5, textColor=colors.HexColor("#B91C1C"))),
+            Paragraph(f"<b>{stats.get('matched_students_count', 0)}</b>", ParagraphStyle("KV3", parent=title_st, fontSize=11.5, textColor=colors.HexColor("#1E3A8A"))),
+            Paragraph(f"<b>{stats.get('questions_raised_count', 0)}</b>", ParagraphStyle("KV4", parent=title_st, fontSize=11.5, textColor=colors.HexColor("#92400E"))),
         ],
     ]
-    kpi_tbl = Table(kpi_rows, colWidths=[134.75, 134.75, 134.75, 134.75])
+    kpi_tbl = Table(kpi_rows, colWidths=[138.75, 138.75, 138.75, 138.75])
     kpi_tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EFF6FF")),
         ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#94A3B8")),
         ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
-        ("TOPPADDING", (0, 0), (-1, -1), 5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 3.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
     ]))
     story.append(kpi_tbl)
-    story.append(Spacer(1, 10))
+    story.append(Spacer(1, 7))
 
-    # 4. Boxed Repeated Code Clusters
+    # Helper to build the Question-Wise Summary Table (placed upfront for instant staff clarity!)
+    def _build_q_summary_section() -> List[Any]:
+        by_q: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
+        for cl in clusters:
+            by_q[int(cl.get("q_idx") or 1)].append(cl)
+
+        q_title_lookup = {int(q.get("q_idx") or 0): q.get("problem_title") for q in (analysis.get("questions") or []) if q.get("q_idx")}
+        sum_rows: List[List[Any]] = [[
+            Paragraph("Cluster ID", tbl_hdr_st),
+            Paragraph("Language & Match", ParagraphStyle("SumLH", parent=tbl_hdr_st, alignment=1)),
+            Paragraph("Students (1 Code)", ParagraphStyle("SumCH", parent=tbl_hdr_st, alignment=1)),
+            Paragraph("Dept & Year Cohort Breakdown", tbl_hdr_st),
+            Paragraph("Matched Student Register Numbers", tbl_hdr_st),
+        ]]
+        sum_styles: List[Tuple[Any, ...]] = [
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B365D")),
+            ("BOX", (0, 0), (-1, -1), 0.85, colors.HexColor("#0F172A")),
+            ("INNERGRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#CBD5E1")),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 2.5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ]
+
+        grand_clusters = 0
+        grand_unique_students: set = set()
+
+        for q_num in sorted(set(list(by_q.keys()) + list(q_title_lookup.keys()))):
+            if q_num <= 0:
+                continue
+            q_cls = by_q.get(q_num, [])
+            q_title = q_title_lookup.get(q_num) or (q_cls[0].get("problem_title") if q_cls else f"Question {q_num}")
+            q_unique_sids = {
+                st.get("student_id")
+                for cl in q_cls
+                for st in (cl.get("students") or [])
+                if st.get("student_id") is not None
+            }
+            grand_unique_students.update(q_unique_sids)
+            grand_clusters += len(q_cls)
+
+            q_hdr_row = len(sum_rows)
+            sum_rows.append([
+                Paragraph(
+                    f"<b>Q{q_num}: {xml_escape(str(q_title))}</b>  —  {len(q_cls)} Repeated Code Group{'s' if len(q_cls) != 1 else ''}  |  {len(q_unique_sids)} Unique Student{'s' if len(q_unique_sids) != 1 else ''}",
+                    cohort_hdr_st,
+                ),
+                "", "", "", "",
+            ])
+            sum_styles.append(("SPAN", (0, q_hdr_row), (-1, q_hdr_row)))
+            sum_styles.append(("BACKGROUND", (0, q_hdr_row), (-1, q_hdr_row), colors.HexColor("#EFF6FF")))
+
+            if not q_cls:
+                empty_q_row = len(sum_rows)
+                sum_rows.append([
+                    Paragraph(f"No repeated code clusters recorded for Q{q_num} under current filters.", tbl_cell_st),
+                    "", "", "", "",
+                ])
+                sum_styles.append(("SPAN", (0, empty_q_row), (-1, empty_q_row)))
+                sum_styles.append(("BACKGROUND", (0, empty_q_row), (-1, empty_q_row), colors.white))
+                continue
+
+            sum_styles.append(("NOSPLIT", (0, q_hdr_row), (-1, q_hdr_row + 1)))
+
+            for z_idx, cl in enumerate(q_cls):
+                sts = sorted(
+                    list(cl.get("students") or []),
+                    key=lambda s: (str(s.get("dept") or ""), _year_sort_rank(s.get("year")), str(s.get("reg_no") or "")),
+                )
+                scoped_n = len(sts)
+                total_n = int(cl.get("total_matching_students") or scoped_n)
+                cnt_str = f"{scoped_n} Students" if scoped_n == total_n else f"{scoped_n} / {total_n}"
+
+                dept_yr_tally: Dict[Tuple[str, str], int] = defaultdict(int)
+                for st in sts:
+                    dept_yr_tally[(str(st.get("dept") or "—"), _format_year_compact(st.get("year")))] += 1
+                tally_txt = ", ".join(f"{dc} {yr}: {cnt}" for (dc, yr), cnt in dept_yr_tally.items()) or "—"
+
+                reg_list = [str(st.get("reg_no") or st.get("name") or "") for st in sts if (st.get("reg_no") or st.get("name"))]
+                regs_txt = (", ".join(reg_list[:8]) + f" (+{len(reg_list) - 8})") if len(reg_list) > 8 else (", ".join(reg_list) or "—")
+
+                r_i = len(sum_rows)
+                sum_rows.append([
+                    Paragraph(f"<b>{xml_escape(str(cl.get('cluster_id') or 'CL'))}</b>", tbl_bold_st),
+                    Paragraph(xml_escape(f"{cl.get('lang', 'Code')} • {float(cl.get('similarity_pct', 100.0)):.1f}%"), tbl_center_st),
+                    Paragraph(f"<b>{xml_escape(cnt_str)}</b>", ParagraphStyle("SumCC", parent=tbl_bold_st, alignment=1, textColor=colors.HexColor("#1E3A8A"))),
+                    Paragraph(xml_escape(tally_txt), tbl_cell_st),
+                    Paragraph(xml_escape(regs_txt), tbl_cell_st),
+                ])
+                if z_idx % 2 == 1:
+                    sum_styles.append(("BACKGROUND", (0, r_i), (-1, r_i), colors.HexColor("#F8FAFC")))
+
+        tot_i = len(sum_rows)
+        sum_rows.append([
+            Paragraph("<b>OVERALL TOTAL</b>", tbl_bold_st),
+            Paragraph("—", tbl_center_st),
+            Paragraph(f"<b>{grand_clusters} Groups / {stats.get('matched_students_count', len(grand_unique_students))} Students</b>", ParagraphStyle("TotCnt", parent=tbl_bold_st, alignment=1, textColor=colors.HexColor("#B91C1C"))),
+            Paragraph(xml_escape(f"Scanned: {stats.get('scoped_submissions', 0)}"), tbl_bold_st),
+            Paragraph(xml_escape(f"Questions Raised: {stats.get('questions_raised_count', 0)}"), tbl_bold_st),
+        ])
+        sum_styles.append(("BACKGROUND", (0, tot_i), (-1, tot_i), colors.HexColor("#E2E8F0")))
+
+        sum_tbl = Table(sum_rows, colWidths=[68, 86, 86, 150, 165], repeatRows=1)
+        sum_tbl.setStyle(TableStyle(sum_styles))
+        return [
+            Paragraph("OVERALL QUESTION-WISE REPEATED CODE SUMMARY (Q1 – Q4)", sec_hdr_st),
+            Spacer(1, 3),
+            sum_tbl,
+            Spacer(1, 8),
+        ]
+
+    # 4. Executive Question-Wise Overview First + Detailed Student/Code Evidence Clusters Next
     if not clusters:
         empty_box = Table(
             [[Paragraph("No repeated or matching code clusters detected for the selected Contest / Department / Year filters.", val_st)]],
-            colWidths=[539],
+            colWidths=[555],
         )
         empty_box.setStyle(TableStyle([
             ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#CBD5E1")),
             ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
-            ("TOPPADDING", (0, 0), (-1, -1), 14),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 14),
+            ("TOPPADDING", (0, 0), (-1, -1), 12),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
             ("LEFTPADDING", (0, 0), (-1, -1), 10),
         ]))
         story.append(empty_box)
     else:
+        story.extend(_build_q_summary_section())
+        story.append(HRFlowable(width="100%", thickness=1.0, color=colors.HexColor("#CBD5E1"), spaceAfter=5))
+        story.append(Paragraph("DETAILED CLUSTER EVIDENCE & MATCHED CODE SNAPSHOTS (Q1 – Q4)", sec_hdr_st))
+        story.append(Spacer(1, 4))
+
         for cl in clusters:
             c_id = cl.get("cluster_id", "CL")
             q_lbl = cl.get("question_label", f"Q{cl.get('q_idx', 1)}")
             p_title = cl.get("problem_title", "Contest Problem")
             lang = cl.get("lang", "Code")
             match_lbl = _format_match_label(cl.get("match_type", ""), float(cl.get("similarity_pct", 100.0)))
-            total_same = cl.get("total_matching_students", len(cl.get("students", [])))
-            students_in_cl = cl.get("students", [])
+            raw_students = list(cl.get("students") or [])
 
-            banner_title = Paragraph(
+            # Group & sort students by (Department, Academic Year, Student Name, Reg No)
+            students_sorted = sorted(
+                raw_students,
+                key=lambda s: (
+                    str(s.get("dept") or ""),
+                    _year_sort_rank(s.get("year")),
+                    str(s.get("name") or "").upper(),
+                    str(s.get("reg_no") or ""),
+                ),
+            )
+            scoped_cnt = len(students_sorted)
+            total_same = int(cl.get("total_matching_students") or scoped_cnt)
+            count_badge_txt = f"Matched: {total_same} Students" if scoped_cnt == total_same else f"{scoped_cnt} Shown ({total_same} Total Same Code)"
+
+            cohort_keys = [
+                (str(s.get("dept") or "—"), _format_year_compact(s.get("year")))
+                for s in students_sorted
+            ]
+            cohort_counts: Dict[Tuple[str, str], int] = defaultdict(int)
+            for ck in cohort_keys:
+                cohort_counts[ck] += 1
+            unique_cohorts = list(cohort_counts.keys())
+
+            banner_para = Paragraph(
                 f"<b>{xml_escape(c_id)}</b>  |  <b>{xml_escape(q_lbl)}: {xml_escape(p_title)}</b>  |  {xml_escape(lang)}  |  {xml_escape(match_lbl)}",
-                ParagraphStyle("ClBanner", parent=tbl_hdr_st, fontSize=8.3, leading=11),
+                ParagraphStyle("ClBanner", parent=tbl_hdr_st, fontSize=8.1, leading=10),
             )
-            banner_count = Paragraph(
-                f"<b>Submitted by {total_same} Students</b>",
-                ParagraphStyle("ClCount", parent=tbl_hdr_st, fontSize=8.3, alignment=2),
+            count_para = Paragraph(
+                f"<b>{xml_escape(count_badge_txt)}</b>",
+                ParagraphStyle("ClCount", parent=tbl_hdr_st, fontSize=8.0, alignment=2),
             )
 
-            cl_hdr_tbl = Table([[banner_title, banner_count]], colWidths=[404, 135])
-            cl_hdr_tbl.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#1B365D")),
-                ("BOX", (0, 0), (-1, -1), 0.9, colors.HexColor("#0F172A")),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("TOPPADDING", (0, 0), (-1, -1), 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                ("LEFTPADDING", (0, 0), (-1, -1), 7),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
-            ]))
-            story.append(cl_hdr_tbl)
+            # Row 0 = Cluster Banner, Row 1 = Column Headers (repeatRows=2 -> zero orphaned banners)
+            st_rows: List[List[Any]] = [
+                [banner_para, "", "", "", "", count_para, ""],
+                [
+                    Paragraph("S.No", ParagraphStyle("SNoH", parent=tbl_hdr_st, alignment=1)),
+                    Paragraph("Register No", ParagraphStyle("RegH", parent=tbl_hdr_st, alignment=1)),
+                    Paragraph("Student Name", tbl_hdr_st),
+                    Paragraph("Dept / Year", ParagraphStyle("DeptH", parent=tbl_hdr_st, alignment=1)),
+                    Paragraph("Q.No", ParagraphStyle("QH", parent=tbl_hdr_st, alignment=1)),
+                    Paragraph("Match %", ParagraphStyle("MatchH", parent=tbl_hdr_st, alignment=1)),
+                    Paragraph("Submission ID & Review Note", ParagraphStyle("SubH", parent=tbl_hdr_st, alignment=1)),
+                ],
+            ]
 
-            # Student table inside cluster box
-            st_rows: List[List[Any]] = [[
-                Paragraph("S.No", ParagraphStyle("SNoH", parent=tbl_hdr_st, alignment=1)),
-                Paragraph("Register No", tbl_hdr_st),
-                Paragraph("Student Name", tbl_hdr_st),
-                Paragraph("Dept / Year", ParagraphStyle("DeptH", parent=tbl_hdr_st, alignment=1)),
-                Paragraph("Q.No", ParagraphStyle("QH", parent=tbl_hdr_st, alignment=1)),
-                Paragraph("Match %", ParagraphStyle("MatchH", parent=tbl_hdr_st, alignment=1)),
-                Paragraph("Submission ID & Review Note", tbl_hdr_st),
-            ]]
+            extra_styles: List[Tuple[Any, ...]] = [
+                ("SPAN", (0, 0), (4, 0)),
+                ("SPAN", (5, 0), (6, 0)),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B365D")),
+                ("VALIGN", (0, 0), (-1, 0), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, 0), 3.5),
+                ("BOTTOMPADDING", (0, 0), (-1, 0), 3.5),
+                ("LEFTPADDING", (0, 0), (-1, 0), 6),
+                ("RIGHTPADDING", (0, 0), (-1, 0), 6),
+                ("BACKGROUND", (0, 1), (-1, 1), colors.HexColor("#334155")),
+                ("NOSPLIT", (0, 0), (-1, 2)),
+            ]
 
-            for idx, st in enumerate(students_in_cl, 1):
+            # Compact cohort overview line for multi-cohort clusters (avoids bloating smaller clusters with extra divider rows)
+            if len(unique_cohorts) > 1 and scoped_cnt < 10:
+                cohort_summary = ", ".join(f"{dc} ({yr}): {cnt}" for (dc, yr), cnt in cohort_counts.items())
+                strip_i = len(st_rows)
+                st_rows.append([
+                    Paragraph(f"Cohort Groups: {xml_escape(cohort_summary)}", cohort_strip_st),
+                    "", "", "", "", "", "",
+                ])
+                extra_styles.append(("SPAN", (0, strip_i), (-1, strip_i)))
+                extra_styles.append(("BACKGROUND", (0, strip_i), (-1, strip_i), colors.HexColor("#EDF2F7")))
+                extra_styles.append(("TOPPADDING", (0, strip_i), (-1, strip_i), 2))
+                extra_styles.append(("BOTTOMPADDING", (0, strip_i), (-1, strip_i), 2))
+                extra_styles.append(("NOSPLIT", (0, 0), (-1, strip_i + 1)))
+
+            show_cohort_dividers = len(unique_cohorts) > 1 and scoped_cnt >= 10
+            last_cohort: Tuple[str, str] | None = None
+            data_row_indices: List[int] = []
+
+            for idx, st in enumerate(students_sorted, 1):
+                c_key = (str(st.get("dept") or "—"), _format_year_compact(st.get("year")))
+                if show_cohort_dividers and c_key != last_cohort:
+                    last_cohort = c_key
+                    grp_row_idx = len(st_rows)
+                    grp_cnt = cohort_counts[c_key]
+                    grp_yr_lbl = f"{c_key[1]} Year" if c_key[1] not in ("—", "") else "Year —"
+                    st_rows.append([
+                        Paragraph(
+                            f"{xml_escape(c_key[0])} — {xml_escape(grp_yr_lbl)}  ({grp_cnt} Student{'s' if grp_cnt != 1 else ''})",
+                            cohort_hdr_st,
+                        ),
+                        "", "", "", "", "", "",
+                    ])
+                    extra_styles.append(("SPAN", (0, grp_row_idx), (-1, grp_row_idx)))
+                    extra_styles.append(("BACKGROUND", (0, grp_row_idx), (-1, grp_row_idx), colors.HexColor("#E2E8F0")))
+                    extra_styles.append(("TOPPADDING", (0, grp_row_idx), (-1, grp_row_idx), 2))
+                    extra_styles.append(("BOTTOMPADDING", (0, grp_row_idx), (-1, grp_row_idx), 2))
+                    extra_styles.append(("NOSPLIT", (0, grp_row_idx), (-1, grp_row_idx + 1)))
+                    if grp_row_idx == 2:
+                        extra_styles.append(("NOSPLIT", (0, 0), (-1, 3)))
+
                 raw_status = str(st.get("review_status") or "FLAGGED").upper()
                 note = (st.get("question_note") or "").strip()
                 sub_id_str = f"ID: {st.get('submission_id') or '—'}"
@@ -385,74 +598,82 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
                 else:
                     sub_txt = sub_id_str
 
-                dept_year_txt = f"{st.get('dept', '—')} / {_format_year_compact(st.get('year'))}"
-
+                dept_year_txt = f"{c_key[0]} / {c_key[1]}"
+                row_i = len(st_rows)
+                data_row_indices.append(row_i)
                 st_rows.append([
-                    Paragraph(str(idx), ParagraphStyle("SNo", parent=tbl_cell_st, alignment=1)),
-                    Paragraph(xml_escape(str(st.get("reg_no") or "—")), tbl_bold_st),
+                    Paragraph(str(idx), tbl_center_st),
+                    Paragraph(xml_escape(str(st.get("reg_no") or "—")), ParagraphStyle("RegC", parent=tbl_bold_st, alignment=1)),
                     Paragraph(xml_escape(str(st.get("name") or "—")), tbl_cell_st),
-                    Paragraph(xml_escape(dept_year_txt), ParagraphStyle("DeptCell", parent=tbl_cell_st, alignment=1)),
+                    Paragraph(xml_escape(dept_year_txt), tbl_center_st),
                     Paragraph(xml_escape(q_lbl), ParagraphStyle("QCell", parent=tbl_bold_st, alignment=1)),
                     Paragraph(f"{float(st.get('similarity_pct', 100.0)):.1f}%", ParagraphStyle("MatchCell", parent=tbl_bold_st, alignment=1)),
-                    Paragraph(xml_escape(sub_txt).replace("\n", "<br/>"), tbl_cell_st),
+                    Paragraph(xml_escape(sub_txt).replace("\n", "<br/>"), tbl_center_st),
                 ])
+
+            for zebra_i, r_idx in enumerate(data_row_indices):
+                bg_c = colors.HexColor("#F8FAFC") if zebra_i % 2 == 1 else colors.white
+                extra_styles.append(("BACKGROUND", (0, r_idx), (-1, r_idx), bg_c))
 
             ext_count = int(cl.get("external_peer_count") or 0)
             if ext_count > 0:
                 ext_depts = ", ".join(f"{k}: {v}" for k, v in (cl.get("external_peer_depts") or {}).items())
+                ext_i = len(st_rows)
                 st_rows.append([
                     Paragraph("+", ParagraphStyle("PlusC", parent=tbl_bold_st, alignment=1)),
-                    Paragraph("OTHER", tbl_bold_st),
-                    Paragraph(f"{ext_count} additional student(s) outside current role scope also submitted this code ({xml_escape(ext_depts)})", tbl_cell_st),
-                    Paragraph("—", ParagraphStyle("DeptExt", parent=tbl_cell_st, alignment=1)),
+                    Paragraph("OTHER", ParagraphStyle("ExtReg", parent=tbl_bold_st, alignment=1)),
+                    Paragraph(f"{ext_count} additional student(s) outside current role scope ({xml_escape(ext_depts)})", tbl_cell_st),
+                    Paragraph("—", tbl_center_st),
                     Paragraph(xml_escape(q_lbl), ParagraphStyle("QCellExt", parent=tbl_bold_st, alignment=1)),
-                    Paragraph("—", ParagraphStyle("MatchExt", parent=tbl_cell_st, alignment=1)),
-                    Paragraph("Scope-protected", tbl_cell_st),
+                    Paragraph("—", tbl_center_st),
+                    Paragraph("Scope-protected", tbl_center_st),
                 ])
+                extra_styles.append(("BACKGROUND", (0, ext_i), (-1, ext_i), colors.HexColor("#F8FAFC")))
 
-            st_tbl = Table(st_rows, colWidths=[30, 74, 132, 66, 34, 46, 157], repeatRows=1)
-            st_tbl.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#334155")),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
-                ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#1E293B")),
-                ("INNERGRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#CBD5E1")),
+            st_tbl = Table(st_rows, colWidths=[28, 74, 152, 64, 32, 46, 159], repeatRows=2)
+            base_tbl_style = [
+                ("BOX", (0, 0), (-1, -1), 0.85, colors.HexColor("#0F172A")),
+                ("INNERGRID", (0, 1), (-1, -1), 0.35, colors.HexColor("#CBD5E1")),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.7, colors.HexColor("#0F172A")),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("TOPPADDING", (0, 0), (-1, -1), 3.5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
-                ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-            ]))
+                ("TOPPADDING", (0, 1), (-1, -1), 1.8),
+                ("BOTTOMPADDING", (0, 1), (-1, -1), 1.8),
+                ("LEFTPADDING", (0, 1), (-1, -1), 4),
+                ("RIGHTPADDING", (0, 1), (-1, -1), 4),
+            ]
+            st_tbl.setStyle(TableStyle(base_tbl_style + extra_styles))
             story.append(st_tbl)
 
-            # Wrapped code box under cluster (repeatRows=1 keeps snapshot header attached to code across page breaks)
+            # High-contrast dark code block directly after matching students
             wrapped_code = _wrap_code_for_pdf(cl.get("canonical_code", ""))
             code_line_count = wrapped_code.count("\n") + 1
+            code_hdr_lbl = f"Submitted Code ({c_id} • {q_lbl} • {lang}) — Shared by {total_same} Student{'s' if total_same != 1 else ''}"
             code_box = Table(
                 [
-                    [Paragraph(f"<b>Submitted Code Snapshot ({xml_escape(q_lbl)} • {xml_escape(lang)}) — Use for Student Viva / Questioning</b>", ParagraphStyle("CodeHdr", parent=lbl_st, fontSize=7.4))],
+                    [Paragraph(f"<b>{xml_escape(code_hdr_lbl)}</b>", ParagraphStyle("CodeHdr", parent=lbl_st, fontSize=7.5, textColor=colors.HexColor("#0F172A")))],
                     [Preformatted(wrapped_code, code_st)],
                 ],
-                colWidths=[539],
+                colWidths=[555],
                 repeatRows=1,
             )
             code_box_style = [
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E2E8F0")),
-                ("BACKGROUND", (0, 1), (-1, 1), colors.HexColor("#F8FAFC")),
-                ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#1E293B")),
-                ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.HexColor("#94A3B8")),
-                ("TOPPADDING", (0, 0), (-1, -1), 4),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                ("LEFTPADDING", (0, 0), (-1, -1), 7),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                ("BACKGROUND", (0, 1), (-1, 1), colors.white),
+                ("BOX", (0, 0), (-1, -1), 0.85, colors.HexColor("#0F172A")),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.HexColor("#64748B")),
+                ("TOPPADDING", (0, 0), (-1, -1), 2.5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
             ]
-            if code_line_count <= 42:
+            if code_line_count <= 36:
                 code_box_style.append(("NOSPLIT", (0, 0), (-1, -1)))
                 code_box.setStyle(TableStyle(code_box_style))
                 story.append(KeepTogether([code_box]))
             else:
                 code_box.setStyle(TableStyle(code_box_style))
                 story.append(code_box)
-            story.append(Spacer(1, 10))
+            story.append(Spacer(1, 6))
 
     canvas_factory = _make_numbered_canvas(
         trace_id=trace_id,

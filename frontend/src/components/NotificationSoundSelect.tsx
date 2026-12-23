@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Volume2, VolumeX, Play, Sparkles, Music2 } from 'lucide-react';
+import { Volume2, VolumeX, Play, Music2 } from 'lucide-react';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
 import { playTone, type NotificationSoundTone } from '../utils/audioChime';
 
@@ -242,9 +242,8 @@ export const NotificationSoundSelect: React.FC<NotificationSoundSelectProps> = (
               <Volume2 size={15} className="text-brand-600 dark:text-brand-400 shrink-0" />
             )}
             <span>{title}</span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/70">
-              <Sparkles className="w-2.5 h-2.5 text-brand-500" />
-              <span>{playableCount} Mobile Tones</span>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-white/10 tabular-nums">
+              {playableCount} Mobile Tones
             </span>
           </div>
           <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mt-0.5">

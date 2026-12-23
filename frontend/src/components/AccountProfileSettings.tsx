@@ -7,9 +7,9 @@ import {
   Clock, Bell, Download, Award, BookOpen, MapPin, RefreshCw,
   Check, Smartphone, Globe, Lock, Share2, GraduationCap,
   Briefcase, Link as LinkIcon, FileText, Send, Printer,
-  QrCode, Terminal, Activity, Edit3, CheckSquare, Plus, Square,
+  QrCode, Terminal, Activity, Edit3, CheckSquare, Plus, Minus, Square,
   AlertTriangle, Sliders, ShieldX, Copy, CheckCheck,
-  RotateCw, RefreshCcw, Volume2, Sparkles, Search, UploadCloud,
+  RotateCw, RefreshCcw, Volume2, Search, UploadCloud,
   Fingerprint, MessageSquare, Compass, Cpu, Palette, ChevronRight, ChevronDown,
   Trophy, BookmarkCheck, Users, ArrowLeft, HelpCircle,
   Sun, Moon, Monitor, LogOut
@@ -5774,85 +5774,127 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
-                      {/* Group 2: Mentee Inactivity Smart Alarm */}
+                      {/* Group 2: Mentee Inactivity Window */}
                       <div className="space-y-2">
                         <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1">
                           Student Inactivity Warning
                         </span>
 
-                        <div className="bg-white dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-navy-800 shadow-sm space-y-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-2xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200/60 dark:border-orange-900/60 flex items-center justify-center shrink-0">
-                                <Sliders className="w-5 h-5" />
+                        {(() => {
+                          const modeMeta = inactivityDaysThreshold <= 3
+                            ? { label: 'Strict', desc: 'Daily-touch roster check' }
+                            : inactivityDaysThreshold <= 7
+                              ? { label: 'Balanced', desc: 'Recommended weekly cadence' }
+                              : { label: 'Relaxed', desc: 'Extended project window' };
+                          const progressPct = Math.max(0, Math.min(100, ((inactivityDaysThreshold - 3) / (14 - 3)) * 100));
+
+                          return (
+                            <div className="bg-white dark:bg-[#1B1F27] rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 flex items-center justify-center shrink-0">
+                                    <Clock className="w-5 h-5" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-black text-slate-900 dark:text-white truncate">
+                                      Inactivity Threshold
+                                    </div>
+                                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                                      Flag inactive mentees on roster • {modeMeta.desc}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.07] border border-slate-200/90 dark:border-white/10 shrink-0">
+                                  <span className="text-xs font-extrabold font-mono text-slate-900 dark:text-white tabular-nums">
+                                    {inactivityDaysThreshold} Days
+                                  </span>
+                                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                    · {modeMeta.label}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="min-w-0">
-                                <div className="text-sm font-black text-slate-900 dark:text-white truncate">
-                                  Inactivity Threshold
+
+                              <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
+                                Students without an accepted LeetCode submission for{' '}
+                                <span className="font-bold text-slate-900 dark:text-white">{inactivityDaysThreshold} consecutive days</span>{' '}
+                                are highlighted as inactive on your roster.
+                              </p>
+
+                              {/* Clean Segmented Cadence Presets */}
+                              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100/90 dark:bg-[#12151C] border border-slate-200/80 dark:border-white/[0.06]">
+                                {[
+                                  { days: 3, label: '3 Days', mode: 'Strict' },
+                                  { days: 7, label: '7 Days', mode: 'Balanced' },
+                                  { days: 14, label: '14 Days', mode: 'Relaxed' },
+                                ].map((option) => {
+                                  const isActive = inactivityDaysThreshold === option.days;
+                                  return (
+                                    <button
+                                      key={option.days}
+                                      type="button"
+                                      onClick={() => handleInactivityThresholdChange(option.days)}
+                                      className={`py-2.5 px-2 rounded-xl text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] ${
+                                        isActive
+                                          ? 'bg-white dark:bg-[#242934] text-slate-900 dark:text-white border border-slate-200/90 dark:border-white/15 shadow-sm font-bold'
+                                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent font-semibold'
+                                      }`}
+                                    >
+                                      <span className="text-xs font-bold tabular-nums">{option.label}</span>
+                                      <span className={`text-[10px] font-medium ${isActive ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                        {option.mode}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              {/* Precision Custom Day Stepper & Calibrated Bar (3–14 days) */}
+                              <div className="pt-1 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                    Custom window (3–14 days)
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={inactivityDaysThreshold <= 3}
+                                      onClick={() => handleInactivityThresholdChange(Math.max(3, inactivityDaysThreshold - 1))}
+                                      aria-label="Decrease inactivity threshold"
+                                      className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                      <Minus className="w-3.5 h-3.5" />
+                                    </button>
+                                    <span className="min-w-[68px] text-center text-xs font-mono font-bold text-slate-900 dark:text-white tabular-nums px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#12151C] border border-slate-200/80 dark:border-white/[0.08]">
+                                      {inactivityDaysThreshold} days
+                                    </span>
+                                    <button
+                                      type="button"
+                                      disabled={inactivityDaysThreshold >= 14}
+                                      onClick={() => handleInactivityThresholdChange(Math.min(14, inactivityDaysThreshold + 1))}
+                                      aria-label="Increase inactivity threshold"
+                                      className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                      <Plus className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
                                 </div>
-                                <div className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
-                                  Flag inactive mentees on roster
+
+                                <div className="space-y-1">
+                                  <div className="relative h-2 rounded-full bg-slate-100 dark:bg-[#12151C] overflow-hidden border border-slate-200/70 dark:border-white/[0.06]">
+                                    <div
+                                      className="h-full rounded-full bg-slate-800 dark:bg-indigo-500 transition-all duration-200"
+                                      style={{ width: `${progressPct}%` }}
+                                    />
+                                  </div>
+                                  <div className="flex items-center justify-between text-[10px] font-medium text-slate-400 dark:text-slate-500 font-mono">
+                                    <span>3 days (Strictest)</span>
+                                    <span>14 days (Widest)</span>
+                                  </div>
                                 </div>
                               </div>
                             </div>
-                            <span className="text-xs font-black font-mono text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/80 px-2.5 py-1 rounded-xl border border-orange-200 dark:border-orange-800 shrink-0">
-                              {inactivityDaysThreshold} Days
-                            </span>
-                          </div>
-
-                          <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                            Mark mentees with an inactivity warning on your roster if they have not submitted a LeetCode problem in {inactivityDaysThreshold} consecutive days.
-                          </p>
-
-                          {/* 3 Quick Segments */}
-                          <div className="grid grid-cols-3 gap-2">
-                            {[
-                              { days: 3, label: '3 Days', mode: 'Strict' },
-                              { days: 7, label: '7 Days', mode: 'Balanced' },
-                              { days: 14, label: '14 Days', mode: 'Relaxed' },
-                            ].map(option => (
-                              <button
-                                key={option.days}
-                                type="button"
-                                onClick={() => handleInactivityThresholdChange(option.days)}
-                                className={`py-2 px-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-95 ${inactivityDaysThreshold === option.days
-                                  ? 'bg-amber-500 text-white border-amber-600 shadow-sm shadow-amber-500/25 font-black ring-2 ring-amber-400/40'
-                                  : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-amber-400/60 font-bold'
-                                  }`}
-                              >
-                                <div className="flex items-center gap-1">
-                                  {inactivityDaysThreshold === option.days && <Check size={12} className="stroke-[3]" />}
-                                  <span className="text-xs">{option.label}</span>
-                                </div>
-                                <span className={`text-[10px] ${inactivityDaysThreshold === option.days ? 'text-amber-100' : 'text-slate-400'}`}>
-                                  {option.mode}
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-
-                          {/* Slider */}
-                          <div className="space-y-1.5 pt-1">
-                            <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                              <span>Fine-tune threshold</span>
-                              <span className="font-mono text-slate-800 dark:text-slate-200">{inactivityDaysThreshold} Days</span>
-                            </div>
-                            <input
-                              type="range"
-                              min={3}
-                              max={14}
-                              step={1}
-                              value={inactivityDaysThreshold}
-                              onChange={e => handleInactivityThresholdChange(Number(e.target.value))}
-                              className="w-full accent-amber-500 cursor-pointer h-2 bg-slate-200 dark:bg-navy-800 rounded-lg"
-                            />
-                            <div className="flex justify-between text-[10px] font-bold text-slate-400 px-0.5">
-                              <span>3 Days (Strict)</span>
-                              <span>7 Days (Balanced)</span>
-                              <span>14 Days (Relaxed)</span>
-                            </div>
-                          </div>
-                        </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   )}
