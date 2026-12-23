@@ -150,6 +150,22 @@ public class CredentialManagerPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void requestAutofill(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity != null && getBridge() != null && getBridge().getWebView() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            activity.runOnUiThread(() -> {
+                try {
+                    AutofillManager afm = activity.getSystemService(AutofillManager.class);
+                    if (afm != null && afm.isEnabled()) {
+                        afm.requestAutofill(getBridge().getWebView());
+                    }
+                } catch (Exception ignored) { }
+            });
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
     public void commitAutofill(PluginCall call) {
         Activity activity = getActivity();
         if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

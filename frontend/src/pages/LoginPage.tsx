@@ -108,6 +108,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const [webPasskeySupported, setWebPasskeySupported] = useState(false);
   const [biometricLoading, setBiometricLoading] = useState(false);
   const bioAutoPromptedRef = useRef(false);
+  const credPromptedRef = useRef(false);
+  const credManagerAutoFilledRef = useRef<{ username: string; password: string } | null>(null);
 
   const getAndroidCredentialManager = () => {
     try {
@@ -306,10 +308,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             void cm.commitAutofill().catch(() => { });
           }
           if (cm.savePassword) {
-            await Promise.race([
-              cm.savePassword({ username: cleanUser, password: cleanPass }).catch(() => null),
-              new Promise((resolve) => setTimeout(resolve, 12000)),
-            ]);
+            const prevFilled = credManagerAutoFilledRef.current;
+            const isSameAsAutofilled = Boolean(
+              prevFilled &&
+              prevFilled.username.trim().toLowerCase() === cleanUser.trim().toLowerCase() &&
+              prevFilled.password === cleanPass
+            );
+            if (!isSameAsAutofilled) {
+              await Promise.race([
+                cm.savePassword({ username: cleanUser, password: cleanPass }).catch(() => null),
+                new Promise((resolve) => setTimeout(resolve, 12000)),
+              ]);
+            }
           }
         } catch { }
       }
@@ -477,6 +487,66 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const bioQuickSignInRef = useRef(handleBiometricQuickSignIn);
   bioQuickSignInRef.current = handleBiometricQuickSignIn;
 
+  const handleCredentialManagerSignIn = useCallback(async (isAutoLaunch = true) => {
+    if (!isCapacitorNative()) return;
+    const cm = getAndroidCredentialManager();
+    if (!cm?.getSavedPassword) return;
+    setBiometricLoading(true);
+    try {
+      const credRes = await cm.getSavedPassword();
+      if (!credRes?.found || !credRes.username || !credRes.password) {
+        return;
+      }
+
+      const savedUser = String(credRes.username).trim();
+      const savedPass = String(credRes.password);
+      credManagerAutoFilledRef.current = { username: savedUser, password: savedPass };
+      setUsername(savedUser);
+      setPassword(savedPass);
+      setRememberMe(true);
+      setAuthStatusText('Signing in with saved password...');
+
+      const loginRes = await api.post('/auth/login', {
+        username: savedUser.toLowerCase(),
+        password: savedPass,
+      }, { timeout: 60000 });
+
+      if (loginRes.data?.require_2fa) {
+        setTwoFactorPending(true);
+        setTwoFactorTempToken(loginRes.data.two_factor_temp_token || '');
+        setTwoFactorDigits(['', '', '', '', '', '']);
+        setSuccessMsg('Password filled. Enter your 6-digit authenticator code.');
+        return;
+      }
+      if (loginRes.data?.access_token) {
+        await persistCredentialsForSaveAndBiometric(savedUser, savedPass, loginRes.data.user?.full_name, loginRes.data.access_token);
+        sessionStorage.setItem('nec_skip_bio_lock_once', '1');
+        login(loginRes.data.access_token, loginRes.data.user);
+        onSuccess();
+      }
+    } catch (err: any) {
+      if (!isAutoLaunch) {
+        setError(extractCleanErrorMessage(err, 'Could not sign in with saved password.'));
+      }
+    } finally {
+      setBiometricLoading(false);
+      setAuthStatusText('');
+    }
+  }, [login, onSuccess]);
+
+  const credSignInRef = useRef(handleCredentialManagerSignIn);
+  credSignInRef.current = handleCredentialManagerSignIn;
+
+  const handleAutofillFocus = useCallback(() => {
+    if (!isCapacitorNative()) return;
+    const cm = getAndroidCredentialManager();
+    if (cm?.requestAutofill) {
+      try {
+        void cm.requestAutofill().catch(() => { });
+      } catch { }
+    }
+  }, []);
+
   // Load remembered username (and purge any legacy plaintext password key) on mount
   useEffect(() => {
     try {
@@ -490,6 +560,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
 
     if (isCapacitorNative()) {
       import('@capgo/capacitor-native-biometric').then(async ({ NativeBiometric }) => {
+        let bioPrompted = false;
         try {
           const avail = await NativeBiometric.isAvailable({ useFallback: true });
           if (avail.isAvailable) {
@@ -506,11 +577,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             setHasSavedBiometric(ready);
             if (ready && !bioAutoPromptedRef.current && localStorage.getItem('biometric_app_lock') !== 'false') {
               bioAutoPromptedRef.current = true;
+              bioPrompted = true;
               setTimeout(() => { bioQuickSignInRef.current(true); }, 50);
             }
           }
         } catch { }
-      }).catch(() => { });
+
+        // Automatically surface saved Google Password Manager credentials on app open if biometric didn't prompt
+        if (!bioPrompted && !credPromptedRef.current) {
+          credPromptedRef.current = true;
+          setTimeout(() => { credSignInRef.current(true); }, 100);
+        }
+      }).catch(() => {
+        if (!credPromptedRef.current) {
+          credPromptedRef.current = true;
+          setTimeout(() => { credSignInRef.current(true); }, 100);
+        }
+      });
     } else {
       setWebPasskeySupported(typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function');
     }
@@ -1325,6 +1408,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type="text"
                               value={username}
                               onChange={(e) => setUsername(e.target.value)}
+                              onFocus={handleAutofillFocus}
                               placeholder="username or email"
                               autoComplete="username"
                               autoCapitalize="none"
@@ -1347,6 +1431,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type={showPassword ? "text" : "password"}
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
+                              onFocus={handleAutofillFocus}
                               placeholder="••••••••"
                               autoComplete="current-password"
                               enterKeyHint="done"
