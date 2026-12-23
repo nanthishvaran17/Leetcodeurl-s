@@ -1,5 +1,5 @@
 # Google Play Store Release Preparation Kit
-## Nandha LeetCode Intelligence (v4.5.5 - VersionCode 96)
+## Nandha LeetCode Intelligence (v4.9.3 - VersionCode 131)
 
 ---
 
@@ -9,8 +9,8 @@
 | **App Title** | Nandha LeetCode Intelligence |
 | **Short Description** | Institutional LeetCode contest tracking, performance analytics & attendance for Nandha Engineering College. |
 | **Package Name / App ID** | `org.nandhaengg.leetcodesync` |
-| **Version Name** | `4.5.5` |
-| **Version Code** | `96` |
+| **Version Name** | `4.9.3` |
+| **Version Code** | `131` |
 | **Min SDK** | `24` (Android 7.0 Nougat) |
 | **Target SDK** | `36` (Android 16 / Play Store 2026 Ready) |
 | **Compile SDK** | `36` |
@@ -18,7 +18,7 @@
 | **Tags** | Education, Coding, Performance Tracking, College, Analytics |
 | **Content Rating** | Everyone (PEGI 3 / ESRB Everyone) |
 | **Contact Email** | `nanthishvaran17@gmail.com` |
-| **Privacy Policy URL** | `https://nandha-leetcode.duckdns.org/privacy-policy.html` |
+| **Privacy Policy URL** | `http://10.11.16.250/privacy-policy.html` |
 
 ---
 

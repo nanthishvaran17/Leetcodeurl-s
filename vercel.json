@@ -9,7 +9,7 @@
     },
     {
       "source": "/api/:path*",
-      "destination": "https://nandha-leetcode.duckdns.org/api/:path*"
+      "destination": "http://10.11.16.250/api/:path*"
     },
     {
       "source": "/((?!robots\\.txt|sitemap\\.xml|llms\\.txt|site\\.webmanifest|assets/|.*\\.(?:png|jpg|jpeg|gif|webp|ico|svg|css|js)).*)",

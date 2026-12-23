@@ -98,7 +98,7 @@ jobs:
       - name: Trigger Live Backend Daily 2 AM Full Sync
         run: |
           BACKEND="${{ secrets.BACKEND_URL }}"
-          BACKEND="${BACKEND:-https://nandha-leetcode.duckdns.org}"
+          BACKEND="${BACKEND:-http://10.11.16.250}"
           BACKEND="${BACKEND%/}"
           CRON_SECRET="${{ secrets.CRON_SECRET }}"
           RESPONSE="000"

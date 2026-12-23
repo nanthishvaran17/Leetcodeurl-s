@@ -4,5 +4,5 @@
     <string name="title_activity_main">Nandha LeetCode Tracker</string>
     <string name="package_name">org.nandhaengg.leetcodesync</string>
     <string name="default_notification_channel_id">leetcode_intelligence_channel</string>
-    <string name="asset_statements" translatable="false">[{"include": "https://nandha-leetcode.duckdns.org/.well-known/assetlinks.json"}]</string>
+    <string name="asset_statements" translatable="false">[{"include": "http://10.11.16.250/.well-known/assetlinks.json"}]</string>
 </resources>

@@ -12,12 +12,12 @@
     "redirects": [
       {
         "source": "/verify/:id*",
-        "destination": "https://nandha-leetcode.duckdns.org/verify/:id*",
+        "destination": "http://10.11.16.250/verify/:id*",
         "type": 302
       },
       {
         "source": "/certificates/verify/:id*",
-        "destination": "https://nandha-leetcode.duckdns.org/verify/:id*",
+        "destination": "http://10.11.16.250/verify/:id*",
         "type": 302
       }
     ],

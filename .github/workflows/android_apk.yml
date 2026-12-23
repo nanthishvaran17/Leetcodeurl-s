@@ -122,7 +122,8 @@ jobs:
           name: "Nandha LeetCode Intelligence v${{ steps.release_meta.outputs.app_version }} (Production Release)"
           body: |
             ### 🚀 Official Production Release v${{ steps.release_meta.outputs.app_version }} (VersionCode ${{ steps.release_meta.outputs.app_version_code }})
-            - **⚡ Cold-Load Speed & Pure GPU Animations (v4.7.3)**: `95–99` GTmetrix/Lighthouse cold-load speed, gated Firebase & Framer Motion out of unauthenticated `/`, and restored the `0% → 100%` rotating-logo splash + staggered login transitions via pure GPU CSS.
+            - **🏛️ Campus Production Migration & Mobile Mixed-Content Support**: Primary backend, PWA manifest, WebSocket, and Android WebView configured cleanly for campus server `http://10.11.16.250` (`deploy_college_server.sh`).
+            - **⚡ Cold-Load Speed & Pure GPU Animations**: `95–99` GTmetrix/Lighthouse cold-load speed, gated Firebase & Framer Motion out of unauthenticated `/`, and pure GPU CSS splash + login transitions.
             - **🔒 Strict RBAC Mentee Scoping**: Scoped Live Sync Engine telemetry & triggers strictly to allocated mentees (Staff) or authorized departments (HOD), fixed single-line desktop Staff Mentoring Safe Delivery Desk banner, and normalized Roman year labels (`III Year`).
             - **🔐 Biometric Unlock & Save Password**: Persistent device biometric quick unlock, Android Hardware Keystore credential vault (`NativeBiometric`), OS `Save Password?` prompt, cold-launch Biometric / PIN unlock with Password fallback, and `USE_BIOMETRIC` permissions.
             - **📱 Mobile Zero-Whitespace & Unclipped Search Inputs**: Eliminated redundant bottom whitespace, narrow-screen right-edge strips (`setUseWideViewPort` + `overflow-x: clip`), search-box text clipping, and square focus outlines across Android 320px–480px displays.

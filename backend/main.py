@@ -2850,7 +2850,7 @@ def root_landing_page(request: Request, format: Optional[str] = None):
         <!-- Footer -->
         <footer>
             <p><strong>Nandha Engineering College (Autonomous)</strong> • Erode, Tamil Nadu 638052</p>
-            <p style="font-size: 0.82rem; color: var(--text-secondary);">Nandha LeetCode Tracker Engine API • Version 4.7.7 | Powered by FastAPI, PostgreSQL & Cloud Infrastructure</p>
+            <p style="font-size: 0.82rem; color: var(--text-secondary);">Nandha LeetCode Tracker Engine API • Version 4.9.3 | Powered by FastAPI, PostgreSQL & Campus Infrastructure</p>
             
             <div class="dept-badges">
                 <span class="dept-chip">Computer Science & Engineering</span>

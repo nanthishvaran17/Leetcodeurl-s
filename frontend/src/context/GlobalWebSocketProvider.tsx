@@ -88,7 +88,8 @@ export const GlobalWebSocketProvider: React.FC<{ children: React.ReactNode }> = 
       wsUrl = `${loc.protocol === 'https:' ? 'wss:' : 'ws:'}//${loc.host}/ws/leaderboard`;
     } else {
       const targetHost = PRODUCTION_BACKEND_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-      wsUrl = `wss://${targetHost}/ws/leaderboard`;
+      const protocol = PRODUCTION_BACKEND_URL.startsWith('https') ? 'wss:' : 'ws:';
+      wsUrl = `${protocol}//${targetHost}/ws/leaderboard`;
     }
 
     if (token) {

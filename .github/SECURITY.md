@@ -10,8 +10,8 @@
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
 
 [![Security Framework](https://img.shields.io/badge/Security_Standard-NIST_CSF_%26_ISO_27001-blue.svg?style=flat-square&logo=shield)](https://nandhaengg.org)
-[![Zero Trust](https://img.shields.io/badge/Architecture-Zero--Trust_Level_4-emerald.svg?style=flat-square&logo=auth0)](https://nandha-leetcode.duckdns.org)
-[![Cryptographic Audit](https://img.shields.io/badge/Forensic_Ledger-SHA--256_Immutable-purple.svg?style=flat-square&logo=databricks)](https://nandha-leetcode.duckdns.org)
+[![Zero Trust](https://img.shields.io/badge/Architecture-Zero--Trust_Level_4-emerald.svg?style=flat-square&logo=auth0)](http://10.11.16.250)
+[![Cryptographic Audit](https://img.shields.io/badge/Forensic_Ledger-SHA--256_Immutable-purple.svg?style=flat-square&logo=databricks)](http://10.11.16.250)
 [![Responsible Disclosure](https://img.shields.io/badge/Vulnerability_SLA-P0_%3C_12_Hours-rose.svg?style=flat-square&logo=target)](mailto:nanthishvaran17@gmail.com)
 
 ---
@@ -87,14 +87,14 @@ We actively maintain and provide regular security patches for production release
 
 | Ecosystem Component | Supported Branch / Build | Current Production Version | Security Patch SLA | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Web Application** | `main` | **v4.7.3** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
-| **Android Native App (.APK)** | `releases/android` | **v4.7.3 (VersionCode 113)** | Same-Day Signed Re-release | 🟢 **Active Support** |
+| **Web Application** | `main` | **v4.9.3** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
+| **Android Native App (.APK / .AAB)** | `releases/android` | **v4.9.3 (VersionCode 131)** | Same-Day Signed Re-release | 🟢 **Active Support** |
 | **Desktop Client (.EXE)** | `releases/windows` | **v4.7.3** | Next Maintenance Window | 🟢 **Active Support** |
-| **FastAPI Core Engine** | `backend/` | **v4.7.3** | Continuous Live Hotfix | 🟢 **Active Support** |
+| **FastAPI Core Engine** | `backend/` | **v4.9.3** | Continuous Live Hotfix | 🟢 **Active Support** |
 | **Historical Releases** | Tags `< v4.6.0` | Legacy Builds | End-of-Life | 🔴 **Unsupported** |
 
 > [!IMPORTANT]
-> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.7.3 (VersionCode 113) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, live FCM push sync, and strict mentee-scoped governance.
+> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.9.3 (VersionCode 131) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, live FCM push sync, campus HTTP/LAN (`10.11.16.250`) mixed-content hardening, and strict mentee-scoped governance.
 
 ---
 
@@ -139,8 +139,8 @@ To help us triage and remediate the issue rapidly, please provide:
 ## 🔬 Scope & Permitted Security Research
 
 ### ✅ In-Scope Assets
-* Production API endpoints hosted under `https://nandha-leetcode.duckdns.org/api/`
-* Client application single-page interface: `https://nandha-leetcode.duckdns.org`
+* Production API endpoints hosted under `http://10.11.16.250/api/`
+* Client application single-page interface: `http://10.11.16.250`
 * Android application codebase and native plugins (`org.nandhaengg.leetcodesync`)
 * Session management, JWT verification, and FIDO2 passkey flows
 * Sunday Contest report verification and authenticated universal sharing tokens
@@ -178,4 +178,4 @@ Researchers who submit valid, actionable, and previously unknown vulnerabilities
 
 > [!NOTE]
 > *Nandha Engineering College (Autonomous) reserves the right to amend this Security Policy at any time. All updates are committed directly to this repository.*  
-> **Last Verified & Audited:** December 2026 • Platform Version 4.7.3 (Build 113)
+> **Last Verified & Audited:** December 23, 2026 • Platform Version 4.9.3 (Build 131)

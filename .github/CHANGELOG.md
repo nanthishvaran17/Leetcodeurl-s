@@ -4,15 +4,15 @@
 
 <img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="130" style="border-radius: 50%; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-bottom: 14px;" />
 
-## NANDHA LEETCODE INTELLIGENCE (NLCI)
+## NANDHA LEETCODE TRACKER
 ### Autonomous Institutional Contest Intelligence & Student Mentorship Platform
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.7.3-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.3%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.9.3-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.3%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -26,7 +26,7 @@
 
 ## 📑 Table of Contents
 1. [Release Philosophy & Governance](#-release-philosophy--governance)
-2. [Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)](#version-47x--high-speed-pure-asgi-live-fcm-push--forensic-replay-current)
+2. [Version 4.9.x – 4.7.x — Play Store Release, Cloud Sync, Matte UI & Forensic Engine (Current)](#version-49x--47x--play-store-release-cloud-sync-matte-ui--forensic-engine-current)
 3. [Version 4.4.x - 4.0.x — Autonomous Pipelines & High-Velocity Architecture](#version-44x---40x--autonomous-pipelines--high-velocity-architecture)
 4. [Version 3.x — Departmental Dashboards & Accreditation Dossiers](#version-3x--departmental-dashboards--accreditation-dossiers)
 5. [Version 2.x — LeetCode Scraper & Contest Ingestion](#version-2x--leetcode-scraper--contest-ingestion)
@@ -36,16 +36,69 @@
 
 ## 🏛️ Release Philosophy & Governance
 
-All notable institutional updates, architectural milestones, bug fixes, and security patches for **Nandha LeetCode Intelligence (NLCI)** are documented chronologically in this ledger.
+All notable institutional updates, architectural milestones, bug fixes, and security patches for **Nandha LeetCode Tracker** are documented chronologically in this ledger.
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 113`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 131`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
-## Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
+## Version 4.9.x – 4.7.x — Campus Server, Audit Integrity, Mobile UX & Forensic Engine (Current)
+
+### [4.9.3] - 2026-12-23 (Campus Production Release — Build 131 Milestone)
+- **🔍 Audit Log Real `session_id` & Null Metadata Cleanup (`security.py`, `auth.py`, `admin.py`, `AuditLogPage.tsx`)**: Embedded server `sid` in login & refresh JWTs, added `_resolve_request_session_id` + batch legacy `AdminSession` attribution for existing logs, omitted null `denial_reason` on allowed events (`authorization_result: ALLOWED`), and filtered null/empty keys from Event Attributes & Raw Payload JSON.
+- **📱 Mobile-Responsive Privacy Policy & Terms of Service (`LegalDocumentLayout.tsx`, `PrivacyPolicyPage.tsx`, `TermsOfServicePage.tsx`)**: Added safe-area top/bottom padding (`env(safe-area-inset-top)` / `env(safe-area-inset-bottom)`), sticky mobile horizontal section chips with smooth scroll-to-section navigation, quick Privacy ↔ Terms header switcher, compact 2×2 highlights, stacked mobile cards replacing overflowing tables, and Previous/Next footer buttons.
+- **⚡ Login & Public Stats Performance Consolidation (`auth.py`, `public.py`, `LoginPage.tsx`, `CredentialManagerPlugin.java`)**: Consolidated login DB writes into single commits, cached user department scope lookups, computed public leaderboard stats in a single pass, refined Google Password Manager field-focus prompting, and prevented localhost autofill collisions.
+- **🏫 College Campus Server Migration (`http://10.11.16.250`) (`apiConfig.ts`, `MainActivity.java`, `GlobalWebSocketProvider.tsx`, `useContestWebSocket.ts`, `auth.py`, `main.py`, `csrf_middleware.py`, `network_security_config.xml`, `AndroidManifest.xml`, `scripts/deploy_college_server.sh`)**: Switched primary & fallback endpoints, CORS/CSRF allowlists, dynamic session cookie HTTPS detection, Android WebView `MIXED_CONTENT_ALWAYS_ALLOW` + `10.11.16.250` cleartext rules, WebSocket `ws://` derivation, PWA manifest (`v4.9.3`), SEO/meta tags, and one-command campus Nginx + systemd + AWS migration restore deployment script.
+- **📦 Signed Play Store AAB & APK `v4.9.3` (`versionCode 131`)**: Built & signed `Nandha-LeetCode-PlayStore-Release.aab` (`17,748,459` bytes / `17.75 MB`, SHA-256 `01F665B1499FC2F82D4AED9FAEA30CB91A86F4171C511C74D43C0ACF73C0838C`) and `Nandha-LeetCode-Tracker-Latest.apk` (`16,134,836` bytes / `16.13 MB`, SHA-256 `B6ED0078A94C9F21255C67DD680B752AC03AFB366DB325A8013C2E6661847C00`) targeting SDK 36 across `releases/android/`, `frontend/public/`, `frontend/dist/`, and `/api/download/apk`.
+
+### [4.9.2] - 2026-12-23 (Play Store Production Release — Build 130 Milestone)
+- **🛡️ Google Play Store User Data Compliance (`LoginPage.tsx`, `AccountProfileSettings.tsx`)**: Added clickable in-app **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`) links to both desktop & mobile Sign-In footers and **Settings -> Privacy & Permissions** (`Legal & Data Policy` card).
+- **📦 Signed Play Store AAB & APK `v4.9.2` (`versionCode 130`)**: Built & signed `Nandha-LeetCode-PlayStore-Release.aab` (`17.75 MB`, SHA-256 `D2B16D630DF85EDB5D1C036310BDD8182EAD4450DF8BDF4A926FBE640E8CDD12`) and `Nandha-LeetCode-Tracker-Latest.apk` (`16.13 MB`, SHA-256 `9006FAE2A6367F15EE298357A3AE0BC158557149152AE769D2C60C20A14E52F4`) targeting SDK 36 with 0 native `.so` libraries.
+
+### [4.9.1] - 2026-12-23 (Production Release — Build 129 Milestone)
+- **📱 Compare Arena Mobile Card & Matte Graphite Redesign (`ComparePage.tsx`)**: Unified Student vs Student and Group & Batch mobile cards, fixed `GlobalFilter` dropdown sizing (`w-full sm:w-[440px]`), removed neon/rainbow dark tiles, and standardized comparison charts on a Blue vs Teal palette with matte `#16191F` / `#1C2029` surfaces.
+- **🔐 Non-Blocking Staff Temporary Password Reset (`auth.py`, `notification_service.py`)**: Moved security notifications in `admin_reset_staff_password` and `admin_terminate_staff_sessions` into FastAPI `BackgroundTasks` and capped Firestore `batch.commit(retry=None, timeout=4.0)` so quota delays never block HTTP responses.
+- **🌙 Daily 02:00 AM IST Cloud Sync & Strict Contest Filtering (`weekly_sync.yml`, `cloud_automation.yml`, `weekly_contests.py`, `canonical_contest_engine.py`, `contest_reconciliation_service.py`)**: Wired automated nightly `02:00 AM IST` (`30 20 * * *` UTC) GitHub Actions webhook to `POST /api/cron/daily-full-sync`, added post-9:30 AM solver telemetry filtering, and eliminated stale/future contest leaks.
+
+### [4.9.0] - 2026-12-23 (Production Release — Build 128 Milestone)
+- **🔐 Google Password Manager & Digital Asset Links (`CredentialManagerPlugin.java`, `MainActivity.java`, `AndroidManifest.xml`, `assetlinks.json`, `LoginPage.tsx`)**: Integrated Android Credential Manager (`androidx.credentials:1.3.0`), `importantForAutofill="yes"`, and `/.well-known/assetlinks.json` credential sharing across Web and Android APK.
+- **🎨 Compact Contest KPI Strip, Forensic Modal Declutter & What's New Tour (`WeeklyContestPage.tsx`, `ContestForensicModal.tsx`, `WhatsNewTourModal.tsx`, `AccountProfileSettings.tsx`, `DateOfBirthModal.tsx`)**: Redesigned KPI tiles, cleaned forensic modal chrome, unified `DD/MM/YYYY` DOB handling, added `.dark` focus-tint fixes, and shipped first-open `What's New` spotlight tour.
+
+### [4.8.0] - 2026-12-22 (Production Release — Build 127 Milestone)
+- **👥 Edit Staff Persistence, Security & Session Hardening (`EditStaffModal.tsx`, `admin.py`, `auth.py`)**: Fixed Employee ID (`institutional_id`), `assigned_sections` dirty-tracking & persistence, `receive_email_reports` persistence, profile photo removal, Reporting Manager / global-role department clearing, temporary password reset feedback & registered-email validation, and Admin-gated session termination guards.
+- **🧹 Account & Staff Settings Streamlining (`AccountProfileSettings.tsx`, `SettingsPage.tsx`, `HelpSupportHub.tsx`, `CommandPalette.tsx`)**: Removed legacy Digital ID Card & Staff Verification UI across Account Settings and Admin Staff directories.
+- **⚡ Sub-Second Multi-Role Real-Time Sync (`realtime_sync_service.py`, `main.py`, `LiveEventRouter.ts`, `AuthProvider.tsx`)**: Added unified backend cache invalidation (`cache`, `cache_service`, `global_response_cache`, `_API_MEMORY_CACHE`, and `bump_data_version`) + immediate WebSocket broadcasts across all Staff, Student, HOD Allocation, Recycle Bin, and Data Issue mutations, plus live cross-role UI refresh & auth-scope listeners across all portal views.
+- **📱 Production APK `v4.8.0` (`versionCode 127`)**: Rebuilt `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled & signed release APK (`15,824,825` bytes, SHA-256 `B59248A1915912624DF7590B37DC21F4D998C74ECFAC3C3C18470C24AB37B9D6`) across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
+
+### [4.7.9] - 2026-12-20 (Production Release — Build 123–126 Milestone)
+- **📱 App-Wide Mobile Native Back, Chrome `popstate` Guards & Exit App Flow (`SundayReportApprovalModal.tsx`, `useEscapeKey.ts`, `App.tsx`, `AccountProfileSettings.tsx`, `ReportsPage.tsx`, `ReportPreview.tsx`, `FacultyActionCenter.tsx`, `HODCommandCenter.tsx`, `HRCandidateFinderPage.tsx`, `WeeklyContestPage.tsx`, `SystemHealthPage.tsx`, `CommandPalette.tsx`, `KeyboardShortcutsModal.tsx`, `AIAssistantWidget.tsx`, `AllocationConfirmationModal.tsx`, `AppPreferencesTab.tsx`, `ExitAppConfirmModal.tsx`)**: Fixed the root-mounted `SundayReportApprovalModal` `useEscapeKey` guard (`isOpen && !sending`), connected all page modals, preview sheets, filter drawers, mobile sub-tabs, and bottom-sheet dropdowns to the global LIFO `useEscapeKey` + web `popstate` stack, synced browser tab history, and restored clean 2-tap root `"Press back again to exit"` + Exit confirmation behavior on Android.
+- **📊 Sunday Live Contest Report Accuracy & Matrix UI (`contest_performance_service.py`, `reports.py`, `ReportsPage.tsx`, `WeeklyContestPage.tsx`, `LeaderboardTable.tsx`, `FastStudentRow.tsx`)**: Fixed `SUNDAY_LIVE_CONTEST` metadata (`Weekly Contest 533`), prevented historical problem-count/rank leakage on `NOT_ATTENDED` rows, enforced `session_date <= today_ist` and campus filters, upgraded the Student Matrix toolbar/headers, widened `Dept / Year` (`CSE(CS)`), and removed decorative UI dots.
+- **🔐 Biometric App Lock & Scheduler Approval Auto-Open (`auth.py`, `scheduler.py`, `notifications.py`, `SundayReportApprovalModal.tsx`)**: Repaired biometric device enrollment, prevented double App Lock on launch, added `?openApproval=1` email approval modal auto-open with critical mute bypass, and built/signed Capacitor 7 APK `v4.7.9` (`versionCode 126`, `15,845,413` bytes, SHA-256 `53AA8A3FBC1E2C83D006F3F673EAF09026795399CF7F224695BAD2AFC5C9997E`).
+
+### [4.7.8] - 2026-12-19 (Production Release — Build 121–122 Milestone)
+- **🛡️ Role Page Access Control (`RoleAccessControlTab.tsx`, `role_access_registry.py`, `AuthProvider.tsx`, `Sidebar.tsx`, `MobileBottomNav.tsx`)**: Added per-role page access matrix controls for all 10 roles with live WebSocket + no-cache session enforcement.
+- **📊 Upgraded Student Analytics & Curved Pill Bottom Nav (`IndividualAnalyticsDashboard.tsx`, `MobileBottomNav.tsx`)**: Redesigned Difficulty Progression & Live Profile Summary charts and restored the signature `rounded-full` floating bottom island navigation bar.
+
+### [4.7.7] - 2026-12-19 (Production Release — Build 120 Milestone)
+- **🧑‍💼 Clean 3-Step Staff Creation Modal (`CreateStaffModal.tsx`, `index.css`)**: Rebuilt staff onboarding into a 3-step workflow with fixed-position password toggles (`no-tap-scale`) and synced Capacitor 7 (`versionCode 120`).
+
+### [4.7.6] - 2026-12-18 (Production Release — Build 119 Milestone)
+- **🧭 Mobile App Bar, Full-Height Sidebar & HOD 1:20 Ratio Allocation (`Navbar.tsx`, `Sidebar.tsx`, `HODCommandCenter.tsx`, `command_center.py`)**: Anchored mobile navigation drawer edge-to-edge (`100dvh`), fixed HOD 1:20 workload bars & Auto-Distribute/Manual Assign actions, and enhanced staff verification workflows.
+
+### [4.7.5] - 2026-12-16 (Production Release — Build 118 Milestone)
+- **🛰️ Live AWS EC2 Telemetry & In-App Restart Control (`ServerTelemetryPanel.tsx`, `SettingsPage.tsx`, `SystemHealthPage.tsx`, `settings.py`, `system_health.py`, `server_restart_service.py`)**: Surfaced live AWS EC2 storage, RAM, swap, CPU load, and OS update telemetry in Admin Settings & System Health, fixed the Firestore health check, and added an Admin-gated EC2 restart control with an in-app confirmation dialog and availability warnings.
+- **✅ Strict Contest Rating & Zero-Fallback Accuracy (`constants.py`, `excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `hr_candidate_finder.py`, `analytics.py`, `command_center.py`, `ComparePage.tsx`, `HRCandidateFinderPage.tsx`, `StudentProfilePage.tsx`, `IDCardGenerator.tsx`)**: Enforced `resolve_authentic_contest_rating()` so unrated or unverified rows strictly render `—`/`None` across all reports, and eliminated remaining dummy fallbacks across HR Candidate Finder, Compare Arena, 360° Student Profile, and HOD Command Center.
+- **🔁 CI Release Asset Retry Hardening (`.github/workflows/android_apk.yml`)**: Uploaded APK and Play Store AAB release artifacts sequentially with retries to avoid transient GitHub 500 server errors.
+- **📱 Signed Capacitor Android APK (`v4.7.5`, `versionCode 118`, `15.87 MB`)**: Built signed release APK (`Build 118`, verified v2 signature, `minSdk 24`, `targetSdk 36`) and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, and backend download endpoints.
+
+### [4.7.4] - 2026-12-16 (Production Release — Build 117 Milestone)
+- **✅ 100% Live LeetCode Parity & Strict Report Rating Integrity (`constants.py`, `excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`)**: Enforced `resolve_authentic_contest_rating()` so unrated or unverified rows strictly render `—`/`None`, removed legacy startup `AUTHENTIC_COUNTS` overwrites and fake fallback defaults across exporters, certificates, analytics, and predictors, and quarantined shared-handle collisions as `DATA_ERROR`.
+- **🔔 Notification & Message Delete + Below-Navbar Portal Toasts (`main.tsx`, `NotificationContext.tsx`, `GlobalNotificationContext.tsx`, `NotificationPanel.tsx`, `NotificationCenter.tsx`, `ConversationList.tsx`, `MessagesPage.tsx`, `notifications.py`, `messaging_service.py`)**: Fixed `ConditionalNotificationCenter` hiding `confirmAction()` modals when `toasts.length === 0`, switched notifications to `api` with `event_id` broadcast matching, guarded `FOR_ME` chat deletes against 2.5s polls, and moved messaging toasts into the root portal below the mobile header.
+- **📧 0ms Inline Animated Email Logo & SMTP MIME Fix (`email_templates.py`, `email_service.py`, `emergency_alert_service.py`)**: Replaced slow external logo links with local `cid:nec_logo.gif` / `/email_logo.gif` animated emblem, fixed `MIMEImage` imports, and wrapped `multipart/related` inside `multipart/mixed` when attachments exist.
+- **📱 Signed Capacitor Android APK (`v4.7.4`, `versionCode 117`, `15.87 MB`) & Download Endpoint Fix (`main.py`)**: Built signed release APK (`Build 117`) and updated `/api/download/apk` to prioritize current git-tracked APKs over stale legacy files.
 
 ### [4.7.3] - 2026-12-14 (Production Release — Build 113 Milestone)
 - **⚡ Cold-Load Web Performance (`95–99` GTmetrix/Lighthouse) & Pure GPU Splash/Login Animations (`App.tsx`, `LoginPage.tsx`, `AnimatedAppSplashScreen.tsx`, `login.css`, `vite.config.ts`, `main.tsx`)**: Eliminated Firebase SDK & Framer Motion from cold unauthenticated `/` loads, removed render-blocking CSS requests, added instant desktop pre-paint shell, and restored the `0% → 100%` rotating-logo splash and staggered login transitions using pure GPU CSS + `requestAnimationFrame` (`0ms` TBT, `0` layout shifts).
@@ -293,7 +346,7 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 ## Version 1.x — Platform Genesis & Core Telemetry
 
 ### [1.0.0] - 2026-01-15
-* Initial inception and launch of the Nandha LeetCode Intelligence platform for the Department of Computer Science & Engineering.
+* Initial inception and launch of the Nandha LeetCode Tracker platform for the Department of Computer Science & Engineering.
 * Basic LeetCode profile tracking, problem solve counters, and internal department rankings.
 
 ---

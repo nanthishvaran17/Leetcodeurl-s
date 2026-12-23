@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://nandha-leetcode.duckdns.org/api/$1"
+      "destination": "http://10.11.16.250/api/$1"
     },
     {
       "source": "/__/auth/(.*)",
@@ -17,7 +17,7 @@
     },
     {
       "source": "/health",
-      "destination": "https://nandha-leetcode.duckdns.org/health"
+      "destination": "http://10.11.16.250/health"
     },
     {
       "source": "/((?!assets/|mobile-auth.html|firebase-messaging-sw.js|favicon.ico|google[a-z0-9]+\\.html|sitemap\\.xml|robots\\.txt).*)",

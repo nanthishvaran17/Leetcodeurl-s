@@ -8,8 +8,8 @@
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
 
-[![Version](https://img.shields.io/badge/Production-v4.7.5-blue.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.5%20(VC%20118)-3DDC84.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
+[![Version](https://img.shields.io/badge/Production-v4.9.3-blue.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.3%20(VC%20131)-3DDC84.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
 [![Windows EXE](https://img.shields.io/badge/Windows%20EXE-v4.7.3-0078D6.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
 [![Code Style: Black](https://img.shields.io/badge/Code%20Style-Black-000000.svg?style=flat-square)](https://github.com/psf/black)
 [![TypeScript: Strict](https://img.shields.io/badge/TypeScript-Strict%20Mode-3178C6.svg?style=flat-square)](https://www.typescriptlang.org/)
@@ -70,7 +70,7 @@ Leetcodeurl-s/
 │   └── electron/                  # Electron 44 Desktop Application runtime
 ├── tests/                         # Integration, RBAC, FCM, biometric & emergency alert pytest suites
 ├── releases/
-│   ├── android/                   # Production signed release APKs (v4.7.5)
+│   ├── android/                   # Production signed release APKs (v4.9.3, VC 131)
 │   └── windows/                   # Production Windows Desktop installers (v4.7.3)
 └── .github/workflows/             # Autonomous CI/CD and Sunday contest pipelines
 ```
@@ -200,7 +200,7 @@ Before submitting any code for review, you **must run the full pre-flight verifi
 python -m pytest backend/tests/ tests/ -v
 
 # 2. Run TypeScript strict compiler verification
-npm --prefix frontend run tsc
+npx --prefix frontend tsc --noEmit
 
 # 3. Run Vite production bundle build & asset compression
 npm --prefix frontend run build

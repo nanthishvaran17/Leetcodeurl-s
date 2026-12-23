@@ -84,6 +84,7 @@ public class MainActivity extends BridgeActivity {
                     webView.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
                 }
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                    settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                     android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
                 }
                 webView.addJavascriptInterface(new NecNativeThemeBridge(), "NecNativeTheme");
