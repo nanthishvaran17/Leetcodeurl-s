@@ -552,15 +552,16 @@ def get_email_deliveries(
 
     return [{
         "id": d.id,
-        "email_id": d.email_id,
+        "email_id": getattr(d, "message_id", None),
+        "message_id": getattr(d, "message_id", None),
         "recipient": d.recipient_email,
         "recipient_name": d.recipient_name,
-        "role": d.role,
+        "role": getattr(d, "recipient_role", None),
         "department": d.department,
         "subject": d.subject,
         "status": d.status,
-        "attachment_count": d.attachment_count,
-        "total_attachment_bytes": d.total_attachment_bytes,
+        "attachment_count": d.attachments_count or 0,
+        "total_attachment_bytes": sum((a.file_size or 0) for a in (d.attachments or [])),
         "error_message": d.error_message,
         "retry_count": d.retry_count,
         "sent_at": d.sent_at.strftime("%Y-%m-%d %H:%M:%S") if d.sent_at else None,
@@ -629,11 +630,11 @@ def retry_email_delivery(
 
     log_admin_action(
         db, action="RETRY_EMAIL", action_type="EMAIL",
-        description=f"Manual retry initiated for email delivery {delivery.email_id} to {delivery.recipient_email}",
+        description=f"Manual retry initiated for email delivery {delivery.message_id} to {delivery.recipient_email}",
         current_user=current_user, target_type="EmailDelivery", target_id=str(delivery.id)
     )
 
-    return {"status": "success", "message": f"Retry queued for email {delivery.email_id}", "retry_count": delivery.retry_count}
+    return {"status": "success", "message": f"Retry queued for email {delivery.message_id}", "retry_count": delivery.retry_count}
 
 
 @router.get("/recipients")
