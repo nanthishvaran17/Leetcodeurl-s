@@ -517,7 +517,7 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
             <span>{statusBadge.label}</span>
           </span>
           {r.confidence && (
-            <span className={`px-1.5 py-0.2 text-[8px] font-mono font-black rounded border ${confBadgeCls}`}>
+            <span className={`px-1.5 py-0.5 text-[8px] font-mono font-black rounded border ${confBadgeCls}`}>
               {r.confidence}
             </span>
           )}
@@ -3097,9 +3097,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
             <button
               onClick={() => setAdminSubTab('live_logs')}
-              className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap ${adminSubTab === 'live_logs'
-                ? 'bg-brand-600 text-white shadow-lg shadow-brand-900/50 border border-brand-400/40'
-                : 'text-slate-200 hover:text-white bg-slate-900/90 hover:bg-slate-800 border border-slate-700/60'
+              className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap border ${adminSubTab === 'live_logs'
+                ? 'bg-brand-600 text-white border-brand-500'
+                : 'text-slate-200 hover:text-white bg-[#1C2028] hover:bg-[#232833] border-white/[0.09]'
                 }`}
             >
               <Terminal className="w-3.5 h-3.5 text-emerald-400" />
@@ -3108,9 +3108,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
             <button
               onClick={() => setAdminSubTab('simulation_sandbox')}
-              className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap ${adminSubTab === 'simulation_sandbox'
-                ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-lg shadow-brand-600/30 border border-brand-400/40'
-                : 'text-slate-200 hover:text-white bg-slate-900/90 hover:bg-slate-800 border border-slate-700/60'
+              className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap border ${adminSubTab === 'simulation_sandbox'
+                ? 'bg-brand-600 text-white border-brand-500'
+                : 'text-slate-200 hover:text-white bg-[#1C2028] hover:bg-[#232833] border-white/[0.09]'
                 }`}
             >
               <FlaskConical className="w-3.5 h-3.5 text-amber-400" />
@@ -3119,9 +3119,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
             <button
               onClick={() => setAdminSubTab('live_monitor')}
-              className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap ${adminSubTab === 'live_monitor'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-900/50 border border-emerald-400/40'
-                : 'text-slate-200 hover:text-white bg-slate-900/90 hover:bg-slate-800 border border-slate-700/60'
+              className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap border ${adminSubTab === 'live_monitor'
+                ? 'bg-emerald-600 text-white border-emerald-500'
+                : 'text-slate-200 hover:text-white bg-[#1C2028] hover:bg-[#232833] border-white/[0.09]'
                 }`}
             >
               <Search className="w-3.5 h-3.5 text-emerald-400" />
@@ -3461,12 +3461,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       )}
 
       {/* PRIMARY VIEW TAB SWITCHER */}
-      <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 mb-5 sm:mb-8 shadow-xs">
+      <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] mb-5 sm:mb-8">
         <button
           onClick={() => startTransition(() => setActiveTab('previous_week'))}
-          className={`w-full flex items-center justify-center space-x-1.5 sm:space-x-2 py-2.5 sm:py-3 px-2 sm:px-4 rounded-xl text-xs font-black transition-all cursor-pointer active:scale-[0.99] ${activeTab === 'previous_week'
-            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/25'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-navy-900/60'
+          className={`w-full flex items-center justify-center space-x-1.5 sm:space-x-2 py-2.5 sm:py-3 px-2 sm:px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer active:scale-[0.99] ${activeTab === 'previous_week'
+            ? 'bg-brand-600 text-white'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.05]'
             }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -3476,9 +3476,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
         <button
           onClick={() => startTransition(() => setActiveTab('matrix'))}
-          className={`w-full flex items-center justify-center space-x-1.5 sm:space-x-2 py-2.5 sm:py-3 px-2 sm:px-4 rounded-xl text-xs font-black transition-all cursor-pointer active:scale-[0.99] ${activeTab === 'matrix'
-            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/25'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-navy-900/60'
+          className={`w-full flex items-center justify-center space-x-1.5 sm:space-x-2 py-2.5 sm:py-3 px-2 sm:px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer active:scale-[0.99] ${activeTab === 'matrix'
+            ? 'bg-brand-600 text-white'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.05]'
             }`}
         >
           <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -3622,24 +3622,19 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     type="button"
                     onClick={() => setShowExportMenu(prev => !prev)}
                     disabled={!selectedSessionId || isSyncing}
-                    className={`group relative w-full sm:w-auto flex items-center justify-center space-x-2.5 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border ${showExportMenu
-                      ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white border-transparent shadow-[0_0_20px_rgba(var(--color-brand-500)/0.3)] ring-2 ring-brand-500/30 ring-offset-1 dark:ring-offset-navy-900'
-                      : 'bg-white dark:bg-navy-900/80 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-navy-700 hover:border-brand-400 dark:hover:border-brand-500 hover:shadow-lg hover:shadow-brand-500/10'
+                    className={`group relative w-full sm:w-auto flex items-center justify-center space-x-2.5 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border ${showExportMenu
+                      ? 'bg-brand-600 text-white border-brand-500'
+                      : 'bg-white dark:bg-[#1E222B] text-slate-800 dark:text-slate-100 border-slate-200 dark:border-white/[0.1] hover:border-slate-300 dark:hover:border-white/[0.2] hover:bg-slate-50 dark:hover:bg-[#252A35]'
                       }`}
                   >
-                    {/* Subtle animated background gradient on hover (only when not active) */}
-                    {!showExportMenu && (
-                      <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-brand-500/0 via-brand-500/10 to-brand-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-                    )}
-
-                    <div className={`p-1.5 rounded-xl transition-all duration-300 relative z-10 ${showExportMenu
-                      ? 'bg-white/25 text-white shadow-inner'
-                      : 'bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900 group-hover:scale-105'
+                    <div className={`p-1.5 rounded-xl transition-colors relative z-10 ${showExportMenu
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 dark:bg-white/[0.07] text-slate-700 dark:text-slate-200'
                       }`}>
-                      <Download className="w-4 h-4 stroke-[2.5]" />
+                      <Download className="w-4 h-4 stroke-[2.25]" />
                     </div>
-                    <span className="tracking-wide font-black relative z-10">Actions & Export</span>
-                    <ChevronDown className={`w-4 h-4 ml-1 transition-transform duration-300 relative z-10 ${showExportMenu ? 'rotate-180 text-white' : 'text-slate-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400'
+                    <span className="tracking-wide font-extrabold relative z-10">Actions & Export</span>
+                    <ChevronDown className={`w-4 h-4 ml-1 transition-transform duration-200 relative z-10 ${showExportMenu ? 'rotate-180 text-white' : 'text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200'
                       }`} />
                   </button>
 
@@ -3656,10 +3651,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         title: 'Excel Workbook',
                         subtitle: 'Full roster matrix',
                         icon: FileSpreadsheet,
-                        cardCls: 'bg-emerald-50/85 hover:bg-emerald-100/80 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/50 border-emerald-200/90 hover:border-emerald-300 dark:border-emerald-800/60 dark:hover:border-emerald-700',
-                        iconCls: 'bg-white dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs',
+                        cardCls: 'bg-slate-50/90 hover:bg-slate-100 dark:bg-[#1D212A] dark:hover:bg-[#242934] border-slate-200 hover:border-emerald-400/70 dark:border-white/[0.08] dark:hover:border-emerald-500/40',
+                        iconCls: 'bg-emerald-50 dark:bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/20',
                         badgeCls: 'bg-emerald-600 text-white',
-                        dlCls: 'text-emerald-600 dark:text-emerald-400',
+                        dlCls: 'text-slate-400 dark:text-slate-500 group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
                       },
                       {
                         key: 'pdf' as const,
@@ -3667,10 +3662,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         title: 'PDF Document',
                         subtitle: 'Print-ready summary',
                         icon: FileText,
-                        cardCls: 'bg-rose-50/85 hover:bg-rose-100/80 dark:bg-rose-950/30 dark:hover:bg-rose-950/50 border-rose-200/90 hover:border-rose-300 dark:border-rose-800/60 dark:hover:border-rose-700',
-                        iconCls: 'bg-white dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60 shadow-2xs',
+                        cardCls: 'bg-slate-50/90 hover:bg-slate-100 dark:bg-[#1D212A] dark:hover:bg-[#242934] border-slate-200 hover:border-rose-400/70 dark:border-white/[0.08] dark:hover:border-rose-500/40',
+                        iconCls: 'bg-rose-50 dark:bg-rose-500/12 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-500/20',
                         badgeCls: 'bg-rose-600 text-white',
-                        dlCls: 'text-rose-600 dark:text-rose-400',
+                        dlCls: 'text-slate-400 dark:text-slate-500 group-hover:text-rose-600 dark:group-hover:text-rose-400',
                       }
                     ];
 
@@ -3685,9 +3680,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               setShowPreviewModal(true);
                               setShowExportMenu(false);
                             }}
-                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 text-left transition-all active:scale-[0.98] cursor-pointer"
+                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1D212A] hover:bg-slate-100 dark:hover:bg-[#242934] hover:border-slate-300 dark:hover:border-white/[0.16] text-left transition-colors active:scale-[0.98] cursor-pointer"
                           >
-                            <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
+                            <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#14171D] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
                               <Eye className="w-4 h-4" />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -3707,7 +3702,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               setShowEmailModal(true);
                               setShowExportMenu(false);
                             }}
-                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-gradient-to-br from-indigo-600 to-brand-700 hover:from-indigo-500 hover:to-brand-600 text-white text-left transition-all active:scale-[0.98] cursor-pointer shadow-md shadow-indigo-500/20 border border-indigo-500"
+                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white text-left transition-colors active:scale-[0.98] cursor-pointer border border-white/10"
                           >
                             <div className="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
                               <Mail className="w-4 h-4" />
@@ -3716,20 +3711,20 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               <span className="block text-xs font-extrabold text-white leading-tight truncate">
                                 Email Report
                               </span>
-                              <span className="block text-[10.5px] text-indigo-100 truncate mt-0.5">
+                              <span className="block text-[10.5px] text-white/80 truncate mt-0.5">
                                 Send to faculty
                               </span>
                             </div>
                           </button>
                         </div>
 
-                        {/* Color-Coded Bento Format Grid (Excel & PDF) */}
+                        {/* Format Selection Grid (Excel & PDF) */}
                         <div className="space-y-2.5">
                           <div className="px-0.5 flex items-center justify-between">
-                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                               Download Report
                             </span>
-                            <span className="text-[10.5px] font-semibold text-slate-400 dark:text-slate-500">
+                            <span className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500">
                               Tap format to export
                             </span>
                           </div>
@@ -3746,7 +3741,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     downloadReportFile(fmt.key);
                                     setShowExportMenu(false);
                                   }}
-                                  className={`group flex flex-col justify-between p-3.5 rounded-2xl border text-left transition-all active:scale-[0.97] cursor-pointer ${fmt.cardCls}`}
+                                  className={`group flex flex-col justify-between p-3.5 rounded-2xl border text-left transition-colors active:scale-[0.97] cursor-pointer ${fmt.cardCls}`}
                                 >
                                   <div className="flex items-center justify-between gap-2 w-full mb-3">
                                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${fmt.iconCls}`}>
@@ -3762,11 +3757,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                       <span className="block text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-white leading-tight truncate">
                                         {fmt.title}
                                       </span>
-                                      <span className="block text-[10.5px] font-medium text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                                      <span className="block text-[10.5px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                         {fmt.subtitle}
                                       </span>
                                     </div>
-                                    <Download className={`w-4 h-4 shrink-0 opacity-75 group-hover:opacity-100 group-hover:translate-y-0.5 transition-all ${fmt.dlCls}`} />
+                                    <Download className={`w-4 h-4 shrink-0 transition-all group-hover:translate-y-0.5 ${fmt.dlCls}`} />
                                   </div>
                                 </button>
                               );
@@ -3786,7 +3781,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: -8, scale: 0.98 }}
                               transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                              className="hidden sm:block absolute top-[calc(100%+8px)] right-0 w-[380px] max-w-[calc(100vw-32px)] max-h-[min(520px,calc(100vh-140px))] overflow-y-auto overscroll-contain custom-scrollbar z-[9999] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.28)] p-3.5 focus:outline-none select-none origin-top-right"
+                              className="hidden sm:block absolute top-[calc(100%+8px)] right-0 w-[380px] max-w-[calc(100vw-32px)] max-h-[min(520px,calc(100vh-140px))] overflow-y-auto overscroll-contain custom-scrollbar z-[9999] rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.1] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.45)] p-3.5 focus:outline-none select-none origin-top-right"
                             >
                               {exportHubSections}
                             </motion.div>
@@ -3813,7 +3808,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     triggerHaptic('light');
                                     setShowExportMenu(false);
                                   }}
-                                  className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+                                  className="fixed inset-0 bg-black/75 backdrop-blur-xs"
                                 />
 
                                 {/* Bottom Sheet Drawer */}
@@ -3822,7 +3817,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                   animate={{ y: 0 }}
                                   exit={{ y: '100%' }}
                                   transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                                  className="relative z-10 w-full max-w-lg mx-auto max-h-[85vh] bg-white dark:bg-navy-950 rounded-t-[26px] sm:rounded-3xl sm:mb-4 border-t sm:border border-slate-200 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))]"
+                                  className="relative z-10 w-full max-w-lg mx-auto max-h-[85vh] bg-white dark:bg-[#16191F] rounded-t-[26px] sm:rounded-3xl sm:mb-4 border-t sm:border border-slate-200 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))]"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   {/* Pull Handle */}
@@ -4781,26 +4776,26 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     </span>
                   </div>
 
-                  {/* Grid: Hidden on mobile when collapsed, ALWAYS grid on desktop (lg:grid) */}
-                  <div className={`${showMobileStats ? 'grid' : 'hidden lg:grid'} grid-cols-2 sm:grid-cols-3 ${showVirtualCard ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-2 sm:gap-3 w-full min-w-0 animate-fade-in`}>
+                  {/* Grid: Compact Metric Cards (Hidden on mobile when collapsed, ALWAYS grid on desktop) */}
+                  <div className={`${showMobileStats ? 'grid' : 'hidden lg:grid'} grid-cols-2 sm:grid-cols-3 ${showVirtualCard ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-2 w-full min-w-0 animate-fade-in`}>
                     {/* Card 1: Total Students */}
                     <button
                       type="button"
                       onClick={() => setSelectedAttendanceFilter('ALL')}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'ALL'
-                        ? 'border-2 border-brand-500 bg-brand-50/40 dark:bg-[#1B2230]'
-                        : 'border border-slate-200 dark:border-white/[0.08] hover:border-brand-400/60'
+                      className={`px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2 min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'ALL'
+                        ? 'border border-brand-500 ring-1 ring-brand-500/40 bg-brand-50/40 dark:bg-[#1B2230]'
+                        : 'border border-slate-200/90 dark:border-white/[0.08] hover:border-brand-400/60'
                         }`}
                     >
-                      <div className="flex items-center justify-between gap-1.5 w-full">
-                        <span className="text-[10px] font-black uppercase text-slate-600 dark:text-slate-300 tracking-wider">
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block truncate">
                           Total
                         </span>
-                        <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-white/5 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
-                          Enrolled
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block truncate">
+                          Cohort
                         </span>
                       </div>
-                      <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-slate-900 dark:text-white leading-none">
+                      <p className="text-lg sm:text-xl font-black font-mono tabular-nums tracking-tight text-slate-900 dark:text-white leading-none shrink-0">
                         <AnimatedNumber value={stats.totalRows} />
                       </p>
                     </button>
@@ -4809,37 +4804,29 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('PUBLIC_ATTENDED')}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_ATTENDED'
-                        ? 'border-2 border-emerald-500/80 bg-emerald-50/50 dark:bg-[#16231F]'
-                        : 'border border-slate-200 dark:border-white/[0.08] hover:border-emerald-500/50'
+                      className={`px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2 min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_ATTENDED'
+                        ? 'border border-emerald-500 ring-1 ring-emerald-500/40 bg-emerald-50/40 dark:bg-[#15221D]'
+                        : 'border border-slate-200/90 dark:border-white/[0.08] hover:border-emerald-500/50'
                         }`}
                     >
-                      <div className="flex items-center justify-between gap-1.5 w-full">
-                        <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 block truncate">
                           Public
                         </span>
-                        <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
-                          Verified
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block truncate">
+                          Official
                         </span>
                       </div>
-                      <div className="flex items-baseline gap-1.5 flex-wrap">
-                        <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-emerald-600 dark:text-emerald-400 leading-none">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <p className="text-lg sm:text-xl font-black font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400 leading-none">
                           <AnimatedNumber value={stats.attendedRows} />
                         </p>
                         {solverDelta && solverDelta.delta > 0 && (
                           <span
                             title={`+${solverDelta.delta} new solvers added (from ${solverDelta.prev} to ${solverDelta.current})`}
-                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-black font-mono bg-emerald-500 text-white shadow-xs shadow-emerald-500/30 animate-pulse"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9.5px] font-bold font-mono bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
                           >
-                            +{solverDelta.delta} NEW
-                          </span>
-                        )}
-                        {solverDelta && solverDelta.delta === 0 && (
-                          <span
-                            title="No new solvers added. Roster is up to date."
-                            className="inline-flex items-center px-1 py-0.5 rounded text-[9px] font-bold font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
-                          >
-                            +0
+                            +{solverDelta.delta}
                           </span>
                         )}
                       </div>
@@ -4850,20 +4837,20 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       <button
                         type="button"
                         onClick={() => toggleAttendanceFilter('VIRTUAL_ATTENDED')}
-                        className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'VIRTUAL_ATTENDED'
-                          ? 'border-2 border-purple-500/80 bg-purple-50/50 dark:bg-[#1E1929]'
-                          : 'border border-slate-200 dark:border-white/[0.08] hover:border-purple-500/50'
+                        className={`px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2 min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'VIRTUAL_ATTENDED'
+                          ? 'border border-indigo-500 ring-1 ring-indigo-500/40 bg-indigo-50/40 dark:bg-[#1B1D2C]'
+                          : 'border border-slate-200/90 dark:border-white/[0.08] hover:border-indigo-500/50'
                           }`}
                       >
-                        <div className="flex items-center justify-between gap-1.5 w-full">
-                          <span className="text-[10px] font-black uppercase text-purple-600 dark:text-purple-400 tracking-wider">
+                        <div className="min-w-0">
+                          <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 block truncate">
                             Virtual
                           </span>
-                          <span className="text-[9px] font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-500/10 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
+                          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block truncate">
                             Practice
                           </span>
                         </div>
-                        <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-purple-600 dark:text-purple-400 leading-none">
+                        <p className="text-lg sm:text-xl font-black font-mono tabular-nums tracking-tight text-indigo-600 dark:text-indigo-400 leading-none shrink-0">
                           <AnimatedNumber value={stats.virtualRows} />
                         </p>
                       </button>
@@ -4873,20 +4860,20 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('PUBLIC_NOT_ATTENDED')}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED'
-                        ? 'border-2 border-rose-500/80 bg-rose-50/50 dark:bg-[#24181C]'
-                        : 'border border-slate-200 dark:border-white/[0.08] hover:border-rose-500/50'
+                      className={`px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2 min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED'
+                        ? 'border border-rose-500 ring-1 ring-rose-500/40 bg-rose-50/40 dark:bg-[#24181C]'
+                        : 'border border-slate-200/90 dark:border-white/[0.08] hover:border-rose-500/50'
                         }`}
                     >
-                      <div className="flex items-center justify-between gap-1.5 w-full">
-                        <span className="text-[10px] font-black uppercase text-rose-600 dark:text-rose-400 tracking-wider">
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 block truncate">
                           Absent
                         </span>
-                        <span className="text-[9px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/10 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
-                          Inactive
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block truncate">
+                          Not joined
                         </span>
                       </div>
-                      <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-rose-600 dark:text-rose-400 leading-none">
+                      <p className="text-lg sm:text-xl font-black font-mono tabular-nums tracking-tight text-rose-600 dark:text-rose-400 leading-none shrink-0">
                         <AnimatedNumber value={stats.notAttendedRows} />
                       </p>
                     </button>
@@ -4899,20 +4886,20 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         setShowDetailedView(true);
                         setSubTab('error_board');
                       }}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'DATA_ERROR'
-                        ? 'border-2 border-amber-500/80 bg-amber-50/50 dark:bg-[#241E16]'
-                        : 'border border-slate-200 dark:border-white/[0.08] hover:border-amber-500/50'
+                      className={`px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2 min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'DATA_ERROR'
+                        ? 'border border-amber-500 ring-1 ring-amber-500/40 bg-amber-50/40 dark:bg-[#221E17]'
+                        : 'border border-slate-200/90 dark:border-white/[0.08] hover:border-amber-500/50'
                         }`}
                     >
-                      <div className="flex items-center justify-between gap-1.5 w-full">
-                        <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400 tracking-wider">
+                      <div className="min-w-0">
+                        <span className={`text-[11px] font-bold block truncate ${stats.errorRows > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}`}>
                           Errors
                         </span>
-                        <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
-                          Fixes
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block truncate">
+                          {stats.errorRows > 0 ? 'Needs fix' : 'Clean'}
                         </span>
                       </div>
-                      <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400 leading-none">
+                      <p className={`text-lg sm:text-xl font-black font-mono tabular-nums tracking-tight leading-none shrink-0 ${stats.errorRows > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
                         <AnimatedNumber value={stats.errorRows} />
                       </p>
                     </button>
@@ -4921,27 +4908,25 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('ALL_ATTENDED')}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${!showVirtualCard
-                        ? 'col-span-2 sm:col-span-1 flex items-center justify-between sm:flex-col sm:items-stretch sm:justify-between gap-2'
-                        : 'flex flex-col justify-between gap-2'
+                      className={`px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2 min-w-0 w-full touch-manipulation active:scale-[0.98] ${!showVirtualCard ? 'col-span-2 sm:col-span-1' : ''
                         } ${selectedAttendanceFilter === 'ALL_ATTENDED'
-                          ? 'border-2 border-indigo-500/80 bg-indigo-50/50 dark:bg-[#1A1D2B]'
-                          : 'border border-slate-200 dark:border-white/[0.08] hover:border-indigo-500/50'
+                          ? 'border border-brand-500 ring-1 ring-brand-500/40 bg-brand-50/40 dark:bg-[#1B2230]'
+                          : 'border border-slate-200/90 dark:border-white/[0.08] hover:border-brand-400/60'
                         }`}
                     >
-                      <div className="flex items-center justify-between gap-1.5 sm:w-full">
-                        <span className="text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-400 tracking-wider">
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-bold text-brand-600 dark:text-brand-400 block truncate">
                           Overall
                         </span>
-                        <span className="hidden sm:inline-flex text-[9px] font-black font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-200/80 dark:border-emerald-500/20">
-                          {stats.totalParticipationPct}%
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block truncate">
+                          Attendance
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 sm:justify-between">
-                        <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-indigo-600 dark:text-indigo-400 leading-none">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <p className="text-lg sm:text-xl font-black font-mono tabular-nums tracking-tight text-slate-900 dark:text-white leading-none">
                           <AnimatedNumber value={stats.attendedRows + stats.virtualRows} />
                         </p>
-                        <span className="sm:hidden text-[10px] font-black font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/20">
+                        <span className="text-[10px] font-bold font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-500/20">
                           {stats.totalParticipationPct}%
                         </span>
                       </div>
@@ -5536,7 +5521,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     setShowDetailedView(false);
                   }
                 }}
-                className="w-full sm:w-auto max-w-full flex items-center justify-center gap-2.5 px-5 sm:px-6 py-3.5 min-h-[48px] rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-brand-600/25 hover:shadow-brand-600/40 transition-all duration-300 cursor-pointer active:scale-[0.98] border border-white/15 touch-manipulation"
+                className="w-full sm:w-auto max-w-full flex items-center justify-center gap-2.5 px-5 sm:px-6 py-3.5 min-h-[48px] rounded-2xl bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-extrabold transition-colors cursor-pointer active:scale-[0.98] border border-white/10 touch-manipulation"
               >
                 {showDetailedView ? (
                   <>
@@ -5565,9 +5550,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <button
                     type="button"
                     onClick={() => setSubTab('matrix')}
-                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 ${subTab === 'matrix'
-                      ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-lg shadow-brand-600/25 border border-brand-400/40 ring-2 ring-brand-500/20'
-                      : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] shadow-xs'
+                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 h-11 rounded-xl text-xs font-bold transition-colors cursor-pointer touch-manipulation active:scale-95 ${subTab === 'matrix'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-white dark:bg-[#1C2029] hover:bg-slate-50 dark:hover:bg-[#232833] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
                       }`}
                   >
                     <Users className={`w-4 h-4 shrink-0 ${subTab === 'matrix' ? 'text-white' : 'text-brand-500'}`} />
@@ -5577,9 +5562,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <button
                     type="button"
                     onClick={() => setSubTab('dept_year')}
-                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 h-11 rounded-lg text-xs font-bold transition-colors cursor-pointer touch-manipulation ${subTab === 'dept_year'
+                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 h-11 rounded-xl text-xs font-bold transition-colors cursor-pointer touch-manipulation ${subTab === 'dept_year'
                       ? 'bg-brand-600 text-white'
-                      : 'bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
+                      : 'bg-white dark:bg-[#1C2029] hover:bg-slate-50 dark:hover:bg-[#232833] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
                       }`}
                   >
                     <Layers className={`w-4 h-4 shrink-0 ${subTab === 'dept_year' ? 'text-white' : 'text-brand-600 dark:text-brand-400'}`} />
@@ -5592,9 +5577,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       setSubTab('error_board');
                       setSelectedAttendanceFilter('DATA_ERROR');
                     }}
-                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 ${subTab === 'error_board'
-                      ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-lg shadow-amber-500/25 border border-amber-400/40 ring-2 ring-amber-500/20'
-                      : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] shadow-xs'
+                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 h-11 rounded-xl text-xs font-bold transition-colors cursor-pointer touch-manipulation active:scale-95 ${subTab === 'error_board'
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-white dark:bg-[#1C2029] hover:bg-slate-50 dark:hover:bg-[#232833] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
                       }`}
                   >
                     <AlertTriangle className={`w-4 h-4 shrink-0 ${subTab === 'error_board' ? 'text-white' : 'text-amber-500'}`} />
@@ -5604,9 +5589,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <button
                     type="button"
                     onClick={() => setSubTab('post_930_activity')}
-                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 ${subTab === 'post_930_activity'
-                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 text-white shadow-lg shadow-emerald-500/25 border border-emerald-400/40 ring-2 ring-emerald-500/20'
-                      : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] shadow-xs'
+                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 h-11 rounded-xl text-xs font-bold transition-colors cursor-pointer touch-manipulation active:scale-95 ${subTab === 'post_930_activity'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-white dark:bg-[#1C2029] hover:bg-slate-50 dark:hover:bg-[#232833] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
                       }`}
                   >
                     <Clock className={`w-4 h-4 shrink-0 ${subTab === 'post_930_activity' ? 'text-white' : 'text-emerald-500'}`} />
@@ -5766,7 +5751,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             }`}
                           >
                             <span>{chip.label}</span>
-                            <span className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono font-bold tabular-nums ${
+                            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums ${
                               isActive
                                 ? 'bg-slate-900/10 dark:bg-white/15'
                                 : 'bg-slate-200/80 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400'
@@ -6253,7 +6238,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     {/* Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/[0.08]">
                       <div className="flex items-start gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/15 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1E222B] border border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 mt-0.5">
                           <Layers className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -6261,7 +6246,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             Department &amp; Academic Year Breakdown
                           </h4>
                           <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-bold">
                               {activeScopeLabel}
                             </span>
                             <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -6290,17 +6275,17 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <div className="hidden md:block overflow-x-auto -mx-1 px-1 touch-pan-x overscroll-x-contain">
                       <table className="w-full min-w-[700px] text-left text-xs border-collapse">
                         <thead>
-                          <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                          <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                             <th className="py-2.5 px-3">Segment / Category</th>
                             <th className="py-2.5 px-3 text-center">Total</th>
                             <th className="py-2.5 px-3 text-center text-emerald-600 dark:text-emerald-400">Public</th>
-                            <th className="py-2.5 px-3 text-center text-purple-600 dark:text-purple-400">Virtual</th>
+                            <th className="py-2.5 px-3 text-center text-slate-600 dark:text-slate-300">Virtual</th>
                             <th className="py-2.5 px-3 text-center text-rose-600 dark:text-rose-400">Not Attended</th>
                             <th className="py-2.5 px-3 text-center text-amber-600 dark:text-amber-400">Errors</th>
                             <th className="py-2.5 px-3 text-right">Participation %</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60 font-bold">
+                        <tbody className="divide-y divide-gray-100 dark:divide-white/[0.06] font-bold">
                           {deptRows.map((d) => (
                             <tr
                               key={d.code}
@@ -6309,8 +6294,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                   setSelectedDeptFilter(d.isSelected ? 'ALL' : d.code);
                                 }
                               }}
-                              className={`transition-colors ${(isUserGlobal || departments.length > 1) ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-navy-800/50' : ''
-                                } ${d.isSelected ? 'bg-indigo-50/60 dark:bg-indigo-950/25' : ''}`}
+                              className={`transition-colors ${(isUserGlobal || departments.length > 1) ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03]' : ''
+                                } ${d.isSelected ? 'bg-slate-100/80 dark:bg-white/[0.05]' : ''}`}
                             >
                               <td className="py-2.5 px-3 font-extrabold text-slate-900 dark:text-white">
                                 <div className="flex items-center gap-2">
@@ -6322,10 +6307,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               </td>
                               <td className="py-2.5 px-3 text-center font-mono text-slate-700 dark:text-slate-300">{d.tot}</td>
                               <td className="py-2.5 px-3 text-center font-mono text-emerald-600 dark:text-emerald-400 font-black">{d.pub}</td>
-                              <td className="py-2.5 px-3 text-center font-mono text-purple-600 dark:text-purple-400 font-black">{d.virt}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-slate-700 dark:text-slate-300 font-bold">{d.virt}</td>
                               <td className="py-2.5 px-3 text-center font-mono text-rose-600 dark:text-rose-400 font-black">{d.notAtt}</td>
                               <td className="py-2.5 px-3 text-center font-mono text-amber-600 dark:text-amber-400">{d.errs}</td>
-                              <td className="py-2.5 px-3 text-right font-mono text-indigo-600 dark:text-indigo-400 font-black">{d.pct}%</td>
+                              <td className="py-2.5 px-3 text-right font-mono text-slate-900 dark:text-white font-black">{d.pct}%</td>
                             </tr>
                           ))}
 
@@ -6333,7 +6318,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             <tr
                               key={y.yr}
                               onClick={() => setSelectedYearFilter(y.isSelected ? 'ALL' : y.yr)}
-                              className={`cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-navy-800/50 ${y.isSelected ? 'bg-purple-50/70 dark:bg-purple-950/30' : 'bg-slate-50/40 dark:bg-navy-950/20'
+                              className={`cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.03] ${y.isSelected ? 'bg-slate-100/80 dark:bg-white/[0.05]' : 'bg-slate-50/40 dark:bg-transparent'
                                 }`}
                             >
                               <td className="py-2.5 px-3 font-extrabold text-slate-900 dark:text-white">
@@ -6344,10 +6329,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               </td>
                               <td className="py-2.5 px-3 text-center font-mono text-slate-700 dark:text-slate-300">{y.tot}</td>
                               <td className="py-2.5 px-3 text-center font-mono text-emerald-600 dark:text-emerald-400 font-black">{y.pub}</td>
-                              <td className="py-2.5 px-3 text-center font-mono text-purple-600 dark:text-purple-400 font-black">{y.virt}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-slate-700 dark:text-slate-300 font-bold">{y.virt}</td>
                               <td className="py-2.5 px-3 text-center font-mono text-rose-600 dark:text-rose-400 font-black">{y.notAtt}</td>
                               <td className="py-2.5 px-3 text-center font-mono text-amber-600 dark:text-amber-400">{y.errs}</td>
-                              <td className="py-2.5 px-3 text-right font-mono text-purple-600 dark:text-purple-400 font-black">{y.pct}%</td>
+                              <td className="py-2.5 px-3 text-right font-mono text-slate-900 dark:text-white font-black">{y.pct}%</td>
                             </tr>
                           ))}
                         </tbody>
@@ -6363,7 +6348,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             Departments ({deptRows.length})
                           </span>
                           {isUserHod && deptRows.length === 1 && (
-                            <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                               HOD Assigned Scope
                             </span>
                           )}
@@ -6382,19 +6367,19 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     setSelectedDeptFilter(d.isSelected ? 'ALL' : d.code);
                                   }
                                 }}
-                                className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-3 touch-manipulation ${d.isSelected
-                                  ? 'border-indigo-500 bg-indigo-500/[0.06] ring-1 ring-indigo-500/30 shadow-sm'
-                                  : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#151B28] shadow-subtle'
+                                className={`w-full text-left p-3.5 rounded-2xl border transition-colors space-y-3 touch-manipulation ${d.isSelected
+                                  ? 'border-brand-500/70 bg-slate-50 dark:bg-[#1E222B]'
+                                  : 'border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#1A1D24]'
                                   } ${canToggleDept ? 'cursor-pointer active:scale-[0.99]' : 'cursor-default'}`}
                               >
                                 <div className="flex items-start justify-between gap-2.5">
                                   <div className="min-w-0 flex-1 space-y-1">
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-mono text-[10.5px] font-bold border border-indigo-500/20">
+                                      <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.07] text-slate-800 dark:text-slate-200 font-mono text-[10.5px] font-bold border border-slate-200 dark:border-white/[0.09]">
                                         {d.code}
                                       </span>
                                       {normSelectedYear && (
-                                        <span className="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 text-[10.5px] font-bold border border-purple-500/20">
+                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.07] text-slate-700 dark:text-slate-300 text-[10.5px] font-bold border border-slate-200 dark:border-white/[0.09]">
                                           {yearMeta[normSelectedYear]?.title}
                                         </span>
                                       )}
@@ -6403,31 +6388,34 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                       {d.name}
                                     </p>
                                   </div>
-                                  <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 shrink-0 tabular-nums">
+                                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold shrink-0 tabular-nums border ${d.isSelected
+                                    ? 'bg-brand-600 text-white border-brand-500'
+                                    : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/[0.09]'
+                                    }`}>
                                     {d.pct}%
                                   </span>
                                 </div>
 
                                 <div className="grid grid-cols-5 gap-1.5 text-center text-[11px] font-mono tabular-nums">
-                                  <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.05]">
+                                  <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
                                     <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Total</span>
                                     <span className="font-black text-slate-900 dark:text-white">{d.tot}</span>
                                   </div>
-                                  <div className="py-1.5 px-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                                    <span className="block text-[8.5px] font-sans font-bold text-emerald-600 dark:text-emerald-400 uppercase">Live</span>
-                                    <span className="font-black text-emerald-700 dark:text-emerald-300">{d.pub}</span>
+                                  <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
+                                    <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Live</span>
+                                    <span className="font-black text-emerald-600 dark:text-emerald-400">{d.pub}</span>
                                   </div>
-                                  <div className="py-1.5 px-1 rounded-xl bg-purple-500/10 border border-purple-500/20">
-                                    <span className="block text-[8.5px] font-sans font-bold text-purple-600 dark:text-purple-400 uppercase">Virt</span>
-                                    <span className="font-black text-purple-700 dark:text-purple-300">{d.virt}</span>
+                                  <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
+                                    <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Virt</span>
+                                    <span className="font-black text-slate-700 dark:text-slate-300">{d.virt}</span>
                                   </div>
-                                  <div className="py-1.5 px-1 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                                    <span className="block text-[8.5px] font-sans font-bold text-rose-600 dark:text-rose-400 uppercase">Abs</span>
-                                    <span className="font-black text-rose-700 dark:text-rose-300">{d.notAtt}</span>
+                                  <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
+                                    <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Abs</span>
+                                    <span className="font-black text-rose-600 dark:text-rose-400">{d.notAtt}</span>
                                   </div>
-                                  <div className="py-1.5 px-1 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                                    <span className="block text-[8.5px] font-sans font-bold text-amber-600 dark:text-amber-400 uppercase">Err</span>
-                                    <span className="font-black text-amber-700 dark:text-amber-300">{d.errs}</span>
+                                  <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
+                                    <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Err</span>
+                                    <span className="font-black text-amber-600 dark:text-amber-400">{d.errs}</span>
                                   </div>
                                 </div>
                               </button>
@@ -6455,9 +6443,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                 triggerHaptic('selection');
                                 setSelectedYearFilter(y.isSelected ? 'ALL' : y.yr);
                               }}
-                              className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-3 cursor-pointer active:scale-[0.99] touch-manipulation ${y.isSelected
-                                ? 'border-purple-500 bg-purple-500/[0.08] ring-1 ring-purple-500/30 shadow-sm'
-                                : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#151B28] shadow-subtle hover:border-purple-400/50'
+                              className={`w-full text-left p-3.5 rounded-2xl border transition-colors space-y-3 cursor-pointer active:scale-[0.99] touch-manipulation ${y.isSelected
+                                ? 'border-brand-500/70 bg-slate-50 dark:bg-[#1E222B]'
+                                : 'border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#1A1D24] hover:border-slate-300 dark:hover:border-white/[0.16]'
                                 }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -6470,33 +6458,33 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                   </span>
                                 </div>
                                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0 tabular-nums border ${y.isSelected
-                                  ? 'bg-purple-600 text-white border-purple-600'
-                                  : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20'
+                                  ? 'bg-brand-600 text-white border-brand-500'
+                                  : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/[0.09]'
                                   }`}>
                                   {y.pct}%
                                 </span>
                               </div>
 
                               <div className="grid grid-cols-5 gap-1.5 text-center text-[11px] font-mono tabular-nums">
-                                <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.05]">
+                                <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
                                   <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Total</span>
                                   <span className="font-black text-slate-900 dark:text-white">{y.tot}</span>
                                 </div>
-                                <div className="py-1.5 px-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                                  <span className="block text-[8.5px] font-sans font-bold text-emerald-600 dark:text-emerald-400 uppercase">Live</span>
-                                  <span className="font-black text-emerald-700 dark:text-emerald-300">{y.pub}</span>
+                                <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
+                                  <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Live</span>
+                                  <span className="font-black text-emerald-600 dark:text-emerald-400">{y.pub}</span>
                                 </div>
-                                <div className="py-1.5 px-1 rounded-xl bg-purple-500/10 border border-purple-500/20">
-                                  <span className="block text-[8.5px] font-sans font-bold text-purple-600 dark:text-purple-400 uppercase">Virt</span>
-                                  <span className="font-black text-purple-700 dark:text-purple-300">{y.virt}</span>
+                                <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
+                                  <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Virt</span>
+                                  <span className="font-black text-slate-700 dark:text-slate-300">{y.virt}</span>
                                 </div>
-                                <div className="py-1.5 px-1 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                                  <span className="block text-[8.5px] font-sans font-bold text-rose-600 dark:text-rose-400 uppercase">Abs</span>
-                                  <span className="font-black text-rose-700 dark:text-rose-300">{y.notAtt}</span>
+                                <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
+                                  <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Abs</span>
+                                  <span className="font-black text-rose-600 dark:text-rose-400">{y.notAtt}</span>
                                 </div>
-                                <div className="py-1.5 px-1 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                                  <span className="block text-[8.5px] font-sans font-bold text-amber-600 dark:text-amber-400 uppercase">Err</span>
-                                  <span className="font-black text-amber-700 dark:text-amber-300">{y.errs}</span>
+                                <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-[#13161C] border border-slate-200/70 dark:border-white/[0.07]">
+                                  <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Err</span>
+                                  <span className="font-black text-amber-600 dark:text-amber-400">{y.errs}</span>
                                 </div>
                               </div>
                             </button>
@@ -7310,7 +7298,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     type="button"
                     onClick={() => handleSendWeeklyEmail(false)}
                     disabled={isSendingEmail || selectedRecipients.length === 0}
-                    className="h-11 flex items-center justify-center gap-2 px-4 sm:px-5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white rounded-xl text-xs sm:text-sm font-black shadow-lg shadow-brand-600/20 transition-all cursor-pointer disabled:opacity-50"
+                    className="h-11 flex items-center justify-center gap-2 px-4 sm:px-5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs sm:text-sm font-black transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Send className="w-4 h-4 shrink-0" />
                     <span className="truncate">
