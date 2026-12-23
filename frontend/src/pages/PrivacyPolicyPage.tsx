@@ -1,64 +1,54 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useMemo } from 'react';
 import {
-  Shield, Lock, Eye, Database, UserCheck, Search, Printer, Copy, Check, Mail, Code, Cpu,
-  CheckCircle2, Key, ShieldAlert, ChevronRight, Globe, Layers, Activity, Scale,
-  FileText, ArrowRight, ShieldCheck, Award, Sparkles, Trash2, ExternalLink,
-  Server, ShieldPlus, UserX, Clock, HardDrive, ArrowLeft, Download, Building,
-  Info, HelpCircle, AlertTriangle, FileLock2, Fingerprint, RefreshCw
+  Shield, Lock, Eye, Database, UserCheck, Mail, Code, Cpu,
+  CheckCircle2, Key, ShieldAlert, Globe, Activity, Scale,
+  Award, Sparkles, Trash2, Server, ShieldPlus, UserX, Clock,
+  HardDrive, Building, AlertTriangle, FileLock2, Fingerprint, ShieldCheck
 } from 'lucide-react';
 import { teamMembers, TeamAvatar } from './TermsOfServicePage';
+import { LegalDocumentLayout, LegalSectionItem } from '../components/LegalDocumentLayout';
 
-interface ContentSection {
-  id: string;
-  number: string;
-  title: string;
-  shortTitle: string;
-  icon: React.ElementType;
-  badge: string;
-  badgeGradient: string;
-  summary: string;
-  content: React.ReactNode;
-}
+const DATA_INTAKE_ROWS = [
+  {
+    classification: 'Federated OAuth',
+    icon: Key,
+    iconClass: 'text-blue-500',
+    parameters: (
+      <>
+        Full Name, Institutional Email (<code className="text-[11px] sm:text-xs bg-slate-100 dark:bg-[#1F242E] px-1 py-0.5 rounded text-blue-600 dark:text-blue-400 break-all">@nandhaengg.org</code>), Google Avatar URL
+      </>
+    ),
+    vector: 'Google Identity Services (OAuth 2.0 PKCE)',
+    purpose: 'Student authentication without storing passwords',
+  },
+  {
+    classification: 'LeetCode Telemetry',
+    icon: Code,
+    iconClass: 'text-indigo-500',
+    parameters: 'Public handle, solved counts (Easy/Medium/Hard), global ranking, active contest rating',
+    vector: 'Public LeetCode GraphQL Endpoints',
+    purpose: 'Real-time leaderboard & placement readiness tracking',
+  },
+  {
+    classification: 'Institutional Hierarchy',
+    icon: Building,
+    iconClass: 'text-purple-500',
+    parameters: 'Department, Register Number, Year of Study, Assigned Faculty Mentor',
+    vector: 'Verified College Master Roster',
+    purpose: 'Accreditation metrics (NBA/NAAC) & department evaluation',
+  },
+  {
+    classification: 'Contest Verification',
+    icon: Clock,
+    iconClass: 'text-amber-500',
+    parameters: 'Submission solve timestamps during official Sunday Contests (8:00 AM – 9:30 AM IST)',
+    vector: 'Real-time Contest Sync Engine',
+    purpose: 'Anti-cheat forensic auditing & ranking validation',
+  },
+];
 
 export const PrivacyPolicyPage: React.FC = () => {
-  const [activeSection, setActiveSection] = useState<string>('collection');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isCopied, setIsCopied] = useState(false);
-  const [readingProgress, setReadingProgress] = useState(0);
-
-  // Scroll & reading progress calculation
-  useEffect(() => {
-    const handleScroll = () => {
-      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (totalHeight > 0) {
-        const progress = Math.min(100, Math.max(0, (window.scrollY / totalHeight) * 100));
-        setReadingProgress(Math.round(progress));
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2200);
-  };
-
-  const handleNavigateBack = () => {
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      window.location.href = '/';
-    }
-  };
-
-  const sections: ContentSection[] = useMemo(() => [
+  const sections: LegalSectionItem[] = useMemo(() => [
     {
       id: 'collection',
       number: '01',
@@ -69,70 +59,80 @@ export const PrivacyPolicyPage: React.FC = () => {
       badgeGradient: 'from-blue-600 via-indigo-600 to-cyan-500 text-white shadow-blue-500/25',
       summary: 'Explicit inventory of Google OAuth identity, public LeetCode telemetry, and academic credentials.',
       content: (
-        <div className="space-y-6">
-          <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
+        <div className="space-y-5 sm:space-y-6">
+          <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-xs sm:text-base">
             The <strong className="text-slate-900 dark:text-white font-bold">Nandha LeetCode Tracker Platform</strong> operates strictly on a principle of minimal data ingestion. When a student or faculty member accesses the platform, we collect only the necessary parameters required for academic benchmarking, leaderboard calculation, and contest verification.
           </p>
 
-          {/* Data Intake Matrix Table */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900/60 shadow-sm">
+          {/* Mobile Card View (Zero horizontal overflow on narrow phones) */}
+          <div className="md:hidden space-y-2.5">
+            {DATA_INTAKE_ROWS.map((row, idx) => {
+              const RowIcon = row.icon;
+              return (
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#111622] space-y-2"
+                >
+                  <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white text-xs">
+                    <RowIcon className={`w-4 h-4 shrink-0 ${row.iconClass}`} />
+                    <span>{row.classification}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">Parameters: </span>
+                    {row.parameters}
+                  </div>
+                  <div className="grid grid-cols-1 gap-1 pt-1.5 border-t border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
+                    <div>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">Source: </span>
+                      {row.vector}
+                    </div>
+                    <div>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">Purpose: </span>
+                      {row.purpose}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop / Tablet Data Intake Matrix Table */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] shadow-xs">
             <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-slate-50 dark:bg-navy-800/80 text-slate-700 dark:text-slate-200 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200 dark:border-navy-700">
+              <thead className="bg-slate-50 dark:bg-[#1B2130] text-slate-700 dark:text-slate-200 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="py-3 px-4">Data Classification</th>
                   <th className="py-3 px-4">Ingested Parameters</th>
                   <th className="py-3 px-4">Collection Vector</th>
-                  <th className="py-3 px-4">Legal & Academic Purpose</th>
+                  <th className="py-3 px-4">Legal &amp; Academic Purpose</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-navy-800 text-slate-600 dark:text-slate-300">
-                <tr className="hover:bg-slate-50/50 dark:hover:bg-navy-800/40 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Key className="w-4 h-4 text-blue-500 shrink-0" />
-                    Federated OAuth
-                  </td>
-                  <td className="py-3.5 px-4">Full Name, Institutional Email (<code className="text-xs bg-slate-100 dark:bg-navy-800 px-1 py-0.5 rounded text-blue-600 dark:text-blue-400">@nandhaengg.org</code>), Google Avatar URL</td>
-                  <td className="py-3.5 px-4">Google Identity Services (OAuth 2.0 PKCE)</td>
-                  <td className="py-3.5 px-4 font-medium">Student authentication without storing passwords</td>
-                </tr>
-                <tr className="hover:bg-slate-50/50 dark:hover:bg-navy-800/40 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Code className="w-4 h-4 text-indigo-500 shrink-0" />
-                    LeetCode Telemetry
-                  </td>
-                  <td className="py-3.5 px-4">Public handle, solved counts (Easy/Medium/Hard), global ranking, active contest rating</td>
-                  <td className="py-3.5 px-4">Public LeetCode GraphQL Endpoints</td>
-                  <td className="py-3.5 px-4 font-medium">Real-time leaderboard & placement readiness tracking</td>
-                </tr>
-                <tr className="hover:bg-slate-50/50 dark:hover:bg-navy-800/40 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Building className="w-4 h-4 text-purple-500 shrink-0" />
-                    Institutional Hierarchy
-                  </td>
-                  <td className="py-3.5 px-4">Department, Register Number, Year of Study, Assigned Faculty Mentor</td>
-                  <td className="py-3.5 px-4">Verified College Master Roster</td>
-                  <td className="py-3.5 px-4 font-medium">Accreditation metrics (NBA/NAAC) & department evaluation</td>
-                </tr>
-                <tr className="hover:bg-slate-50/50 dark:hover:bg-navy-800/40 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-amber-500 shrink-0" />
-                    Contest Verification
-                  </td>
-                  <td className="py-3.5 px-4">Submission solve timestamps during official Sunday Contests (8:00 AM – 9:30 AM IST)</td>
-                  <td className="py-3.5 px-4">Real-time Contest Sync Engine</td>
-                  <td className="py-3.5 px-4 font-medium">Anti-cheat forensic auditing & ranking validation</td>
-                </tr>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-600 dark:text-slate-300">
+                {DATA_INTAKE_ROWS.map((row, idx) => {
+                  const RowIcon = row.icon;
+                  return (
+                    <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-[#1B2130]/50 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <RowIcon className={`w-4 h-4 shrink-0 ${row.iconClass}`} />
+                        {row.classification}
+                      </td>
+                      <td className="py-3.5 px-4">{row.parameters}</td>
+                      <td className="py-3.5 px-4">{row.vector}</td>
+                      <td className="py-3.5 px-4 font-medium">{row.purpose}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Enterprise Guarantees Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-navy-800/50 border border-blue-200/70 dark:border-blue-900/40 flex items-start gap-3.5">
-              <div className="p-2.5 rounded-xl bg-blue-600 text-white shrink-0 mt-0.5">
-                <ShieldCheck className="w-5 h-5" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 pt-1">
+            <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-[#111622] border border-blue-200/70 dark:border-slate-800 flex items-start gap-3">
+              <div className="p-2 rounded-lg bg-blue-600 text-white shrink-0 mt-0.5">
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4 className="font-bold text-slate-900 dark:text-white text-sm">Authentic Roster Guarantee</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
                   Every account is strictly mapped to authentic institutional register numbers. Falsified or synthetic student entities are systematically quarantined and prohibited.
@@ -140,11 +140,11 @@ export const PrivacyPolicyPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-navy-800/50 border border-indigo-200/70 dark:border-indigo-900/40 flex items-start gap-3.5">
-              <div className="p-2.5 rounded-xl bg-indigo-600 text-white shrink-0 mt-0.5">
-                <FileLock2 className="w-5 h-5" />
+            <div className="p-4 rounded-xl bg-indigo-50/60 dark:bg-[#111622] border border-indigo-200/70 dark:border-slate-800 flex items-start gap-3">
+              <div className="p-2 rounded-lg bg-indigo-600 text-white shrink-0 mt-0.5">
+                <FileLock2 className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4 className="font-bold text-slate-900 dark:text-white text-sm">Zero Credential Custody</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
                   We never possess, see, or store passwords for LeetCode or Google. All communications utilize short-lived OAuth 2.0 PKCE cryptographic access tokens.
@@ -195,7 +195,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             ].map((item, idx) => {
               const ItemIcon = item.icon;
               return (
-                <div key={idx} className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm flex items-start gap-3">
+                <div key={idx} className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 flex items-start gap-3">
                   <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5">
                     <ItemIcon className="w-4 h-4" />
                   </div>
@@ -237,10 +237,10 @@ export const PrivacyPolicyPage: React.FC = () => {
           </p>
 
           {/* Architecture Pillars */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm space-y-2">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 w-fit">
-                <Server className="w-5 h-5" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 w-fit">
+                <Server className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">Neon PostgreSQL Lakebase</h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -248,9 +248,9 @@ export const PrivacyPolicyPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm space-y-2">
-              <div className="p-2.5 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 w-fit">
-                <HardDrive className="w-5 h-5" />
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="p-2 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 w-fit">
+                <HardDrive className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">SQLite WAL In-Memory Cache</h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -258,13 +258,13 @@ export const PrivacyPolicyPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm space-y-2">
-              <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 w-fit">
-                <ShieldPlus className="w-5 h-5" />
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 w-fit">
+                <ShieldPlus className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">TLS 1.3 Transmission</h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                All client-server exchanges use enforced HTTPS with TLS 1.3 protocol, protecting tokens and telemetry from man-in-the-middle attacks.
+                All client-server exchanges use enforced HTTPS / encrypted API transport protocols, protecting tokens and telemetry from interception.
               </p>
             </div>
           </div>
@@ -309,7 +309,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           </p>
 
           <div className="space-y-3">
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                   <Globe className="w-3.5 h-3.5" /> Zone 1: Public Campus Leaderboard
@@ -324,7 +324,7 @@ export const PrivacyPolicyPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
                   <Building className="w-3.5 h-3.5" /> Zone 2: Faculty & HOD Oversight
@@ -339,7 +339,7 @@ export const PrivacyPolicyPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">
                   <UserX className="w-3.5 h-3.5" /> Zone 3: External Commercial Brokers
@@ -399,7 +399,7 @@ export const PrivacyPolicyPage: React.FC = () => {
               </ul>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 space-y-3">
+            <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 space-y-3">
               <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-bold text-sm">
                 <Building className="w-4 h-4 text-blue-500 shrink-0" />
                 <span>Autonomous Accreditation Retention</span>
@@ -407,14 +407,14 @@ export const PrivacyPolicyPage: React.FC = () => {
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 As Nandha Engineering College is an autonomous accredited educational institution, problem submission statistics and contest metrics are decoupled from your identity and retained in strictly anonymized form for mandatory NBA/NAAC academic accreditation audits.
               </p>
-              <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-[#1B2130] text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 Identity dissociation ensures your personal name is never associated with archived historical contest logs.
               </div>
             </div>
           </div>
 
           {/* Action Center Card */}
-          <div className="p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-navy-900 to-slate-950 text-white border border-slate-800 space-y-4">
+          <div className="p-4 sm:p-5 rounded-xl bg-slate-900 text-white border border-slate-800 space-y-4">
             <div>
               <h4 className="font-bold text-white text-base">How to Exercise Account Deletion</h4>
               <p className="text-xs text-slate-400 mt-0.5">Two guaranteed pathways for instantaneous or verified deletion processing:</p>
@@ -454,8 +454,8 @@ export const PrivacyPolicyPage: React.FC = () => {
             The platform does not deploy third-party advertising or cross-site tracking cookies. We utilize local client-side storage solely to sustain system operations:
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm space-y-1.5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 space-y-1.5">
               <div className="text-xs font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider">
                 Session Storage
               </div>
@@ -465,17 +465,17 @@ export const PrivacyPolicyPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm space-y-1.5">
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 space-y-1.5">
               <div className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
                 Local Storage
               </div>
-              <h4 className="font-bold text-slate-900 dark:text-white text-sm">UI & Theme Preferences</h4>
+              <h4 className="font-bold text-slate-900 dark:text-white text-sm">UI &amp; Theme Preferences</h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Retains dark/light visual theme, sidebar dock position, and active leaderboard filter preferences.
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm space-y-1.5">
+            <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 space-y-1.5">
               <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                 Hardware Enclave
               </div>
@@ -501,7 +501,7 @@ export const PrivacyPolicyPage: React.FC = () => {
         <div className="space-y-8">
 
           {/* Institutional Preamble */}
-          <div className="p-5 sm:p-6 rounded-3xl bg-slate-100 dark:bg-navy-950/80 border border-slate-200 dark:border-navy-800 space-y-3">
+          <div className="p-4 sm:p-6 rounded-2xl bg-slate-100 dark:bg-[#111622] border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
                 Official Institutional Council
@@ -521,15 +521,10 @@ export const PrivacyPolicyPage: React.FC = () => {
           </div>
 
           {/* Faculty Advisor Hero Executive Card (Dr. S. Prabhu) */}
-          <motion.div
-            whileHover={{ y: -4, scale: 1.008 }}
-            transition={{ type: "spring", stiffness: 350, damping: 25 }}
-            className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-white dark:bg-navy-900/95 border border-slate-200 dark:border-navy-800 shadow-sm hover:shadow-xl transition-all"
-          >
-            {/* Subtle Executive Top Accent */}
+          <div className="relative overflow-hidden p-4 sm:p-7 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-slate-800 shadow-xs">
             <div className="absolute top-0 left-0 right-0 h-1 bg-brand-600" />
 
-            <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-6">
+            <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 pt-1">
               <div className="relative shrink-0">
                 <TeamAvatar member={teamMembers[0]} size="lg" />
                 <div className="absolute -bottom-2 -right-2 p-1.5 rounded-xl bg-amber-500 text-white shadow-md">
@@ -537,50 +532,44 @@ export const PrivacyPolicyPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-3 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              <div className="space-y-2.5 flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                    Faculty Advisor & Institutional Head
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
-                    Institutional Governance
+                    Faculty Advisor &amp; Institutional Head
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                     {teamMembers[0].name}
                   </h3>
-                  <p className="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
-                    {teamMembers[0].role} - Department of CSE (Cyber Security & IoT)
+                  <p className="text-xs sm:text-sm font-bold text-brand-600 dark:text-brand-400 mt-0.5">
+                    {teamMembers[0].role} - Department of CSE (Cyber Security &amp; IoT)
                   </p>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl font-medium">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
                   Directs institutional policy, accreditation compliance (NBA / NAAC), and academic data protection guidelines. Exercises ultimate faculty authority over platform integrity and student privacy directives.
                 </p>
 
-                {/* Scope Indicators - Clean Enterprise Micro-Icons (No Emojis) */}
-                <div className="pt-1 flex flex-wrap items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-800/80 border border-slate-200/80 dark:border-navy-700">
-                    <Building className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <div className="pt-1 flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#1B2130] border border-slate-200/80 dark:border-slate-700">
+                    <Building className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
                     <span>Institutional Governance</span>
                   </div>
-
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-800/80 border border-slate-200/80 dark:border-navy-700">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#1B2130] border border-slate-200/80 dark:border-slate-700">
                     <Scale className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                     <span>NAAC / NBA Accreditation</span>
                   </div>
-
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-800/80 border border-slate-200/80 dark:border-navy-700">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#1B2130] border border-slate-200/80 dark:border-slate-700">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Ethical Telemetry Oversight</span>
                   </div>
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Core Engineering Trio - Corporate Security Directorate Style */}
           <div className="space-y-4">
@@ -761,25 +750,25 @@ export const PrivacyPolicyPage: React.FC = () => {
 
                 <a
                   href="mailto:nanthishvaran17@gmail.com?subject=[Data%20Privacy%20Directive%20Escalation]"
-                  className="w-full h-10 inline-flex items-center justify-center gap-2 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors"
+                  className="w-full min-h-[2.75rem] inline-flex flex-wrap items-center justify-center gap-2 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors text-center break-all"
                 >
-                  <Mail className="w-4 h-4" />
-                  <span>Contact Engineering Support Desk - nanthishvaran17@gmail.com</span>
+                  <Mail className="w-4 h-4 shrink-0" />
+                  <span>Contact Desk: nanthishvaran17@gmail.com</span>
                 </a>
               </div>
 
               {/* Institutional Governance Desk */}
-              <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-navy-950 to-amber-950 text-white border border-slate-800 shadow-xl flex flex-col justify-between gap-5">
+              <div className="p-5 sm:p-6 rounded-xl bg-slate-900 text-white border border-slate-800 flex flex-col justify-between gap-4">
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                    <div className="p-2.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
                       <Building className="w-5 h-5" />
                     </div>
-                    <div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
                         Institutional Governance Desk
                       </span>
-                      <h5 className="font-black text-white text-base">Academic & Statutory Oversight</h5>
+                      <h5 className="font-bold text-white text-base">Academic &amp; Statutory Oversight</h5>
                     </div>
                   </div>
 
@@ -787,14 +776,14 @@ export const PrivacyPolicyPage: React.FC = () => {
                     Institutional ethics oversight, statutory data compliance (DPDP Act 2023), and formal accreditation audits (NAAC / NBA).
                   </p>
 
-                  <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs space-y-1">
-                    <div className="text-slate-400">Faculty Advisor & Institutional Head:</div>
+                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1">
+                    <div className="text-slate-400">Faculty Advisor &amp; Institutional Head:</div>
                     <div className="font-bold text-white">Dr. S. Prabhu (Head of the Department)</div>
-                    <div className="text-[11px] text-amber-300">Department of CSE (Cyber Security & IoT)</div>
+                    <div className="text-[11px] text-amber-300">Department of CSE (Cyber Security &amp; IoT)</div>
                   </div>
                 </div>
 
-                <div className="py-3 px-4 bg-amber-500/10 rounded-xl text-center text-xs font-bold text-amber-200 border border-amber-500/20">
+                <div className="py-2.5 px-4 bg-slate-950 rounded-lg text-center text-xs font-semibold text-slate-200 border border-slate-800">
                   Nandha Engineering College (Autonomous), Erode - 638 052
                 </div>
               </div>
@@ -802,16 +791,16 @@ export const PrivacyPolicyPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Cryptographic Attestation & Directive Seal (AWS Trust Center Style) */}
-          <div className="p-5 sm:p-6 rounded-3xl bg-slate-900 text-white border-2 border-indigo-500/30 space-y-3 shadow-xl">
+          {/* Cryptographic Attestation & Directive Seal */}
+          <div className="p-4 sm:p-6 rounded-xl bg-slate-900 text-white border border-slate-800 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                <span className="text-xs font-black uppercase tracking-widest text-emerald-400">
-                  Official Cryptographic Governance Attestation
+                <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                  Official Governance Attestation
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-slate-400">
+              <span className="font-mono text-[11px] text-slate-400 break-all">
                 REF: NEC-PRIV-2026-CSE-IOT-AUTH
               </span>
             </div>
@@ -820,12 +809,10 @@ export const PrivacyPolicyPage: React.FC = () => {
               This directive certifies that the <strong className="text-white">Nandha LeetCode Tracker Platform</strong> operates under an uncompromising Zero-Trust architecture. We guarantee 100% data authenticity with an authentic student roster, zero stored passwords, zero synthetic records, and full compliance with the Google Play Store User Data Policy and DPDP Act 2023.
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-400">
-              <div className="flex items-center gap-1.5">
-                <span>Digitally Sealed & Active for Academic Session 2026</span>
-              </div>
+            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span>Digitally Sealed &amp; Active for Academic Session 2026</span>
               <div className="font-semibold text-slate-300">
-                Signed: Dr. S. Prabhu (HOD) & Mr. S. Nanthish (Lead Platform Architect)
+                Signed: Dr. S. Prabhu (HOD) &amp; Mr. S. Nanthish (Lead Platform Architect)
               </div>
             </div>
           </div>
@@ -835,397 +822,68 @@ export const PrivacyPolicyPage: React.FC = () => {
     }
   ], []);
 
-  // Filter sections if search query is active
-  const filteredSections = useMemo(() => {
-    if (!searchQuery.trim()) return sections;
-    const q = searchQuery.toLowerCase();
-    return sections.filter(s =>
-      s.title.toLowerCase().includes(q) ||
-      s.summary.toLowerCase().includes(q) ||
-      s.shortTitle.toLowerCase().includes(q)
-    );
-  }, [sections, searchQuery]);
-
-  // Ensure active section exists in filtered list
-  useEffect(() => {
-    if (filteredSections.length > 0 && !filteredSections.find(s => s.id === activeSection)) {
-      setActiveSection(filteredSections[0].id);
-    }
-  }, [filteredSections, activeSection]);
-
-  const activeData = sections.find(s => s.id === activeSection) || sections[0];
-  const ActiveIcon = activeData.icon;
-
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0F1115] text-slate-900 dark:text-slate-100 font-sans selection:bg-brand-600 selection:text-white transition-colors duration-200 pb-20 relative overflow-x-clip">
-
-      {/* Reading Progress Top Bar */}
-      <div className="fixed top-0 left-0 right-0 h-1 bg-slate-200 dark:bg-slate-900 z-50">
-        <div
-          className="h-full bg-brand-600 transition-all duration-150"
-          style={{ width: `${readingProgress}%` }}
-        />
-      </div>
-
-      {/* Institutional Top Navigation Header */}
-      <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-
-          {/* Left: Brand Identity & Breadcrumb */}
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <button
-              onClick={handleNavigateBack}
-              className="p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 transition-colors shrink-0"
-              title="Return to platform"
-            >
-              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  Nandha Engineering College (Autonomous)
-                </span>
-                <span className="hidden sm:inline-block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  Trust Center
-                </span>
-              </div>
-              <h1 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white truncate tracking-tight">
-                Privacy Directive & Data Governance
-              </h1>
-            </div>
-          </div>
-
-          {/* Right: Quick Tools */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={handlePrint}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors"
-              title="Print official document"
-            >
-              <Printer className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-              <span>Print / PDF</span>
-            </button>
-
-            <button
-              onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors border border-indigo-200/50 dark:border-indigo-800/50"
-            >
-              {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{isCopied ? 'Copied' : 'Share'}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 relative z-10">
-
-        {/* Hero Banner: Enterprise Trust Standard */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="relative rounded-3xl bg-[#111622] text-white p-6 sm:p-10 lg:p-12 border border-white/[0.08] shadow-sm overflow-hidden mb-10 group"
-        >
-
-          <div className="relative z-10 max-w-3xl space-y-4">
-
-            {/* Regulatory Status Badges with Subtle Floating Motion */}
-            <div className="flex flex-wrap items-center gap-2">
-              <motion.span
-                animate={{ y: [0, -3, 0] }}
-                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                Google Play Data Safety Certified
-              </motion.span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                DPDP Act 2023 Aligned
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 text-slate-300 border border-white/10 backdrop-blur-sm">
-                v3.2.0 Directive
-              </span>
-            </div>
-
-            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-              Enterprise Privacy & <br className="hidden sm:block" />
-              <span className="text-slate-300 font-bold">
-                Data Protection Directive
-              </span>
-            </h2>
-
-            <p className="text-sm sm:text-base text-slate-300 font-medium leading-relaxed">
-              Official institutional statement detailing cryptographic data protection, zero-password federated authentication, and unconditional deletion rights governing the Nandha LeetCode Tracker Platform.
-            </p>
-
-            {/* Quick Metadata Bar */}
-            <div className="pt-2 flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-slate-300 font-medium">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-slate-400" />
-                <span>Effective Date: <strong>Academic Session 2026–27</strong></span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Building className="w-4 h-4 text-slate-500" />
-                <span>Audited By: <strong>CSE (Cyber Security & IoT)</strong></span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-emerald-400" />
-                <span>Status: <strong className="text-emerald-400">100% Authentic Roster</strong></span>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Executive Highlights Grid ("Privacy at a Glance" with Hover Spring Elevation) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-
-          <motion.div
-            whileHover={{ y: -6, scale: 1.015 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className="p-5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800 shadow-sm hover:shadow-xl hover:border-blue-500/40 dark:hover:border-blue-500/40 transition-all space-y-2 group"
-          >
-            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 w-fit group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
-              <Key className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm">Zero Password Custody</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Google OAuth 2.0 PKCE federated login. Passwords never touch our servers or databases.
-            </p>
-          </motion.div>
-
-          <motion.div
-            whileHover={{ y: -6, scale: 1.015 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className="p-5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800 shadow-sm hover:shadow-xl hover:border-purple-500/40 dark:hover:border-purple-500/40 transition-all space-y-2 group"
-          >
-            <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 w-fit group-hover:scale-110 group-hover:bg-purple-600 group-hover:text-white transition-all duration-300">
-              <UserX className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm">Zero Commercialization</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Non-profit academic infrastructure. Zero advertising trackers, data brokers, or monetization.
-            </p>
-          </motion.div>
-
-          <motion.div
-            whileHover={{ y: -6, scale: 1.015 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className="p-5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800 shadow-sm hover:shadow-xl hover:border-emerald-500/40 dark:hover:border-emerald-500/40 transition-all space-y-2 group"
-          >
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 w-fit group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
-              <Lock className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm">Neon AES-256 Storage</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Encrypted at rest on Neon PostgreSQL cloud clusters with isolated VPC boundaries and TLS 1.3.
-            </p>
-          </motion.div>
-
-          <motion.div
-            whileHover={{ y: -6, scale: 1.015 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className="p-5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800 shadow-sm hover:shadow-xl hover:border-rose-500/40 dark:hover:border-rose-500/40 transition-all space-y-2 group"
-          >
-            <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 w-fit group-hover:scale-110 group-hover:bg-rose-600 group-hover:text-white transition-all duration-300">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm">Self-Serve Deletion</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Instant in-app account erasure & telemetry purge meeting Google Play Data Safety standards.
-            </p>
-          </motion.div>
-
-        </div>
-
-        {/* Live Filter / Search Bar */}
-        <div className="mb-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-lg">
-            <label htmlFor="privacySearch" className="sr-only">Search privacy topics</label>
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              id="privacySearch"
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search privacy topics (e.g., 'deletion', 'OAuth', 'retention', 'Neon')..."
-              className="w-full h-10 pl-10 pr-16 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-
-          <div className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 self-end sm:self-auto">
-            <span>
-              {filteredSections.length === sections.length
-                ? `Showing ${sections.length} policy sections`
-                : `Showing ${filteredSections.length} of ${sections.length} policy sections`}
-            </span>
-          </div>
-        </div>
-
-        {/* Layout Grid: Sidebar Index + Section Details */}
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-
-          {/* Left Navigation Sidebar with Silky layoutId Slider */}
-          <nav className="lg:col-span-4 space-y-4 lg:sticky lg:top-28">
-            <div className="bg-white dark:bg-navy-900/90 rounded-3xl border border-slate-200 dark:border-navy-800 p-2 shadow-sm">
-              <div className="px-4 py-3 border-b border-slate-100 dark:border-navy-800 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-indigo-500" />
-                  Directive Index
-                </span>
-                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
-                  {filteredSections.length} Active
-                </span>
-              </div>
-
-              <div className="p-1.5 space-y-1">
-                {filteredSections.map((s) => {
-                  const Icon = s.icon;
-                  const isActive = activeSection === s.id;
-                  return (
-                    <button
-                      type="button"
-                      key={s.id}
-                      onClick={() => setActiveSection(s.id)}
-                      className={`relative w-full text-left px-3.5 py-3 rounded-lg transition-colors duration-150 flex items-center justify-between cursor-pointer ${isActive
-                        ? 'bg-brand-600 text-white'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-                        }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className={`text-xs font-mono font-bold shrink-0 ${isActive ? 'text-white/80' : 'text-slate-400'}`}>
-                          {s.number}
-                        </span>
-                        <div className={`p-1.5 rounded-lg shrink-0 transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
-                          <Icon className="w-3.5 h-3.5" />
-                        </div>
-                        <span className="font-semibold text-xs sm:text-sm truncate">
-                          {s.shortTitle}
-                        </span>
-                      </div>
-                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'opacity-40'}`} />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Institutional Security Notice Card */}
-            <div className="p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-navy-950 to-slate-950 text-white border border-slate-800 shadow-md space-y-2 hidden lg:block">
-              <div className="flex items-center gap-2 text-indigo-400 font-bold text-xs uppercase tracking-wider">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Zero-Trust Infrastructure</span>
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed font-medium">
-                Engineered with Neon PostgreSQL and SQLite WAL isolated caching. Passwords are never ingested, and telemetry is authenticated via signed JWT tokens.
-              </p>
-            </div>
-          </nav>
-
-          {/* Right Main Content Area */}
-          <section className="lg:col-span-8">
-            <div
-              key={activeData.id}
-              className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6"
-            >
-              {/* Section Header */}
-              <div className="pb-6 border-b border-slate-100 dark:border-navy-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-4">
-                  <div className={`p-3.5 rounded-2xl bg-gradient-to-br ${activeData.badgeGradient} shrink-0 shadow-md`}>
-                    <ActiveIcon className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                        SECTION {activeData.number}
-                      </span>
-                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                        {activeData.badge}
-                      </span>
-                    </div>
-                    <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                      {activeData.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-                      {activeData.summary}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Section Content */}
-              <div className="pt-2">
-                {activeData.content}
-              </div>
-
-              {/* Section Footer Navigation */}
-              <div className="pt-6 border-t border-slate-100 dark:border-navy-800 flex items-center justify-between">
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                  Nandha Engineering College Directive - Section {activeData.number} of {sections.length}
-                </div>
-                <motion.button
-                  whileHover={{ x: 4 }}
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => {
-                    const currentIndex = sections.findIndex(s => s.id === activeData.id);
-                    const nextIndex = (currentIndex + 1) % sections.length;
-                    setActiveSection(sections[nextIndex].id);
-                    window.scrollTo({ top: 400, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
-                >
-                  <span>Next Section</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </motion.button>
-              </div>
-
-            </div>
-          </section>
-
-        </div>
-
-        {/* Institutional Seal & Sign-off Footer Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mt-16 p-8 sm:p-10 rounded-3xl bg-slate-100 dark:bg-navy-900/60 border border-slate-200 dark:border-navy-800 text-center space-y-4 hover:shadow-xl transition-all"
-        >
-          <motion.div
-            whileHover={{ rotate: 8, scale: 1.1 }}
-            transition={{ type: "spring", stiffness: 350, damping: 20 }}
-            className="w-14 h-14 mx-auto rounded-2xl bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black shadow-inner cursor-pointer"
-          >
-            <Building className="w-7 h-7" />
-          </motion.div>
-          <div>
-            <h4 className="text-lg font-black text-slate-900 dark:text-white">
-              Nandha Engineering College (Autonomous)
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl mx-auto leading-relaxed">
-              Affiliated to Anna University - Accredited by NAAC with &apos;A&apos; Grade & NBA - Erode - 638 052, Tamil Nadu, India.
-              Governed under the Department of Computer Science and Engineering (Cyber Security & IoT).
-            </p>
-          </div>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-slate-600 dark:text-slate-400">
-            <span>Faculty Advisor: <strong>Dr. S. Prabhu</strong></span>
-            <span>Lead Architect: <strong>Mr. S. Nanthish</strong></span>
-            <span>Security Lead: <strong>Mr. Mohammed Affan J A</strong></span>
-            <span>QA & Testing Lead: <strong>Mr. B. Kavin</strong></span>
-          </div>
-        </motion.div>
-
-      </main>
-    </div>
+    <LegalDocumentLayout
+      headerTitle="Privacy Directive & Data Governance"
+      mobileSwitchLabel="Terms"
+      mobileSwitchPath="/terms"
+      heroBadges={[
+        {
+          label: 'Google Play Data Safety Certified',
+          icon: ShieldCheck,
+          className: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
+        },
+        {
+          label: 'DPDP Act 2023 Aligned',
+          className: 'bg-blue-500/20 text-blue-300 border border-blue-500/30',
+        },
+        {
+          label: 'v3.2.0 Directive',
+          className: 'bg-white/10 text-slate-300 border border-white/10',
+        },
+      ]}
+      heroTitlePrimary="Enterprise Privacy &"
+      heroTitleSecondary="Data Protection Directive"
+      heroDescription="Official institutional statement detailing cryptographic data protection, zero-password federated authentication, and unconditional deletion rights governing the Nandha LeetCode Tracker Platform."
+      heroMeta={[
+        { icon: Clock, label: 'Effective Date', value: 'Academic Session 2026–27' },
+        { icon: Building, label: 'Audited By', value: 'CSE (Cyber Security & IoT)' },
+        { icon: Shield, label: 'Status', value: '100% Authentic Roster', valueClassName: 'text-emerald-400' },
+      ]}
+      highlights={[
+        {
+          icon: Key,
+          iconBgClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+          title: 'Zero Password Custody',
+          description: 'Google OAuth 2.0 PKCE federated login. Passwords never touch our servers or databases.',
+        },
+        {
+          icon: UserX,
+          iconBgClass: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
+          title: 'Zero Commercialization',
+          description: 'Non-profit academic infrastructure. Zero advertising trackers or data brokers.',
+        },
+        {
+          icon: Lock,
+          iconBgClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+          title: 'Encrypted Storage',
+          description: 'Protected at rest with isolated VPC boundaries, WAL caching, and encrypted snapshots.',
+        },
+        {
+          icon: Trash2,
+          iconBgClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+          title: 'Self-Serve Deletion',
+          description: 'Instant in-app account erasure & telemetry purge meeting Google Play standards.',
+        },
+      ]}
+      searchId="privacySearch"
+      searchPlaceholder="Search privacy topics (e.g., 'deletion', 'OAuth', 'retention')..."
+      indexTitle="Directive Index"
+      sections={sections}
+      defaultSectionId="collection"
+      documentFooterPrefix="Nandha Engineering College Directive"
+      zeroTrustTitle="Zero-Trust Infrastructure"
+      zeroTrustDesc="Engineered with encrypted database storage and SQLite WAL isolated caching. Passwords are never ingested, and telemetry is authenticated via signed JWT tokens."
+    />
   );
 };
