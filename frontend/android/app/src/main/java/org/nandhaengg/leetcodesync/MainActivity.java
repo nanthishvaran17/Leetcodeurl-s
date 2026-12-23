@@ -1,21 +1,37 @@
 package org.nandhaengg.leetcodesync;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final String TAG = "MainActivity";
+    private static final String THEME_PREFS = "nec_theme_prefs";
+    private static final String KEY_DARK_MODE = "is_dark_mode";
     public static volatile boolean isAppInForeground = false;
+    private volatile boolean currentDarkMode = true;
 
     @Override
     public void onResume() {
         super.onResume();
         isAppInForeground = true;
+        ensureSystemBarsVisibleAndSafe();
     }
 
     @Override
@@ -25,10 +41,25 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            ensureSystemBarsVisibleAndSafe();
+        }
+    }
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DocumentOpenerPlugin.class);
         registerPlugin(CredentialManagerPlugin.class);
         super.onCreate(savedInstanceState);
+        SharedPreferences prefs = getSharedPreferences(THEME_PREFS, MODE_PRIVATE);
+        if (prefs.contains(KEY_DARK_MODE)) {
+            currentDarkMode = prefs.getBoolean(KEY_DARK_MODE, true);
+        } else {
+            int nightFlags = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            currentDarkMode = (nightFlags == Configuration.UI_MODE_NIGHT_YES);
+        }
         configureEdgeToEdgeStatusBar();
         configureWebViewPerformance();
         createNotificationChannels();
@@ -55,29 +86,124 @@ public class MainActivity extends BridgeActivity {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                     android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
                 }
+                webView.addJavascriptInterface(new NecNativeThemeBridge(), "NecNativeTheme");
             }
         } catch (Exception e) {
             Log.w(TAG, "WebView performance configuration note: " + e.getMessage());
         }
     }
 
+    private final class NecNativeThemeBridge {
+        @JavascriptInterface
+        public void setDarkMode(final boolean isDark) {
+            currentDarkMode = isDark;
+            try {
+                getSharedPreferences(THEME_PREFS, MODE_PRIVATE)
+                    .edit()
+                    .putBoolean(KEY_DARK_MODE, isDark)
+                    .apply();
+            } catch (Exception ignored) {}
+            runOnUiThread(() -> applyStatusBarThemeColors(isDark));
+        }
+    }
+
     private void configureEdgeToEdgeStatusBar() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            android.view.Window window = getWindow();
-            window.setFlags(
-                android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-                android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        Window window = getWindow();
+        if (window == null) return;
+
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        );
+
+        // Enforce Edge-to-Edge with explicit WindowInsets padding on android.R.id.content
+        // so the WebView is always positioned strictly below the system status bar (clock/net/battery)
+        // across Android 7 through Android 16 (API 36), regardless of page headers or modals.
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        View contentRoot = findViewById(android.R.id.content);
+        if (contentRoot != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(contentRoot, (view, windowInsets) -> {
+                Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                );
+                Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                int bottomInset = Math.max(bars.bottom, ime.bottom);
+                view.setPadding(bars.left, bars.top, bars.right, bottomInset);
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(contentRoot);
+        }
+
+        ensureSystemBarsVisibleAndSafe();
+    }
+
+    private void ensureSystemBarsVisibleAndSafe() {
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+
+            window.clearFlags(
+                WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
             );
-            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            
-            // Seamless OLED dark theme match (#060813)
-            int darkThemeColor = android.graphics.Color.parseColor("#060813");
-            window.setStatusBarColor(darkThemeColor);
-            
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                window.setNavigationBarColor(darkThemeColor);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+
+            View decorView = window.getDecorView();
+            int vis = decorView.getSystemUiVisibility();
+            vis &= ~(View.SYSTEM_UI_FLAG_FULLSCREEN
+                   | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                   | View.SYSTEM_UI_FLAG_IMMERSIVE
+                   | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                   | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                   | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            decorView.setSystemUiVisibility(vis);
+
+            WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decorView);
+            if (controller != null) {
+                controller.show(
+                    WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.navigationBars()
+                );
+                controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_DEFAULT);
             }
+
+            applyStatusBarThemeColors(currentDarkMode);
+
+            View contentRoot = findViewById(android.R.id.content);
+            if (contentRoot != null) {
+                ViewCompat.requestApplyInsets(contentRoot);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "System bar visibility guard note: " + e.getMessage());
+        }
+    }
+
+    private void applyStatusBarThemeColors(boolean isDark) {
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+
+            int barColor = Color.parseColor(isDark ? "#060813" : "#FFFFFF");
+            View contentRoot = findViewById(android.R.id.content);
+            if (contentRoot != null) {
+                contentRoot.setBackgroundColor(barColor);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                window.setStatusBarColor(barColor);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                window.setNavigationBarColor(barColor);
+            }
+
+            WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+            if (controller != null) {
+                controller.setAppearanceLightStatusBars(!isDark);
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    controller.setAppearanceLightNavigationBars(!isDark);
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Status bar theme color sync note: " + e.getMessage());
         }
     }
 

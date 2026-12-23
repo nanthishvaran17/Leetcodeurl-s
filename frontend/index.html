@@ -52,6 +52,9 @@
           document.documentElement.classList.remove('dark');
           document.documentElement.style.colorScheme = 'light';
         }
+        if (window.NecNativeTheme && typeof window.NecNativeTheme.setDarkMode === 'function') {
+          window.NecNativeTheme.setDarkMode(isDark);
+        }
         document.documentElement.setAttribute('data-accent', 'cobalt');
         if (localStorage.getItem('token')) {
           document.documentElement.classList.add('has-auth');
@@ -65,7 +68,7 @@
 
   <!-- Apple / iOS PWA / Safari -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Nandha LeetCode Tracker" />
   <link rel="apple-touch-startup-image" href="/pwa-512x512.png" />
 

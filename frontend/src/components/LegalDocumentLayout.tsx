@@ -151,7 +151,7 @@ export const LegalDocumentLayout: React.FC<LegalDocumentLayoutProps> = ({
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0F1115] text-slate-900 dark:text-slate-100 font-sans selection:bg-brand-600 selection:text-white transition-colors duration-200 pb-[calc(2.5rem+env(safe-area-inset-bottom))] relative overflow-x-clip">
       {/* Reading Progress Top Bar */}
-      <div className="fixed top-0 left-0 right-0 h-0.5 sm:h-1 bg-slate-200 dark:bg-slate-900 z-50">
+      <div className="fixed top-[env(safe-area-inset-top,0px)] left-0 right-0 h-0.5 sm:h-1 bg-slate-200 dark:bg-slate-900 z-50">
         <div
           className="h-full bg-brand-600 transition-all duration-150"
           style={{ width: `${readingProgress}%` }}

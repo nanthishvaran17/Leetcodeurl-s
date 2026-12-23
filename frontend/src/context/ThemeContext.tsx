@@ -719,6 +719,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     metaTags.forEach((metaTag) => {
       metaTag.setAttribute('content', themeColor);
     });
+    const appleStatusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (appleStatusMeta) {
+      appleStatusMeta.setAttribute('content', newTheme === 'dark' ? 'black' : 'default');
+    }
+    try {
+      const nativeThemeBridge = (window as any).NecNativeTheme;
+      if (nativeThemeBridge && typeof nativeThemeBridge.setDarkMode === 'function') {
+        nativeThemeBridge.setDarkMode(newTheme === 'dark');
+      }
+    } catch (_) {}
   }, []);
 
   const applyAccentToDOM = useCallback((color: string, customHexOverride?: string) => {

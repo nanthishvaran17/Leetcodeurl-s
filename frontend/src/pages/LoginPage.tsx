@@ -1007,7 +1007,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
           type="button"
           onClick={onClose}
           aria-label="Close login modal"
-          className="fixed top-4 right-4 z-[99999] p-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 cursor-pointer transition-colors flex items-center justify-center"
+          className="fixed top-[max(1rem,calc(env(safe-area-inset-top,0px)+0.5rem))] right-4 z-[99999] p-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 cursor-pointer transition-colors flex items-center justify-center"
         >
           <X className="w-5 h-5" />
         </button>
