@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.8.0-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.8.0%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.9.2-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.2%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -26,7 +26,7 @@
 
 ## 📑 Table of Contents
 1. [Release Philosophy & Governance](#-release-philosophy--governance)
-2. [Version 4.8.x – 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)](#version-48x--47x--high-speed-pure-asgi-live-fcm-push--forensic-replay-current)
+2. [Version 4.9.x – 4.7.x — Play Store Release, Cloud Sync, Matte UI & Forensic Engine (Current)](#version-49x--47x--play-store-release-cloud-sync-matte-ui--forensic-engine-current)
 3. [Version 4.4.x - 4.0.x — Autonomous Pipelines & High-Velocity Architecture](#version-44x---40x--autonomous-pipelines--high-velocity-architecture)
 4. [Version 3.x — Departmental Dashboards & Accreditation Dossiers](#version-3x--departmental-dashboards--accreditation-dossiers)
 5. [Version 2.x — LeetCode Scraper & Contest Ingestion](#version-2x--leetcode-scraper--contest-ingestion)
@@ -40,12 +40,25 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 127`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 130`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
-## Version 4.8.x – 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
+## Version 4.9.x – 4.7.x — Play Store Release, Cloud Sync, Matte UI & Forensic Engine (Current)
+
+### [4.9.2] - 2026-12-23 (Play Store Production Release — Build 130 Milestone)
+- **🛡️ Google Play Store User Data Compliance (`LoginPage.tsx`, `AccountProfileSettings.tsx`)**: Added clickable in-app **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`) links to both desktop & mobile Sign-In footers and **Settings -> Privacy & Permissions** (`Legal & Data Policy` card).
+- **📦 Signed Play Store AAB & APK `v4.9.2` (`versionCode 130`)**: Built & signed `Nandha-LeetCode-PlayStore-Release.aab` (`17.75 MB`, SHA-256 `D2B16D630DF85EDB5D1C036310BDD8182EAD4450DF8BDF4A926FBE640E8CDD12`) and `Nandha-LeetCode-Tracker-Latest.apk` (`16.13 MB`, SHA-256 `9006FAE2A6367F15EE298357A3AE0BC158557149152AE769D2C60C20A14E52F4`) targeting SDK 36 with 0 native `.so` libraries.
+
+### [4.9.1] - 2026-12-23 (Production Release — Build 129 Milestone)
+- **📱 Compare Arena Mobile Card & Matte Graphite Redesign (`ComparePage.tsx`)**: Unified Student vs Student and Group & Batch mobile cards, fixed `GlobalFilter` dropdown sizing (`w-full sm:w-[440px]`), removed neon/rainbow dark tiles, and standardized comparison charts on a Blue vs Teal palette with matte `#16191F` / `#1C2029` surfaces.
+- **🔐 Non-Blocking Staff Temporary Password Reset (`auth.py`, `notification_service.py`)**: Moved security notifications in `admin_reset_staff_password` and `admin_terminate_staff_sessions` into FastAPI `BackgroundTasks` and capped Firestore `batch.commit(retry=None, timeout=4.0)` so quota delays never block HTTP responses.
+- **🌙 Daily 02:00 AM IST Cloud Sync & Strict Contest Filtering (`weekly_sync.yml`, `cloud_automation.yml`, `weekly_contests.py`, `canonical_contest_engine.py`, `contest_reconciliation_service.py`)**: Wired automated nightly `02:00 AM IST` (`30 20 * * *` UTC) GitHub Actions webhook to `POST /api/cron/daily-full-sync`, added post-9:30 AM solver telemetry filtering, and eliminated stale/future contest leaks.
+
+### [4.9.0] - 2026-12-23 (Production Release — Build 128 Milestone)
+- **🔐 Google Password Manager & Digital Asset Links (`CredentialManagerPlugin.java`, `MainActivity.java`, `AndroidManifest.xml`, `assetlinks.json`, `LoginPage.tsx`)**: Integrated Android Credential Manager (`androidx.credentials:1.3.0`), `importantForAutofill="yes"`, and `/.well-known/assetlinks.json` credential sharing across Web and Android APK.
+- **🎨 Compact Contest KPI Strip, Forensic Modal Declutter & What's New Tour (`WeeklyContestPage.tsx`, `ContestForensicModal.tsx`, `WhatsNewTourModal.tsx`, `AccountProfileSettings.tsx`, `DateOfBirthModal.tsx`)**: Redesigned KPI tiles, cleaned forensic modal chrome, unified `DD/MM/YYYY` DOB handling, added `.dark` focus-tint fixes, and shipped first-open `What's New` spotlight tour.
 
 ### [4.8.0] - 2026-12-22 (Production Release — Build 127 Milestone)
 - **👥 Edit Staff Persistence, Security & Session Hardening (`EditStaffModal.tsx`, `admin.py`, `auth.py`)**: Fixed Employee ID (`institutional_id`), `assigned_sections` dirty-tracking & persistence, `receive_email_reports` persistence, profile photo removal, Reporting Manager / global-role department clearing, temporary password reset feedback & registered-email validation, and Admin-gated session termination guards.

@@ -184,7 +184,7 @@
     </circle>
     <circle cx="397" cy="22" r="3" fill="#34C759"/>
     <text x="408" y="25.7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#15803D">
-      v4.8.0 · Live
+      v4.9.2 · Live
     </text>
     <line x1="0" y1="44" x2="504" y2="44" stroke="#E5ECF5" stroke-width="1"/>
 

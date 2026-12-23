@@ -4,7 +4,7 @@
 
 <br/>
 
-<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.8.0" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.8.0 (Build 127)" width="198" /></a>&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="198" /></a></p>
+<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.9.2" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.9.2 (Build 130)" width="198" /></a>&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="198" /></a></p>
 
 <p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security_v4.svg" alt="Zero-Trust Security" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license_v4.svg" alt="MIT License" /></a> <img src="docs/assets/badges/pill_python_v4.svg" alt="Python 3.12+" /> <img src="docs/assets/badges/pill_fastapi_v4.svg" alt="FastAPI" /> <img src="docs/assets/badges/pill_react_v4.svg" alt="React 18 & TypeScript" /> <img src="docs/assets/badges/pill_capacitor_v4.svg" alt="Capacitor 7" /> <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart_v4.svg" alt="Quick Start" /></a></p>
 
@@ -58,12 +58,14 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
 
 ---
 
-## Weekly & Biweekly Contest Autopilot
+## Weekly, Biweekly & Nightly Cloud Automation
 
-| Contest Event | Official Window (IST) | Lifecycle Schedule |
+| Automated Pipeline | Schedule (IST) | Execution Scope |
 |:---|:---|:---|
 | **LeetCode Weekly Contest** | Every Sunday, 08:00 AM – 09:30 AM IST | T-15m Warmup · Live Observation · T+90m Forensic Audit · T+135m Dispatch |
+| **Post-9:30 AM Virtual Solver Audit** | After Sunday 09:30 AM IST Lock | Flags genuine post-window virtual practice separate from official participation (`/api/contests/post-930-solvers`) |
 | **LeetCode Biweekly Contest** | Alternate Saturdays, 08:00 PM – 09:30 PM IST | Dynamically resolved timestamps from official LeetCode GraphQL metadata |
+| **Daily Full Roster & Contest Sync** | Daily 02:00 AM IST (`20:30 UTC`) | Cloud GitHub Actions + `POST /api/cron/daily-full-sync` refreshes all student stats, badges, and contest standings |
 
 ---
 
@@ -114,10 +116,10 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
     <td width="50%" valign="top">
 
 ### Analytics, Forensics & Placement
-* **Head-to-Head Compare Arena**: Student-to-student and cohort-to-cohort benchmarking across ratings, global rank, and difficulty tiers.
+* **Head-to-Head Compare Arena**: Student-to-student and cohort-to-cohort benchmarking with unified mobile cards, matte graphite Blue/Teal comparison bars, global rank, and DSA topic proficiency.
 * **HR Candidate Finder**: Placement filter studio by rating, global rank, Easy/Medium/Hard mastery, 12th cutoff, and Excel export.
 * **Growth Intelligence & Time Machine**: Custom-window solve velocity deltas (`Today`, `7d`, `30d`, `All-Time`) and historical snapshot explorer.
-* **Contest Integrity & Code Replay**: Boundary timestamp auditing, similarity detection, and official contest submission replay.
+* **Contest Integrity & Zero-Fallback Audit**: Boundary timestamp auditing, post-9:30 AM solver detection, future-contest date guards, and strict real-data verification.
 
     </td>
   </tr>
@@ -134,10 +136,10 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
     <td width="50%" valign="top">
 
 ### Security, Telemetry & Clients
-* **Biometric App Lock & WebAuthn**: Native Android Keystore biometric unlock, browser Passkeys / Windows Hello, and TOTP 2FA.
-* **Host Telemetry & Auto-Fix**: Live storage, RAM, swap, CPU monitoring, and DB-persisted HMAC repair controls.
-* **Multi-Platform Clients**: React 18 Web PWA, Capacitor 7 Native Android APK (`v4.8.0`, Build 127), and Electron 44 Windows Desktop app.
-* **Hall of Fame 4K Kiosk Mode**: Full-screen campus TV display with auto-rotating podiums and contest countdowns.
+* **Google Password Manager & Passkeys**: Native Android Credential Manager (`androidx.credentials`), Digital Asset Links (`/.well-known/assetlinks.json`), Android Keystore Biometrics, WebAuthn Passkeys, and TOTP 2FA.
+* **Matte Graphite UI & Feature Tour**: Clean dark/light matte graphite interface, first-open *What's New* spotlight tour, non-blocking background auth notifications, and Play Store compliant in-app Privacy Policy & Account Deletion controls.
+* **Host Telemetry & Cloud Sync**: Live EC2 storage/RAM/CPU telemetry, daily 02:00 AM IST cloud cron sync, and DB-persisted HMAC controls.
+* **Multi-Platform Clients**: React 18 Web PWA, Capacitor 7 Signed Android APK & Play Store AAB (`v4.9.2`, Build 130, Target SDK 36), and Electron 44 Windows Desktop app.
 
     </td>
   </tr>
@@ -213,10 +215,11 @@ docker compose up --build -d
 # Backend test suites
 python -m pytest backend/tests/ tests/ -v
 
-# Frontend production bundle & signed Android APK (Capacitor 7)
+# Frontend production bundle, signed Android APK & Play Store AAB (Capacitor 7)
 cd frontend
 npm run build
 npm run build:apk
+cd android && .\gradlew.bat bundleRelease   # Generates app-release.aab for Google Play Console
 ```
 
 ---
@@ -240,7 +243,7 @@ npm run build:apk
 
 | Document | Purpose | Link |
 |:---|:---|:---|
-| **Changelog** | Release Notes (`v4.8.0` / Build 127) & Version History | [CHANGELOG.md](CHANGELOG.md) |
+| **Changelog** | Release Notes (`v4.9.2` / Build 130) & Version History | [CHANGELOG.md](CHANGELOG.md) |
 | **Security Policy** | Zero-Trust SLAs & Vulnerability Reporting | [SECURITY.md](SECURITY.md) |
 | **Contributing** | Development Setup & Pull Request Guidelines | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | **Code of Conduct** | Community Covenant v2.1 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
@@ -268,7 +271,8 @@ Yes. Under the MIT License, any institution can configure departments, roles, an
 <summary><b>Where can I download the Android APK, Windows Installer, or open the Live Portal?</b></summary>
 
 * **Live Web Portal**: [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
-* **Android APK (`v4.8.0`, Build 127)**: [releases/android/nandha-leetcode.apk](releases/android/nandha-leetcode.apk) · [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+* **Android APK & Play Store AAB (`v4.9.2`, Build 130)**: [releases/android/](releases/android/) · [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) · [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/tag/v4.9.2)
+* **Privacy Policy & Account Deletion**: [https://nandha-leetcode.duckdns.org/privacy](https://nandha-leetcode.duckdns.org/privacy)
 * **Windows Installer (`v4.7.3`)**: [Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 </details>
 
