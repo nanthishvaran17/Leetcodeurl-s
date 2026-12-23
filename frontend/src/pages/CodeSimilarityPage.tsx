@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Code2,
   Search,
@@ -20,6 +21,12 @@ import {
   Eye,
   Lock,
   GitCompare,
+  SlidersHorizontal,
+  RotateCcw,
+  Calendar,
+  Building2,
+  GraduationCap,
+  ShieldCheck,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -28,6 +35,9 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { copyToClipboard } from '../utils/clipboard';
 import { triggerDownload } from '../utils/mobileDownload';
+import { SwipeHandle } from '../components/SwipeHandle';
+import { triggerHaptic } from '../utils/haptics';
+import { CustomDropdown, DropdownOption as SiteDropdownOption } from '../components/CustomDropdown';
 
 interface SimilarityStudentItem {
   student_id: number;
@@ -164,13 +174,23 @@ const REVIEW_BADGE_META: Record<string, { label: string; cls: string }> = {
     cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
   },
   DISMISSED: {
-    label: 'Dismissed',
-    cls: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    label: 'Cleared',
+    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
   },
   FLAGGED: {
-    label: 'Flagged',
-    cls: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    label: 'Needs Review',
+    cls: 'bg-amber-50/90 text-amber-800 border-amber-200/90 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800/80',
   },
+};
+
+const matchPctBadgeClass = (pct: number): string => {
+  if (pct >= 100) {
+    return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800';
+  }
+  if (pct >= 95) {
+    return 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800';
+  }
+  return 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/70 dark:text-brand-300 dark:border-brand-800';
 };
 
 const QUESTION_PRESETS = [
@@ -179,7 +199,7 @@ const QUESTION_PRESETS = [
   'Walk through your algorithm line by line in class to confirm original implementation.',
 ];
 
-interface DropdownOption<T extends string | number> {
+interface FilterOptionMeta<T extends string | number> {
   value: T;
   label: string;
   badge?: string;
@@ -187,35 +207,37 @@ interface DropdownOption<T extends string | number> {
   description?: string;
 }
 
-interface CustomFilterDropdownProps<T extends string | number> {
-  label: string;
-  value: T;
-  options: DropdownOption<T>[];
-  onChange: (val: T) => void;
-  disabled?: boolean;
-  align?: 'left' | 'right';
+interface ComparePeerSelectorProps {
+  peers: SimilarityStudentItem[];
+  selectedPeer: SimilarityStudentItem | null;
+  onSelect: (peer: SimilarityStudentItem) => void;
 }
 
-function CustomFilterDropdown<T extends string | number>({
-  label,
-  value,
-  options,
-  onChange,
-  disabled = false,
-  align = 'left',
-}: CustomFilterDropdownProps<T>) {
+const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
+  peers,
+  selectedPeer,
+  onSelect,
+}) => {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  const selected = useMemo(
-    () => options.find((opt) => opt.value === value) || options[0],
-    [options, value]
+  const [peerQuery, setPeerQuery] = useState('');
+  const [isMobileView, setIsMobileView] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
   );
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const check = () => setIsMobileView(window.innerWidth < 640);
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
+    const focusTimer = window.setTimeout(() => searchInputRef.current?.focus(), 60);
     const onDocClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (isMobileView) return;
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
@@ -228,100 +250,176 @@ function CustomFilterDropdown<T extends string | number>({
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [open]);
+  }, [open, isMobileView]);
 
-  const badgeCls = (tone?: 'success' | 'muted' | 'brand') => {
-    if (tone === 'success') {
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70';
-    }
-    if (tone === 'brand') {
-      return 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/70';
-    }
-    return 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700';
-  };
+  const filteredPeers = useMemo(() => {
+    const q = peerQuery.trim().toLowerCase();
+    if (!q) return peers;
+    return peers.filter((s) =>
+      `${s.name} ${s.reg_no} ${s.dept} ${s.year} ${s.submission_id || ''} ${s.similarity_pct}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [peers, peerQuery]);
 
-  return (
-    <div ref={containerRef} className="relative">
-      <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-        {label}
-      </label>
-      <button
-        type="button"
-        disabled={disabled}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={`w-full h-10 px-3 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0e1422] border text-slate-900 dark:text-white flex items-center justify-between gap-2 transition-colors ${
-          open
-            ? 'border-brand-500 ring-2 ring-brand-500/20'
-            : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
-        } ${disabled ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer'}`}
-      >
-        <span className="truncate text-left flex-1">
-          {selected ? selected.label : 'Select...'}
+  const peerListContent = (
+    <>
+      <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] flex items-center gap-2">
+        <Search size={13} className="text-slate-400 shrink-0 ml-1" />
+        <input
+          ref={searchInputRef}
+          type="text"
+          value={peerQuery}
+          onChange={(e) => setPeerQuery(e.target.value)}
+          placeholder="Search name, reg no, dept, or year..."
+          className="flex-1 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none py-1"
+        />
+        {peerQuery && (
+          <button
+            type="button"
+            onClick={() => setPeerQuery('')}
+            aria-label="Clear peer search"
+            className="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+          >
+            <X size={12} />
+          </button>
+        )}
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-white dark:bg-[#111318] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 shrink-0">
+          {filteredPeers.length}
         </span>
-        <span className="flex items-center gap-1.5 shrink-0">
-          {selected?.badge && (
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${badgeCls(selected.badgeTone)}`}>
-              {selected.badge}
-            </span>
-          )}
-          <ChevronDown size={14} className={`text-slate-400 transition-transform duration-150 ${open ? 'rotate-180 text-brand-600' : ''}`} />
-        </span>
-      </button>
+      </div>
 
-      {open && (
-        <div
-          role="listbox"
-          className={`absolute z-40 mt-1.5 min-w-full w-full sm:w-max sm:min-w-full max-w-[92vw] sm:max-w-sm rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 max-h-72 overflow-y-auto stylish-scrollbar ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
-        >
-          {options.map((opt) => {
-            const isActive = opt.value === value;
+      <div className="max-h-64 overflow-y-auto stylish-scrollbar py-1.5 px-1.5 space-y-1">
+        {filteredPeers.length === 0 ? (
+          <div className="px-3 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+            No matching peers found for &ldquo;{peerQuery}&rdquo;
+          </div>
+        ) : (
+          filteredPeers.map((s) => {
+            const isSelected = selectedPeer?.student_id === s.student_id;
             return (
               <button
-                key={String(opt.value)}
+                key={s.student_id}
                 type="button"
                 role="option"
-                aria-selected={isActive}
+                aria-selected={isSelected}
                 onClick={() => {
-                  onChange(opt.value);
+                  triggerHaptic('selection');
+                  onSelect(s);
                   setOpen(false);
                 }}
-                className={`w-full px-3 py-2 text-left text-xs flex items-start justify-between gap-2.5 transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-brand-50/90 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 font-semibold'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-brand-50 dark:bg-brand-600/20 text-brand-900 dark:text-white border border-brand-500/40'
+                    : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] border border-transparent'
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate">{opt.label}</div>
-                  {opt.description && (
-                    <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-snug">
-                      {opt.description}
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                  {opt.badge && (
-                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${badgeCls(opt.badgeTone)}`}>
-                      {opt.badge}
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-xs font-semibold truncate">{s.name}</span>
+                    <span className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                      ({s.reg_no})
                     </span>
-                  )}
-                  {isActive && <Check size={13} className="text-brand-600 dark:text-brand-400" />}
+                  </div>
+                  <div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    {s.dept} • {s.year}
+                    {s.submission_id ? ` • #${s.submission_id}` : ''}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 dark:bg-[#111318] text-brand-600 dark:text-brand-300 border border-slate-200 dark:border-white/10">
+                    {s.similarity_pct}%
+                  </span>
+                  {isSelected && <Check size={13} className="text-brand-600 dark:text-brand-400" />}
                 </div>
               </button>
             );
-          })}
+          })
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div ref={boxRef} className="relative w-full">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((prev) => {
+            if (!prev) setPeerQuery('');
+            return !prev;
+          });
+        }}
+        className={`w-full px-3 py-1.5 rounded-lg text-left bg-[#1B1F27] hover:bg-[#232834] border text-white flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+          open ? 'border-brand-500 ring-2 ring-brand-500/25' : 'border-white/10'
+        }`}
+      >
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-bold text-white truncate">
+            {selectedPeer
+              ? `Compare with: ${selectedPeer.name} (${selectedPeer.reg_no})`
+              : 'Select peer to compare'}
+          </div>
+          {selectedPeer && (
+            <div className="text-[11px] font-mono text-slate-400 truncate">
+              {selectedPeer.dept} / {selectedPeer.year} • Match {selectedPeer.similarity_pct}%
+              {selectedPeer.submission_id ? ` • #${selectedPeer.submission_id}` : ''}
+            </div>
+          )}
         </div>
+        <ChevronDown
+          size={15}
+          className={`text-slate-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180 text-brand-400' : ''}`}
+        />
+      </button>
+
+      {open && !isMobileView && (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 z-50 mt-1.5 rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden"
+        >
+          {peerListContent}
+        </div>
+      )}
+
+      {open && isMobileView && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[99999999] flex flex-col justify-end">
+          <div
+            className="fixed inset-0 bg-slate-950/85 backdrop-blur-md"
+            onClick={() => setOpen(false)}
+          />
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 350 }}
+            className="relative z-10 w-full max-h-[80vh] flex flex-col bg-white dark:bg-[#16191F] rounded-t-[28px] border-t border-slate-200 dark:border-white/[0.08] shadow-2xl overflow-hidden pb-6"
+          >
+            <SwipeHandle onClose={() => setOpen(false)} className="pt-2 pb-1 shrink-0" pillClassName="bg-slate-300 dark:bg-slate-700" />
+            <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-white/[0.08] shrink-0">
+              <span className="text-sm font-black text-slate-900 dark:text-white">Select Peer Submission</span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {peerListContent}
+          </motion.div>
+        </div>,
+        document.body
       )}
     </div>
   );
-}
+};
 
 const CodeSnapshotBlock: React.FC<{
   clusterId: string;
@@ -337,8 +435,8 @@ const CodeSnapshotBlock: React.FC<{
   const visibleLines = !isLong || showFull ? lines : lines.slice(0, 35);
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0b101b] overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#111827] border-b border-slate-800">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0D1015] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#16191F] border-b border-slate-800">
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-mono font-semibold text-slate-200">
             Matched Source Snapshot • {questionLabel} ({lang})
@@ -382,7 +480,7 @@ const CodeSnapshotBlock: React.FC<{
       </div>
 
       {isLong && !showFull && (
-        <div className="px-3.5 py-2 bg-[#111827] border-t border-slate-800 flex items-center justify-between text-[11px]">
+        <div className="px-3.5 py-2 bg-[#16191F] border-t border-slate-800 flex items-center justify-between text-[11px]">
           <span className="text-slate-400 font-mono">
             Showing lines 1–35 of {lines.length}
           </span>
@@ -420,9 +518,12 @@ export const CodeSimilarityPage: React.FC = () => {
   const [reviewFilter, setReviewFilter] = useState<'ALL' | 'QUESTIONED'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedClusters, setExpandedClusters] = useState<Record<string, boolean>>({});
+  const [showAllStudentsByCluster, setShowAllStudentsByCluster] = useState<Record<string, boolean>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const resultsSectionRef = useRef<HTMLDivElement | null>(null);
 
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [mobileComparePane, setMobileComparePane] = useState<'primary' | 'peer'>('primary');
   const [inspectTarget, setInspectTarget] = useState<CodeInspectTarget | null>(null);
   const [reviewTarget, setReviewTarget] = useState<ReviewModalTarget | null>(null);
   const [reviewStatus, setReviewStatus] = useState<string>('QUESTION_RAISED');
@@ -437,10 +538,28 @@ export const CodeSimilarityPage: React.FC = () => {
     }
     if (inspectTarget) {
       setInspectTarget(null);
+      return;
     }
-  }, Boolean(reviewTarget || inspectTarget));
+    if (isMobileFilterOpen) {
+      setIsMobileFilterOpen(false);
+    }
+  }, Boolean(reviewTarget || inspectTarget || isMobileFilterOpen));
 
-  useScrollLock(Boolean(reviewTarget || inspectTarget));
+  useScrollLock(Boolean(reviewTarget || inspectTarget || isMobileFilterOpen));
+
+  useEffect(() => {
+    const anyOverlayOpen = Boolean(reviewTarget || inspectTarget || isMobileFilterOpen);
+    document.body.classList.toggle('hide-mobile-bottom-nav', anyOverlayOpen);
+    return () => {
+      document.body.classList.remove('hide-mobile-bottom-nav');
+    };
+  }, [reviewTarget, inspectTarget, isMobileFilterOpen]);
+
+  useEffect(() => {
+    if (inspectTarget) {
+      setMobileComparePane('primary');
+    }
+  }, [inspectTarget]);
 
   const fetchAnalysis = useCallback(async () => {
     setLoading(true);
@@ -643,7 +762,7 @@ export const CodeSimilarityPage: React.FC = () => {
   const sessionsList = data?.sessions || [];
   const questions = data?.questions || [];
 
-  const sessionOptions = useMemo<DropdownOption<number>[]>(() => {
+  const sessionOptions = useMemo<FilterOptionMeta<number>[]>(() => {
     const sorted = [...sessionsList].sort((a, b) => {
       const aHas = a.code_count > 0 ? 1 : 0;
       const bHas = b.code_count > 0 ? 1 : 0;
@@ -658,8 +777,8 @@ export const CodeSimilarityPage: React.FC = () => {
     }));
   }, [sessionsList]);
 
-  const deptOptions = useMemo<DropdownOption<string>[]>(() => {
-    const opts: DropdownOption<string>[] = [];
+  const deptOptions = useMemo<FilterOptionMeta<string>[]>(() => {
+    const opts: FilterOptionMeta<string>[] = [];
     if (!isHodLockedSingleDept) {
       opts.push({ value: 'ALL', label: 'All Authorized Departments' });
     }
@@ -669,21 +788,68 @@ export const CodeSimilarityPage: React.FC = () => {
     return opts;
   }, [data?.available_departments, isHodLockedSingleDept]);
 
-  const yearOptions = useMemo<DropdownOption<string>[]>(() => [
+  const yearOptions = useMemo<FilterOptionMeta<string>[]>(() => [
     { value: 'ALL', label: 'All Years' },
-    ...(data?.available_years || ['II', 'III', 'IV']).map((y) => ({
+    ...(data?.available_years || ['II Year', 'III Year', 'IV Year']).map((y) => ({
       value: y,
-      label: `${y} Year`,
+      label: /year/i.test(y) ? y : `${y} Year`,
     })),
   ], [data?.available_years]);
 
-  const sensitivityOptions = useMemo<DropdownOption<number>[]>(() => [
+  const sensitivityOptions = useMemo<FilterOptionMeta<number>[]>(() => [
     { value: 80, label: '80%+ All Copy Categories (80–100%)', badge: '80%+', badgeTone: 'brand', description: 'Includes both 90–100% Critical Copy and 80–90% High Copy bands' },
     { value: 85, label: '85%+ Similar & Clones', badge: '85%+', badgeTone: 'brand', description: 'Catches exact copies, variable renames, and close structural edits' },
     { value: 92, label: '92%+ Strict Match', badge: '92%+', badgeTone: 'brand', description: 'High-confidence near-identical logic & structure matches' },
     { value: 97, label: '97%+ Clones & Exact Only', badge: '97%+', badgeTone: 'success', description: 'Identical syntax or variable-renamed structural clones' },
     { value: 100, label: '100% Exact Syntax Only', badge: '100%', badgeTone: 'success', description: 'Strictly identical code after whitespace/comment stripping' },
   ], []);
+
+  const sessionDropdownOptions = useMemo<SiteDropdownOption[]>(
+    () =>
+      sessionOptions.map((o) => ({
+        value: String(o.value),
+        label: o.label,
+        badge: o.badge,
+        badgeColor:
+          o.badgeTone === 'success'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
+            : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-white/[0.06] dark:text-slate-400 dark:border-white/10',
+      })),
+    [sessionOptions]
+  );
+
+  const deptDropdownOptions = useMemo<SiteDropdownOption[]>(
+    () =>
+      deptOptions.map((o) => ({
+        value: String(o.value),
+        label: o.label,
+      })),
+    [deptOptions]
+  );
+
+  const yearDropdownOptions = useMemo<SiteDropdownOption[]>(
+    () =>
+      yearOptions.map((o) => ({
+        value: String(o.value),
+        label: o.label,
+      })),
+    [yearOptions]
+  );
+
+  const sensitivityDropdownOptions = useMemo<SiteDropdownOption[]>(
+    () =>
+      sensitivityOptions.map((o) => ({
+        value: String(o.value),
+        label: o.label,
+        sublabel: o.description,
+        badge: o.badge,
+        badgeColor:
+          o.badgeTone === 'success'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
+            : 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/70',
+      })),
+    [sensitivityOptions]
+  );
 
   const scrollToResults = () => {
     window.setTimeout(() => {
@@ -715,10 +881,35 @@ export const CodeSimilarityPage: React.FC = () => {
     return `${data.scope.scope_label} — Strict Scope Enforced`;
   }, [data?.scope]);
 
+  const activeFilterCount = useMemo(() => {
+    let cnt = 0;
+    if (dept !== 'ALL' && !isHodLockedSingleDept) cnt += 1;
+    if (year !== 'ALL') cnt += 1;
+    if (qIdx !== null) cnt += 1;
+    if (matchType !== 'ALL') cnt += 1;
+    if (minSimilarity !== 80) cnt += 1;
+    if (reviewFilter !== 'ALL') cnt += 1;
+    if (!onlyRepeated) cnt += 1;
+    if (searchQuery.trim()) cnt += 1;
+    return cnt;
+  }, [dept, isHodLockedSingleDept, year, qIdx, matchType, minSimilarity, reviewFilter, onlyRepeated, searchQuery]);
+
+  const handleResetFilters = () => {
+    triggerHaptic('light');
+    if (!isHodLockedSingleDept) setDept('ALL');
+    setYear('ALL');
+    setQIdx(null);
+    setMatchType('ALL');
+    setMinSimilarity(80);
+    setReviewFilter('ALL');
+    setOnlyRepeated(true);
+    setSearchQuery('');
+  };
+
   return (
-    <div className="max-w-[1440px] mx-auto space-y-4 sm:space-y-5 pb-28 sm:pb-14">
+    <div className="space-y-4 sm:space-y-5 pb-28 sm:pb-20">
       {/* Page Header */}
-      <div className="rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+      <div className="rounded-2xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
@@ -767,7 +958,7 @@ export const CodeSimilarityPage: React.FC = () => {
               type="button"
               onClick={() => handleExport('excel')}
               disabled={exportingFmt !== null || loading}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 dark:bg-[#111827] dark:hover:bg-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 dark:bg-[#16191F] dark:hover:bg-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               <FileSpreadsheet size={14} className="text-emerald-600 dark:text-emerald-400" />
               <span>{exportingFmt === 'excel' ? 'Exporting...' : 'Download Excel'}</span>
@@ -785,11 +976,10 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter('ALL');
             scrollToResults();
           }}
-          className={`text-left rounded-xl bg-white dark:bg-[#111827] border p-4 transition-all cursor-pointer ${
-            !onlyRepeated
-              ? 'border-brand-500 ring-2 ring-brand-500/20'
-              : 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700'
-          }`}
+          className={`text-left rounded-xl bg-white dark:bg-[#16191F] border p-4 transition-all cursor-pointer ${!onlyRepeated
+            ? 'border-brand-500 ring-2 ring-brand-500/20'
+            : 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700'
+            }`}
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
             <span className="flex items-center gap-1.5"><Code2 size={13} className="text-brand-600 dark:text-brand-400" /> Verbatim Codes</span>
@@ -817,11 +1007,10 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter('ALL');
             scrollToResults();
           }}
-          className={`text-left rounded-xl bg-white dark:bg-[#111827] border p-4 transition-all cursor-pointer ${
-            onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
-              ? 'border-rose-400 dark:border-rose-700 ring-2 ring-rose-500/15'
-              : 'border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-slate-700'
-          }`}
+          className={`text-left rounded-xl bg-white dark:bg-[#16191F] border p-4 transition-all cursor-pointer ${onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
+            ? 'border-rose-400 dark:border-rose-700 ring-2 ring-rose-500/15'
+            : 'border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-slate-700'
+            }`}
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
             <span className="flex items-center gap-1.5"><Layers size={13} className="text-rose-500" /> Repeated Clusters</span>
@@ -838,11 +1027,10 @@ export const CodeSimilarityPage: React.FC = () => {
         <button
           type="button"
           onClick={handleToggleAllClusters}
-          className={`text-left rounded-xl bg-white dark:bg-[#111827] border p-4 transition-all cursor-pointer ${
-            allClustersExpanded
-              ? 'border-brand-500 ring-2 ring-brand-500/20'
-              : 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700'
-          }`}
+          className={`text-left rounded-xl bg-white dark:bg-[#16191F] border p-4 transition-all cursor-pointer ${allClustersExpanded
+            ? 'border-brand-500 ring-2 ring-brand-500/20'
+            : 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700'
+            }`}
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
             <span className="flex items-center gap-1.5"><Users size={13} className="text-brand-600 dark:text-brand-400" /> Matched Students</span>
@@ -864,11 +1052,10 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter((prev) => (prev === 'QUESTIONED' ? 'ALL' : 'QUESTIONED'));
             scrollToResults();
           }}
-          className={`text-left rounded-xl bg-white dark:bg-[#111827] border p-4 transition-all cursor-pointer ${
-            reviewFilter === 'QUESTIONED'
-              ? 'border-amber-500 ring-2 ring-amber-500/20'
-              : 'border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-slate-700'
-          }`}
+          className={`text-left rounded-xl bg-white dark:bg-[#16191F] border p-4 transition-all cursor-pointer ${reviewFilter === 'QUESTIONED'
+            ? 'border-amber-500 ring-2 ring-amber-500/20'
+            : 'border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-slate-700'
+            }`}
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
             <span className="flex items-center gap-1.5"><MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-400" /> Questions Raised</span>
@@ -885,39 +1072,142 @@ export const CodeSimilarityPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Filters Toolbar */}
-      <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <CustomFilterDropdown
+      {/* Mobile Compact Filter & Search Trigger Bar + Native Quick Drawers */}
+      <div className="sm:hidden rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-3 space-y-2.5">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, reg no, code..."
+              className="w-full h-10 pl-9 pr-8 rounded-xl text-xs bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              setIsMobileFilterOpen(true);
+            }}
+            className="h-10 px-3.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white flex items-center gap-1.5 shrink-0 cursor-pointer shadow-xs"
+          >
+            <SlidersHorizontal size={14} />
+            <span>Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white text-brand-700">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Native Mobile Sheet Quick Selectors */}
+        <div className="grid grid-cols-2 gap-2">
+          <CustomDropdown
+            id="sim-mobile-session"
+            label=""
+            compact
+            icon={Calendar}
+            placeholder="Contest Session"
+            value={String(sessionId || data?.session?.id || 0)}
+            options={sessionDropdownOptions}
+            onChange={(val) => {
+              setSessionId(Number(val));
+              setExpandedClusters({});
+            }}
+          />
+          <CustomDropdown
+            id="sim-mobile-sensitivity"
+            label=""
+            compact
+            icon={ShieldCheck}
+            placeholder="Sensitivity"
+            value={String(minSimilarity)}
+            options={sensitivityDropdownOptions}
+            onChange={(val) => setMinSimilarity(Number(val))}
+          />
+          <CustomDropdown
+            id="sim-mobile-dept"
+            label=""
+            compact
+            icon={Building2}
+            placeholder="Department"
+            disabled={isHodLockedSingleDept}
+            value={dept}
+            options={deptDropdownOptions}
+            onChange={(val) => setDept(String(val))}
+          />
+          <CustomDropdown
+            id="sim-mobile-year"
+            label=""
+            compact
+            icon={GraduationCap}
+            placeholder="Academic Year"
+            value={year}
+            options={yearDropdownOptions}
+            onChange={(val) => setYear(String(val))}
+          />
+        </div>
+      </div>
+
+      {/* Desktop Filters Toolbar (Official Website CustomDropdown with Viewport Portal & Auto-Flip) */}
+      <div className="hidden sm:block rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-3.5 sm:p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <CustomDropdown
+            id="sim-session-select"
             label="Contest Session & Date"
-            value={sessionId || data?.session?.id || 0}
-            options={sessionOptions}
+            compact
+            icon={Calendar}
+            value={String(sessionId || data?.session?.id || 0)}
+            options={sessionDropdownOptions}
             onChange={(val) => {
               setSessionId(Number(val));
               setExpandedClusters({});
             }}
           />
 
-          <CustomFilterDropdown
+          <CustomDropdown
+            id="sim-dept-select"
             label="Department"
-            value={dept}
-            options={deptOptions}
+            compact
+            icon={Building2}
             disabled={isHodLockedSingleDept}
+            value={dept}
+            options={deptDropdownOptions}
             onChange={(val) => setDept(String(val))}
           />
 
-          <CustomFilterDropdown
+          <CustomDropdown
+            id="sim-year-select"
             label="Academic Year"
+            compact
+            icon={GraduationCap}
             value={year}
-            options={yearOptions}
+            options={yearDropdownOptions}
             onChange={(val) => setYear(String(val))}
           />
 
-          <CustomFilterDropdown
+          <CustomDropdown
+            id="sim-sensitivity-select"
             label="Match Sensitivity"
-            value={minSimilarity}
-            options={sensitivityOptions}
+            compact
+            icon={ShieldCheck}
             align="right"
+            value={String(minSimilarity)}
+            options={sensitivityDropdownOptions}
             onChange={(val) => setMinSimilarity(Number(val))}
           />
         </div>
@@ -930,7 +1220,7 @@ export const CodeSimilarityPage: React.FC = () => {
               onClick={() => setQIdx(null)}
               className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${qIdx === null
                 ? 'bg-brand-600 text-white border-brand-600'
-                : 'bg-slate-50 dark:bg-[#0e1422] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                : 'bg-slate-50 dark:bg-[#111318] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
             >
               All Questions
@@ -943,7 +1233,7 @@ export const CodeSimilarityPage: React.FC = () => {
                 title={q.problem_title}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${qIdx === q.q_idx
                   ? 'bg-brand-600 text-white border-brand-600'
-                  : 'bg-slate-50 dark:bg-[#0e1422] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'bg-slate-50 dark:bg-[#111318] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
               >
                 {q.label} ({q.submission_count})
@@ -964,7 +1254,7 @@ export const CodeSimilarityPage: React.FC = () => {
                 onClick={() => setMatchType(mt.id)}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${matchType === mt.id
                   ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
-                  : 'bg-slate-50 dark:bg-[#0e1422] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'bg-slate-50 dark:bg-[#111318] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
               >
                 {mt.label}
@@ -980,7 +1270,7 @@ export const CodeSimilarityPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name, reg no, cluster, code..."
-              className="w-full h-9 pl-9 pr-8 rounded-xl text-xs bg-slate-50 dark:bg-[#0e1422] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              className="w-full h-9 pl-9 pr-8 rounded-xl text-xs bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
             />
             {searchQuery && (
               <button
@@ -997,266 +1287,272 @@ export const CodeSimilarityPage: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <div ref={resultsSectionRef}>
-      {loading ? (
-        <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-12 flex flex-col items-center justify-center gap-3">
-          <div className="w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Comparing normalized syntax &amp; AST fingerprints across contest submissions...
-          </p>
-        </div>
-      ) : error ? (
-        <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-4 flex items-center gap-3 text-rose-800 dark:text-rose-200">
-          <ShieldAlert size={20} className="shrink-0" />
-          <span className="text-sm font-medium">{error}</span>
-        </div>
-      ) : visibleClusters.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
-          <CheckCircle2 size={28} className="mx-auto text-emerald-500" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            {reviewFilter === 'QUESTIONED' ? 'No Questioned Submissions Found' : 'No Repeated Code Clusters Found'}
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            {reviewFilter === 'QUESTIONED'
-              ? 'No clusters currently have raised viva questions or confirmed copy flags under these filters.'
-              : stats.scoped_submissions === 0
-                ? 'No verbatim submissions are cached for this contest & filter yet. Click "Fetch Contest Codes" to sync live code from LeetCode, or switch to another session.'
-                : 'No submissions exceeded your selected similarity threshold inside the active role/department/year filter.'}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {visibleClusters.map((cluster) => {
-            const isExpanded = Boolean(expandedClusters[cluster.cluster_id]);
-            const matchMeta = MATCH_BADGE_META[cluster.match_type] || MATCH_BADGE_META.HIGH_SIMILARITY;
-            const raisedCount = cluster.students.filter((s) => s.review_status === 'QUESTION_RAISED' || s.review_status === 'CONFIRMED_COPY').length;
+      <div ref={resultsSectionRef} className="scroll-mt-24">
+        {loading ? (
+          <div className="rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-slate-800 p-12 flex flex-col items-center justify-center gap-3">
+            <div className="w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Comparing normalized syntax &amp; AST fingerprints across contest submissions...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-4 flex items-center gap-3 text-rose-800 dark:text-rose-200">
+            <ShieldAlert size={20} className="shrink-0" />
+            <span className="text-sm font-medium">{error}</span>
+          </div>
+        ) : visibleClusters.length === 0 ? (
+          <div className="rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
+            <CheckCircle2 size={28} className="mx-auto text-emerald-500" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              {reviewFilter === 'QUESTIONED' ? 'No Questioned Submissions Found' : 'No Repeated Code Clusters Found'}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              {reviewFilter === 'QUESTIONED'
+                ? 'No clusters currently have raised viva questions or confirmed copy flags under these filters.'
+                : stats.scoped_submissions === 0
+                  ? 'No verbatim submissions are cached for this contest & filter yet. Click "Fetch Contest Codes" to sync live code from LeetCode, or switch to another session.'
+                  : 'No submissions exceeded your selected similarity threshold inside the active role/department/year filter.'}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {visibleClusters.map((cluster) => {
+              const isExpanded = Boolean(expandedClusters[cluster.cluster_id]);
+              const matchMeta = MATCH_BADGE_META[cluster.match_type] || MATCH_BADGE_META.HIGH_SIMILARITY;
+              const raisedCount = cluster.students.filter((s) => s.review_status === 'QUESTION_RAISED' || s.review_status === 'CONFIRMED_COPY').length;
 
-            return (
-              <div
-                key={cluster.cluster_id}
-                className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 overflow-hidden"
-              >
-                {/* Cluster Box Header */}
+              return (
                 <div
-                  onClick={() => toggleCluster(cluster.cluster_id)}
-                  className="p-4 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                  key={cluster.cluster_id}
+                  className="rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-slate-800 overflow-hidden"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
-                          {cluster.cluster_id}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                          {cluster.question_label}
-                        </span>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                          {cluster.problem_title}
-                        </h3>
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                          {cluster.lang}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${matchMeta.cls}`}>
-                          {matchMeta.label} ({cluster.similarity_pct}%)
-                        </span>
+                  {/* Cluster Box Header */}
+                  <div
+                    onClick={() => toggleCluster(cluster.cluster_id)}
+                    className="p-4 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+                            {cluster.cluster_id}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                            {cluster.question_label}
+                          </span>
+                          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                            {cluster.problem_title}
+                          </h3>
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                            {cluster.lang}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${matchMeta.cls}`}>
+                            {matchMeta.label} ({cluster.similarity_pct}%)
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+                          <span className="font-semibold text-rose-600 dark:text-rose-400">
+                            Submitted by {cluster.total_matching_students} student{cluster.total_matching_students === 1 ? '' : 's'}
+                          </span>
+                          {cluster.external_peer_count > 0 && (
+                            <span>
+                              ({cluster.scoped_student_count} in your scope + {cluster.external_peer_count} external peer{cluster.external_peer_count === 1 ? '' : 's'})
+                            </span>
+                          )}
+                          {raisedCount > 0 && (
+                            <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                              • {raisedCount}/{cluster.scoped_student_count} questioned
+                            </span>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
-                        <span className="font-semibold text-rose-600 dark:text-rose-400">
-                          Submitted by {cluster.total_matching_students} student{cluster.total_matching_students === 1 ? '' : 's'}
-                        </span>
-                        {cluster.external_peer_count > 0 && (
-                          <span>
-                            ({cluster.scoped_student_count} in your scope + {cluster.external_peer_count} external peer{cluster.external_peer_count === 1 ? '' : 's'})
-                          </span>
-                        )}
-                        {raisedCount > 0 && (
-                          <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                            • {raisedCount}/{cluster.scoped_student_count} questioned
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setInspectTarget({
-                            cluster,
-                            primaryStudent: cluster.students[0],
-                            compareStudent: cluster.students.length > 1 ? cluster.students[1] : null,
-                          })
-                        }
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <GitCompare size={13} />
-                        <span>Inspect Code</span>
-                      </button>
-                      {canModifyReviews && (
+                      <div className="flex flex-wrap items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          onClick={() => openReviewModal(cluster, cluster.students)}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center gap-1.5 cursor-pointer"
+                          onClick={() =>
+                            setInspectTarget({
+                              cluster,
+                              primaryStudent: cluster.students[0],
+                              compareStudent: cluster.students.length > 1 ? cluster.students[1] : null,
+                            })
+                          }
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer"
                         >
-                          <AlertTriangle size={13} />
-                          <span>Question Cluster</span>
+                          <GitCompare size={13} />
+                          <span>Inspect Code</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => toggleCluster(cluster.cluster_id)}
-                        aria-label={isExpanded ? 'Collapse cluster' : 'Expand cluster'}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
-                      >
-                        {isExpanded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
-                      </button>
+                        {canModifyReviews && (
+                          <button
+                            type="button"
+                            onClick={() => openReviewModal(cluster, cluster.students)}
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <AlertTriangle size={13} />
+                            <span>Question Cluster</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => toggleCluster(cluster.cluster_id)}
+                          aria-label={isExpanded ? 'Collapse cluster' : 'Expand cluster'}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                        >
+                          {isExpanded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Expanded Matched Students + Code */}
-                {isExpanded && (
-                  <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0e1422] p-3.5 sm:p-4 space-y-3.5">
-                    {/* Mobile Cards */}
-                    <div className="sm:hidden space-y-2.5">
-                      {cluster.students.map((st, idx) => {
-                        const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
-                        return (
-                          <div key={st.student_id} className="p-3 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[11px] font-mono text-slate-400">#{idx + 1}</span>
-                                  <span className="font-bold text-xs text-slate-900 dark:text-white">{st.name}</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 mt-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopy(`m-reg-${st.student_id}`, st.reg_no)}
-                                    className="hover:text-brand-600 flex items-center gap-1 cursor-pointer"
-                                  >
-                                    <span>{st.reg_no}</span>
-                                    {copiedKey === `m-reg-${st.student_id}` ? <Check size={10} className="text-emerald-500" /> : <Copy size={10} />}
-                                  </button>
-                                  <span>{st.dept} / {st.year}</span>
-                                </div>
-                              </div>
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${revMeta.cls}`}>
-                                {revMeta.label}
-                              </span>
-                            </div>
+                  {/* Expanded Matched Students + Code */}
+                  {isExpanded && (() => {
+                    const showAllSt = Boolean(showAllStudentsByCluster[cluster.cluster_id]);
+                    const visibleStudents = showAllSt ? cluster.students : cluster.students.slice(0, 12);
+                    const hiddenCount = Math.max(0, cluster.students.length - visibleStudents.length);
 
-                            {st.question_note && (
-                              <p className="text-[11px] text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-800/60">
-                                Question: {st.question_note}
-                              </p>
-                            )}
-
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-                              <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
-                                Match: <strong>{st.similarity_pct}%</strong> • Sub {st.submission_id || '—'}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setInspectTarget({
-                                      cluster,
-                                      primaryStudent: st,
-                                      compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
-                                    })
-                                  }
-                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
-                                >
-                                  Code
-                                </button>
-                                {canModifyReviews && (
-                                  <button
-                                    type="button"
-                                    onClick={() => openReviewModal(cluster, [st])}
-                                    className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white cursor-pointer"
-                                  >
-                                    Question
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Desktop Table */}
-                    <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] overflow-hidden">
-                      <div className="max-h-[440px] overflow-y-auto stylish-scrollbar">
-                        <table className="w-full table-fixed text-left border-collapse text-xs">
-                          <colgroup>
-                            <col className="w-12" />
-                            <col className="w-[26%]" />
-                            <col className="w-[13%]" />
-                            <col className="w-[14%]" />
-                            <col className="w-[7%]" />
-                            <col className="w-[9%]" />
-                            <col className="w-[18%]" />
-                            <col className="w-[168px]" />
-                          </colgroup>
-                          <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-[#161e2e]">
-                            <tr className="border-b border-slate-200 dark:border-slate-800 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                              <th className="py-2 px-2.5 text-center">S.No</th>
-                              <th className="py-2 px-3">Student</th>
-                              <th className="py-2 px-3">Dept / Year</th>
-                              <th className="py-2 px-3">Submission</th>
-                              <th className="py-2 px-2 text-center">Q.No</th>
-                              <th className="py-2 px-2 text-center">Match %</th>
-                              <th className="py-2 px-3">Status / Question</th>
-                              <th className="py-2 px-3 text-right">Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                            {cluster.students.map((st, idx) => {
-                              const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
-                              return (
-                                <tr key={st.student_id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
-                                  <td className="py-2 px-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
-                                  <td className="py-2 px-3 min-w-0">
-                                    <div className="font-semibold text-slate-900 dark:text-white truncate" title={st.name}>
-                                      {st.name}
-                                    </div>
+                    return (
+                    <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#111318] p-3.5 sm:p-4 space-y-3.5">
+                      {/* Mobile Cards */}
+                      <div className="sm:hidden space-y-2.5">
+                        {visibleStudents.map((st, idx) => {
+                          const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
+                          return (
+                            <div key={st.student_id} className="p-3.5 rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-slate-800 space-y-2.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">#{idx + 1}</span>
+                                    <span className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug">{st.name}</span>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono mt-1">
                                     <button
                                       type="button"
-                                      onClick={() => handleCopy(`d-reg-${st.student_id}`, st.reg_no)}
-                                      className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-1 cursor-pointer mt-0.5"
-                                      title="Copy register number"
+                                      onClick={() => handleCopy(`m-reg-${st.student_id}`, st.reg_no)}
+                                      className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold hover:text-brand-600 flex items-center gap-1 cursor-pointer"
                                     >
                                       <span>{st.reg_no}</span>
-                                      {copiedKey === `d-reg-${st.student_id}` && <Check size={10} className="text-emerald-500" />}
+                                      {copiedKey === `m-reg-${st.student_id}` ? <Check size={10} className="text-emerald-500" /> : <Copy size={10} className="text-slate-400" />}
                                     </button>
+                                    <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">{st.dept} / {st.year}</span>
+                                  </div>
+                                </div>
+                                <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border shrink-0 ${revMeta.cls}`}>
+                                  {revMeta.label}
+                                </span>
+                              </div>
+
+                              {st.question_note && (
+                                <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-800/60">
+                                  Question: {st.question_note}
+                                </p>
+                              )}
+
+                              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${matchPctBadgeClass(st.similarity_pct)}`}>
+                                    {st.similarity_pct}% match
+                                  </span>
+                                  {st.submission_id && (
+                                    <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
+                                      #{st.submission_id}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setInspectTarget({
+                                        cluster,
+                                        primaryStudent: st,
+                                        compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
+                                      })
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                                  >
+                                    View Code
+                                  </button>
+                                  {canModifyReviews && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openReviewModal(cluster, [st])}
+                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer"
+                                    >
+                                      Question
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Desktop Table */}
+                      <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#16191F] overflow-hidden">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="bg-slate-100 dark:bg-[#0D1015] border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                              <th className="py-3 px-3 w-12 text-center">S.No</th>
+                              <th className="py-3 px-3">Student</th>
+                              <th className="py-3 px-3">Dept / Year</th>
+                              <th className="py-3 px-3 text-center">Q.No</th>
+                              <th className="py-3 px-3 text-center">Match %</th>
+                              <th className="py-3 px-3">Status &amp; Faculty Question</th>
+                              <th className="py-3 px-3 pr-4 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                            {visibleStudents.map((st, idx) => {
+                              const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
+                              return (
+                                <tr key={st.student_id} className="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
+                                  <td className="py-3 px-3 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">{idx + 1}</td>
+                                  <td className="py-3 px-3">
+                                    <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug">{st.name}</div>
+                                    <div className="flex items-center gap-2 text-[11px] font-mono mt-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCopy(`d-reg-${st.student_id}`, st.reg_no)}
+                                        className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold hover:text-brand-600 flex items-center gap-1 cursor-pointer"
+                                        title="Copy register number"
+                                      >
+                                        <span>{st.reg_no}</span>
+                                        {copiedKey === `d-reg-${st.student_id}` && <Check size={10} className="text-emerald-500" />}
+                                      </button>
+                                      {st.submission_id && (
+                                        <span className="text-slate-600 dark:text-slate-300 font-medium">Sub #{st.submission_id}</span>
+                                      )}
+                                    </div>
                                   </td>
-                                  <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300 truncate">
-                                    {st.dept} / {st.year}
+                                  <td className="py-3 px-3">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
+                                      {st.dept} • {st.year}
+                                    </span>
                                   </td>
-                                  <td className="py-2 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300 truncate">
-                                    {st.submission_id ? `#${st.submission_id}` : '—'}
+                                  <td className="py-3 px-3 text-center">
+                                    <span className="inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                                      {cluster.question_label}
+                                    </span>
                                   </td>
-                                  <td className="py-2 px-2 text-center font-mono font-bold text-brand-600 dark:text-brand-400">
-                                    {cluster.question_label}
+                                  <td className="py-3 px-3 text-center">
+                                    <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold border ${matchPctBadgeClass(st.similarity_pct)}`}>
+                                      {st.similarity_pct}%
+                                    </span>
                                   </td>
-                                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                                    {st.similarity_pct}%
-                                  </td>
-                                  <td className="py-2 px-3 min-w-0">
-                                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${revMeta.cls}`}>
+                                  <td className="py-3 px-3">
+                                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${revMeta.cls}`}>
                                       {revMeta.label}
                                     </span>
                                     {st.question_note && (
-                                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 truncate" title={st.question_note}>
+                                      <p className="text-xs text-slate-800 dark:text-slate-200 mt-1 line-clamp-2 font-medium">
                                         {st.question_note}
                                       </p>
                                     )}
                                   </td>
-                                  <td className="py-2 px-3 text-right whitespace-nowrap">
-                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                  <td className="py-3 px-3 pr-4 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-1.5">
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -1266,17 +1562,17 @@ export const CodeSimilarityPage: React.FC = () => {
                                             compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
                                           })
                                         }
-                                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1 cursor-pointer"
                                       >
-                                        <Eye size={12} /> View Code
+                                        <Eye size={13} /> View Code
                                       </button>
                                       {canModifyReviews && (
                                         <button
                                           type="button"
                                           onClick={() => openReviewModal(cluster, [st])}
-                                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white inline-flex items-center gap-1 cursor-pointer"
+                                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white inline-flex items-center gap-1 cursor-pointer"
                                         >
-                                          <MessageSquarePlus size={12} /> Question
+                                          <MessageSquarePlus size={13} /> Question
                                         </button>
                                       )}
                                     </div>
@@ -1287,43 +1583,318 @@ export const CodeSimilarityPage: React.FC = () => {
                           </tbody>
                         </table>
                       </div>
-                    </div>
 
-                    {/* Representative Full-Height Unclipped Code View */}
-                    <CodeSnapshotBlock
-                      clusterId={cluster.cluster_id}
-                      questionLabel={cluster.question_label}
-                      lang={cluster.lang}
-                      code={cluster.canonical_code}
-                      isCopied={copiedKey === `code-${cluster.cluster_id}`}
-                      onCopy={() => handleCopy(`code-${cluster.cluster_id}`, cluster.canonical_code)}
-                    />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+                      {cluster.students.length > 12 && (
+                        <div className="flex items-center justify-between gap-2 px-1">
+                          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                            Showing {visibleStudents.length} of {cluster.students.length} matched students
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowAllStudentsByCluster((prev) => ({
+                                ...prev,
+                                [cluster.cluster_id]: !showAllSt,
+                              }))
+                            }
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#16191F] hover:bg-slate-100 dark:hover:bg-slate-800 text-brand-700 dark:text-brand-300 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors"
+                          >
+                            {showAllSt ? 'Show Top 12' : `Show Remaining ${hiddenCount} Students`}
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Representative Full-Height Unclipped Code View */}
+                      <CodeSnapshotBlock
+                        clusterId={cluster.cluster_id}
+                        questionLabel={cluster.question_label}
+                        lang={cluster.lang}
+                        code={cluster.canonical_code}
+                        isCopied={copiedKey === `code-${cluster.cluster_id}`}
+                        onCopy={() => handleCopy(`code-${cluster.cluster_id}`, cluster.canonical_code)}
+                      />
+                    </div>
+                    );
+                  })()}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {/* Native Spring Mobile Filter Swipe Drawer */}
+      {isMobileFilterOpen && typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Code Similarity Filters"
+            className="fixed inset-0 z-[9999999] flex flex-col justify-end sm:items-center sm:justify-center sm:p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="fixed inset-0 bg-slate-950/85 backdrop-blur-md"
+              onClick={() => setIsMobileFilterOpen(false)}
+            />
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 30, stiffness: 350 }}
+              className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#16191F] rounded-t-[28px] sm:rounded-[28px] shadow-2xl border-t sm:border border-slate-200/90 dark:border-white/[0.08] overflow-hidden flex flex-col max-h-[88dvh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <SwipeHandle
+                onClose={() => setIsMobileFilterOpen(false)}
+                className="pt-2.5 pb-1 sm:hidden"
+                pillClassName="bg-slate-300 dark:bg-slate-700 w-12 h-1.5"
+              />
+
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#1B1F27] shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-brand-600/10 text-brand-600 dark:text-brand-400 flex items-center justify-center border border-brand-500/20">
+                  <SlidersHorizontal size={16} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-900 dark:text-white text-sm">Filter Contest Audit</span>
+                    {activeFilterCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                        {activeFilterCount} active
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Swipe down or tap Apply when done</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterOpen(false)}
+                aria-label="Close filters"
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 stylish-scrollbar">
+              {/* Contest Session Chips */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Contest Session &amp; Date
+                </label>
+                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+                  {sessionOptions.map((opt) => {
+                    const active = opt.value === (sessionId || data?.session?.id || 0);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('selection');
+                          setSessionId(Number(opt.value));
+                          setExpandedClusters({});
+                        }}
+                        className={`w-full px-3 py-2.5 rounded-xl text-xs border flex items-center justify-between gap-2 text-left cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-brand-50 dark:bg-brand-950/50 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold'
+                            : 'bg-slate-50 dark:bg-[#16191F] border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
+                        }`}
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {opt.badge && (
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border shrink-0 ${
+                            opt.badgeTone === 'success'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                          }`}>
+                            {opt.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Department Chips */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Department
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {deptOptions.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={isHodLockedSingleDept}
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        setDept(String(opt.value));
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                        dept === opt.value
+                          ? 'bg-brand-600 text-white border-brand-600'
+                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      {opt.value === 'ALL' ? 'All Departments' : opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Year Chips */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Academic Year
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {yearOptions.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        setYear(String(opt.value));
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                        year === opt.value
+                          ? 'bg-brand-600 text-white border-brand-600'
+                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Question Selector */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Contest Question
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setQIdx(null)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      qIdx === null
+                        ? 'bg-brand-600 text-white border-brand-600'
+                        : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                    }`}
+                  >
+                    All Questions
+                  </button>
+                  {questions.map((q) => (
+                    <button
+                      key={q.q_idx}
+                      type="button"
+                      onClick={() => setQIdx(qIdx === q.q_idx ? null : q.q_idx)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                        qIdx === q.q_idx
+                          ? 'bg-brand-600 text-white border-brand-600'
+                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      {q.label} ({q.submission_count})
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Match Type & Sensitivity */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Match Type &amp; Sensitivity
+                </label>
+                <div className="flex flex-wrap gap-1.5 pb-1">
+                  {[
+                    { id: 'ALL', label: 'All Types' },
+                    { id: 'EXACT_COPY', label: 'Exact Copy' },
+                    { id: 'RENAMED_CLONE', label: 'Renamed Clone' },
+                    { id: 'HIGH_SIMILARITY', label: 'High Match' },
+                  ].map((mt) => (
+                    <button
+                      key={mt.id}
+                      type="button"
+                      onClick={() => setMatchType(mt.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                        matchType === mt.id
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
+                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      {mt.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="space-y-1.5">
+                  {sensitivityOptions.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setMinSimilarity(Number(opt.value))}
+                      className={`w-full px-3 py-2 rounded-xl text-xs border flex items-center justify-between gap-2 text-left cursor-pointer ${
+                        minSimilarity === opt.value
+                          ? 'bg-brand-50 dark:bg-brand-950/50 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold'
+                          : 'bg-slate-50 dark:bg-[#16191F] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      <span className="text-[10.5px] font-mono font-bold">{opt.badge}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 p-4 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] shrink-0" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))' }}>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-[#111318] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw size={13} />
+                <span>Reset</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterOpen(false)}
+                className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer"
+              >
+                Apply Filters ({visibleClusters.length} Clusters)
+              </button>
+            </div>
+            </motion.div>
+          </div>
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* Side-by-Side Code Comparison Modal */}
       {inspectTarget && typeof document !== 'undefined' && createPortal(
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[999999] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5"
+          className="fixed inset-0 z-[999999] bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-5"
           onClick={(e) => e.target === e.currentTarget && setInspectTarget(null)}
         >
-          <div className="w-full max-w-6xl max-h-[92dvh] rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3.5 sm:px-5 border-b border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="w-full max-w-6xl max-h-[94dvh] rounded-t-[26px] sm:rounded-2xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+            <SwipeHandle onClose={() => setInspectTarget(null)} className="pt-2.5 pb-1 lg:hidden" pillClassName="bg-slate-300 dark:bg-slate-700 w-12 h-1.5" />
+            <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-brand-600 text-white">
                     {inspectTarget.cluster.cluster_id}
                   </span>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                    Side-by-Side Submission Comparison — {inspectTarget.cluster.question_label}: {inspectTarget.cluster.problem_title}
+                    Code Comparison — {inspectTarget.cluster.question_label}: {inspectTarget.cluster.problem_title}
                   </h2>
                 </div>
               </div>
@@ -1337,54 +1908,73 @@ export const CodeSimilarityPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Mobile Switcher Between Student 1 & Peer 2 */}
+            <div className="lg:hidden grid grid-cols-2 gap-1.5 p-2.5 bg-slate-50 dark:bg-[#0D1015] border-b border-slate-200 dark:border-slate-800 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileComparePane('primary')}
+                className={`px-2.5 py-2 rounded-xl text-xs font-semibold truncate border cursor-pointer ${
+                  mobileComparePane === 'primary'
+                    ? 'bg-brand-600 text-white border-brand-600'
+                    : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                1. {inspectTarget.primaryStudent.name}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileComparePane('peer')}
+                className={`px-2.5 py-2 rounded-xl text-xs font-semibold truncate border cursor-pointer ${
+                  mobileComparePane === 'peer'
+                    ? 'bg-brand-600 text-white border-brand-600'
+                    : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                2. {inspectTarget.compareStudent ? inspectTarget.compareStudent.name : 'Matched Peer'}
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Pane 1: Primary Student */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col bg-[#0b101b]">
-                <div className="px-3.5 py-2.5 bg-[#111827] border-b border-slate-800 flex items-center justify-between gap-2">
+              <div className={`${mobileComparePane === 'primary' ? 'flex' : 'hidden lg:flex'} rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex-col bg-[#0D1015]`}>
+                <div className="px-3.5 py-2.5 bg-[#16191F] border-b border-slate-800 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-white truncate">
                       {inspectTarget.primaryStudent.name} ({inspectTarget.primaryStudent.reg_no})
                     </div>
-                    <div className="text-[11px] font-mono text-slate-400">
+                    <div className="text-[11px] font-mono text-slate-300">
                       {inspectTarget.primaryStudent.dept} / {inspectTarget.primaryStudent.year} • {inspectTarget.primaryStudent.lang} • Match {inspectTarget.primaryStudent.similarity_pct}%
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-400 shrink-0">
+                  <span className="text-[11px] font-mono text-slate-300 shrink-0">
                     #{inspectTarget.primaryStudent.submission_id || '—'}
                   </span>
                 </div>
-                <pre className="p-3.5 text-xs leading-relaxed font-mono text-slate-200 overflow-auto max-h-[55dvh] stylish-scrollbar">
+                <pre className="p-3.5 text-xs leading-relaxed font-mono text-slate-100 overflow-auto max-h-[60dvh] stylish-scrollbar">
                   <code>{inspectTarget.primaryStudent.code}</code>
                 </pre>
               </div>
 
-              {/* Pane 2: Selectable Peer Student */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col bg-[#0b101b]">
-                <div className="px-3.5 py-2 bg-[#111827] border-b border-slate-800 flex items-center justify-between gap-2">
+              {/* Pane 2: Searchable Custom Peer Student Selector */}
+              <div className={`${mobileComparePane === 'peer' ? 'flex' : 'hidden lg:flex'} rounded-xl border border-slate-200 dark:border-slate-800 flex-col bg-[#0D1015]`}>
+                <div className="px-3.5 py-2 bg-[#16191F] border-b border-slate-800 flex items-center justify-between gap-2 rounded-t-xl">
                   {inspectTarget.cluster.students.length > 1 ? (
-                    <select
-                      value={inspectTarget.compareStudent?.student_id || ''}
-                      onChange={(e) => {
-                        const found = inspectTarget.cluster.students.find((s) => s.student_id === Number(e.target.value)) || null;
-                        setInspectTarget((prev) => prev ? { ...prev, compareStudent: found } : null);
-                      }}
-                      className="w-full h-8 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-700 text-white"
-                    >
-                      {inspectTarget.cluster.students
-                        .filter((s) => s.student_id !== inspectTarget.primaryStudent.student_id)
-                        .map((s) => (
-                          <option key={s.student_id} value={s.student_id}>
-                            Compare with: {s.name} ({s.reg_no}) — {s.dept} {s.year} ({s.similarity_pct}%)
-                          </option>
-                        ))}
-                    </select>
+                    <ComparePeerSelector
+                      peers={inspectTarget.cluster.students.filter(
+                        (s) => s.student_id !== inspectTarget.primaryStudent.student_id
+                      )}
+                      selectedPeer={inspectTarget.compareStudent}
+                      onSelect={(found) =>
+                        setInspectTarget((prev) => (prev ? { ...prev, compareStudent: found } : null))
+                      }
+                    />
                   ) : (
                     <span className="text-xs font-medium text-slate-300">
                       Matched with {inspectTarget.cluster.external_peer_count} peer(s) outside your mentor scope
                     </span>
                   )}
                 </div>
-                <pre className="p-3.5 text-xs leading-relaxed font-mono text-slate-200 overflow-auto max-h-[55dvh] stylish-scrollbar">
+                <pre className="p-3.5 text-xs leading-relaxed font-mono text-slate-100 overflow-auto max-h-[60dvh] stylish-scrollbar rounded-b-xl">
                   <code>{inspectTarget.compareStudent ? inspectTarget.compareStudent.code : inspectTarget.cluster.canonical_code}</code>
                 </pre>
               </div>
@@ -1399,11 +1989,12 @@ export const CodeSimilarityPage: React.FC = () => {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[999999] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+          className="fixed inset-0 z-[999999] bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-5"
           onClick={(e) => !savingReview && e.target === e.currentTarget && setReviewTarget(null)}
         >
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full sm:max-w-lg rounded-t-[26px] sm:rounded-2xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <SwipeHandle onClose={() => !savingReview && setReviewTarget(null)} className="pt-2.5 pb-1 sm:hidden" pillClassName="bg-slate-300 dark:bg-slate-700 w-12 h-1.5" />
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
                   Raise Question / Code Review
@@ -1423,7 +2014,7 @@ export const CodeSimilarityPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-5 space-y-4 overflow-y-auto stylish-scrollbar" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 1.25rem))' }}>
               {/* Target Students Preview */}
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                 {reviewTarget.students.map((st) => (
@@ -1445,8 +2036,8 @@ export const CodeSimilarityPage: React.FC = () => {
                   {[
                     { id: 'QUESTION_RAISED', label: 'Question Raised' },
                     { id: 'CONFIRMED_COPY', label: 'Confirmed Copy' },
-                    { id: 'DISMISSED', label: 'Dismissed' },
-                    { id: 'FLAGGED', label: 'Flagged' },
+                    { id: 'DISMISSED', label: 'Cleared' },
+                    { id: 'FLAGGED', label: 'Needs Review' },
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -1454,7 +2045,7 @@ export const CodeSimilarityPage: React.FC = () => {
                       onClick={() => setReviewStatus(opt.id)}
                       className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer transition-colors ${reviewStatus === opt.id
                         ? 'bg-brand-600 text-white border-brand-600'
-                        : 'bg-slate-50 dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                         }`}
                     >
                       {opt.label}
@@ -1473,7 +2064,7 @@ export const CodeSimilarityPage: React.FC = () => {
                   value={reviewNote}
                   onChange={(e) => setReviewNote(e.target.value)}
                   placeholder="Enter viva question or verification instruction for the student(s)..."
-                  className="w-full p-3 rounded-xl text-xs bg-slate-50 dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                  className="w-full p-3 rounded-xl text-xs bg-slate-50 dark:bg-[#16191F] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {QUESTION_PRESETS.map((preset, i) => (
