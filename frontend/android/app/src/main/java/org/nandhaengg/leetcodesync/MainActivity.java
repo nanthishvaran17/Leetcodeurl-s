@@ -26,6 +26,10 @@ public class MainActivity extends BridgeActivity {
     private static final String KEY_DARK_MODE = "is_dark_mode";
     public static volatile boolean isAppInForeground = false;
     private volatile boolean currentDarkMode = true;
+    private volatile boolean customBarsActive = false;
+    private volatile String customStatusHex = "#071324";
+    private volatile String customNavHex = "#002B49";
+    private volatile boolean customLightIcons = false;
 
     @Override
     public void onResume() {
@@ -98,6 +102,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void setDarkMode(final boolean isDark) {
             currentDarkMode = isDark;
+            customBarsActive = false;
             try {
                 getSharedPreferences(THEME_PREFS, MODE_PRIVATE)
                     .edit()
@@ -105,6 +110,43 @@ public class MainActivity extends BridgeActivity {
                     .apply();
             } catch (Exception ignored) {}
             runOnUiThread(() -> applyStatusBarThemeColors(isDark));
+        }
+
+        @JavascriptInterface
+        public void setSystemBarsColor(final String statusHex, final String navHex, final boolean lightIcons) {
+            customStatusHex = statusHex;
+            customNavHex = navHex;
+            customLightIcons = lightIcons;
+            customBarsActive = true;
+            runOnUiThread(() -> applyCustomSystemBarColors(statusHex, navHex, lightIcons));
+        }
+    }
+
+    private void applyCustomSystemBarColors(String statusHex, String navHex, boolean lightIcons) {
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+            int statusColor = Color.parseColor(statusHex);
+            int navColor = Color.parseColor(navHex);
+            View contentRoot = findViewById(android.R.id.content);
+            if (contentRoot != null) {
+                contentRoot.setBackgroundColor(statusColor);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                window.setStatusBarColor(statusColor);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                window.setNavigationBarColor(navColor);
+            }
+            WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+            if (controller != null) {
+                controller.setAppearanceLightStatusBars(lightIcons);
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    controller.setAppearanceLightNavigationBars(lightIcons);
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Custom system bar color sync note: " + e.getMessage());
         }
     }
 
@@ -168,7 +210,11 @@ public class MainActivity extends BridgeActivity {
                 controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_DEFAULT);
             }
 
-            applyStatusBarThemeColors(currentDarkMode);
+            if (customBarsActive) {
+                applyCustomSystemBarColors(customStatusHex, customNavHex, customLightIcons);
+            } else {
+                applyStatusBarThemeColors(currentDarkMode);
+            }
 
             View contentRoot = findViewById(android.R.id.content);
             if (contentRoot != null) {

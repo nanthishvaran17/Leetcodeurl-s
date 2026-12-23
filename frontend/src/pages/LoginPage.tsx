@@ -45,10 +45,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     return () => window.removeEventListener('resize', checkViewport);
   }, []);
 
+  // Native Android Login screen bar blend (matches campus aerial gradient instead of stark white/black strips)
+  useEffect(() => {
+    if (!isCapacitorNative()) return;
+    const bridge = (window as any)?.NecNativeTheme;
+    if (bridge?.setSystemBarsColor) {
+      try {
+        bridge.setSystemBarsColor('#071324', '#002B49', false);
+      } catch { }
+    }
+    return () => {
+      if (bridge?.setDarkMode) {
+        try {
+          bridge.setDarkMode(document.documentElement.classList.contains('dark'));
+        } catch { }
+      }
+    };
+  }, []);
+
   // Fix for mobile overscroll showing white body background
   useEffect(() => {
     const originalBg = document.body.style.backgroundColor;
-    document.body.style.setProperty('background-color', 'var(--bg-page)', 'important');
+    document.body.style.setProperty('background-color', isDesktopViewport ? 'var(--bg-page)' : '#002B49', 'important');
     return () => {
       document.body.style.backgroundColor = originalBg;
       // also remove the property if it was empty originally
@@ -56,7 +74,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         document.body.style.removeProperty('background-color');
       }
     };
-  }, []);
+  }, [isDesktopViewport]);
 
   // Proactive server pre-warm ONLY inside Capacitor native APK (web already hit live origin for index.html)
   useEffect(() => {
@@ -90,9 +108,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const [webPasskeySupported, setWebPasskeySupported] = useState(false);
   const [biometricLoading, setBiometricLoading] = useState(false);
   const bioAutoPromptedRef = useRef(false);
-  const credPromptedRef = useRef(false);
-  const credFocusPromptedRef = useRef(false);
-  const credManagerAutoFilledRef = useRef<{ username: string; password: string } | null>(null);
 
   const getAndroidCredentialManager = () => {
     try {
@@ -259,43 +274,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     return `${maskedName}@${domain}`;
   };
 
-  const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, fullName?: string, accessToken?: string) => {
-    // 1. Web browsers only: trigger Chrome / OS "Save password?" prompt asynchronously (skip inside Capacitor localhost WebView)
-    if (!isCapacitorNative()) {
-      try {
-        const PasswordCredentialCtor = (window as any).PasswordCredential;
-        if (rememberMe && cleanUser && cleanPass && PasswordCredentialCtor && navigator.credentials?.store) {
-          const iconUrl = typeof window !== 'undefined' && window.location?.origin
-            ? `${window.location.origin}/android-chrome-192x192.png`
-            : undefined;
-          const cred = new PasswordCredentialCtor({
-            id: cleanUser,
-            password: cleanPass,
-            name: fullName || cleanUser,
-            ...(iconUrl ? { iconURL: iconUrl } : {}),
-          });
-          void navigator.credentials.store(cred).catch(() => { });
-        }
-      } catch { }
-    }
-
-    // 2. Native Android Google Password Manager (Credential Manager) Save sheet (displays app icon + "Nandha LeetCode Tracker")
+  const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, _fullName?: string, accessToken?: string) => {
+    // 1. Commit Android OS Autofill session silently so Gboard/OS keyboard Key suggestion chip updates natively
     if (rememberMe && cleanUser && cleanPass && isCapacitorNative()) {
       const cm = getAndroidCredentialManager();
-      if (cm) {
+      if (cm?.commitAutofill) {
         try {
-          const prevFilled = credManagerAutoFilledRef.current;
-          const isSameAsAutofilled = Boolean(
-            prevFilled &&
-            prevFilled.username.trim().toLowerCase() === cleanUser.trim().toLowerCase() &&
-            prevFilled.password === cleanPass
-          );
-          if (!isSameAsAutofilled && cm.savePassword) {
-            await Promise.race([
-              cm.savePassword({ username: cleanUser, password: cleanPass }).catch(() => null),
-              new Promise((resolve) => setTimeout(resolve, 12000)),
-            ]);
-          }
+          void cm.commitAutofill().catch(() => { });
         } catch { }
       }
     }
@@ -462,75 +447,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const bioQuickSignInRef = useRef(handleBiometricQuickSignIn);
   bioQuickSignInRef.current = handleBiometricQuickSignIn;
 
-  const handleCredentialManagerSignIn = useCallback(async (isAutoLaunch = false) => {
-    if (!isCapacitorNative()) return;
-    const cm = getAndroidCredentialManager();
-    if (!cm?.getSavedPassword) {
-      if (!isAutoLaunch) {
-        setError('Google Password Manager is unavailable on this device.');
-      }
-      return;
-    }
-    if (!isAutoLaunch) {
-      setError('');
-      setSuccessMsg('');
-    }
-    setBiometricLoading(true);
-    try {
-      const credRes = await cm.getSavedPassword();
-      if (!credRes?.found || !credRes.username || !credRes.password) {
-        if (!isAutoLaunch && !credRes?.cancelled) {
-          setError('No saved password found in Google Password Manager yet. Sign in once to save it.');
-        }
-        return;
-      }
-
-      const savedUser = String(credRes.username).trim();
-      const savedPass = String(credRes.password);
-      credManagerAutoFilledRef.current = { username: savedUser, password: savedPass };
-      setUsername(savedUser);
-      setPassword(savedPass);
-      setRememberMe(true);
-      setAuthStatusText('Signing in with Google Password Manager...');
-
-      const loginRes = await api.post('/auth/login', {
-        username: savedUser.toLowerCase(),
-        password: savedPass,
-      }, { timeout: 60000 });
-
-      if (loginRes.data?.require_2fa) {
-        setTwoFactorPending(true);
-        setTwoFactorTempToken(loginRes.data.two_factor_temp_token || '');
-        setTwoFactorDigits(['', '', '', '', '', '']);
-        setSuccessMsg('Password filled. Enter your 6-digit authenticator code.');
-        return;
-      }
-      if (loginRes.data?.access_token) {
-        await persistCredentialsForSaveAndBiometric(savedUser, savedPass, loginRes.data.user?.full_name, loginRes.data.access_token);
-        sessionStorage.setItem('nec_skip_bio_lock_once', '1');
-        login(loginRes.data.access_token, loginRes.data.user);
-        onSuccess();
-      }
-    } catch (err: any) {
-      if (!isAutoLaunch) {
-        setError(extractCleanErrorMessage(err, 'Could not sign in with saved password.'));
-      }
-    } finally {
-      setBiometricLoading(false);
-      setAuthStatusText('');
-    }
-  }, [login, onSuccess]);
-
-  const credSignInRef = useRef(handleCredentialManagerSignIn);
-  credSignInRef.current = handleCredentialManagerSignIn;
-
-  const handleCredentialFieldFocus = useCallback(() => {
-    if (!isCapacitorNative()) return;
-    if (loading || biometricLoading || password || credFocusPromptedRef.current) return;
-    credFocusPromptedRef.current = true;
-    credSignInRef.current(true);
-  }, [loading, biometricLoading, password]);
-
   // Load remembered username (and purge any legacy plaintext password key) on mount
   useEffect(() => {
     try {
@@ -544,7 +460,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
 
     if (isCapacitorNative()) {
       import('@capgo/capacitor-native-biometric').then(async ({ NativeBiometric }) => {
-        let bioPrompted = false;
         try {
           const avail = await NativeBiometric.isAvailable({ useFallback: true });
           if (avail.isAvailable) {
@@ -561,23 +476,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             setHasSavedBiometric(ready);
             if (ready && !bioAutoPromptedRef.current && localStorage.getItem('biometric_app_lock') !== 'false') {
               bioAutoPromptedRef.current = true;
-              bioPrompted = true;
               setTimeout(() => { bioQuickSignInRef.current(true); }, 50);
             }
           }
         } catch { }
-
-        // If no local biometric session is active, automatically check Google Password Manager saved accounts
-        if (!bioPrompted && !credPromptedRef.current) {
-          credPromptedRef.current = true;
-          setTimeout(() => { credSignInRef.current(true); }, 80);
-        }
-      }).catch(() => {
-        if (!credPromptedRef.current) {
-          credPromptedRef.current = true;
-          setTimeout(() => { credSignInRef.current(true); }, 80);
-        }
-      });
+      }).catch(() => { });
     } else {
       setWebPasskeySupported(typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function');
     }
@@ -915,8 +818,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         reset_token: forgotResetToken.trim(),
         new_password: newPassword
       });
-      credManagerAutoFilledRef.current = null;
-      credFocusPromptedRef.current = false;
       setForgotStep('success');
       setSuccessMsg('Your password has been successfully updated!');
     } catch (err: any) {
@@ -1394,7 +1295,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type="text"
                               value={username}
                               onChange={(e) => setUsername(e.target.value)}
-                              onFocus={handleCredentialFieldFocus}
                               placeholder="username or email"
                               autoComplete="username"
                               autoCapitalize="none"
@@ -1417,7 +1317,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type={showPassword ? "text" : "password"}
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
-                              onFocus={handleCredentialFieldFocus}
                               placeholder="••••••••"
                               autoComplete="current-password"
                               enterKeyHint="done"
@@ -1471,18 +1370,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             </>
                           )}
                         </button>
-
-                        {isCapacitorNative() && (
-                          <button
-                            type="button"
-                            disabled={loading || biometricLoading}
-                            onClick={() => handleCredentialManagerSignIn(false)}
-                            className="mt-2.5 w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                          >
-                            <Lock size={15} className="text-[#0284C7]" />
-                            <span>{biometricLoading ? 'Opening Saved Accounts...' : 'Use Google Saved Password'}</span>
-                          </button>
-                        )}
 
                         {webPasskeySupported && !nativeBioAvailable && (
                           <button
@@ -1943,31 +1830,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
               <p className="copyright-line">
                 &copy; 2026 Nandha Engineering College. All rights reserved.
               </p>
-              <div className="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400 my-1">
-                <a
-                  href="/privacy"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.history.pushState({ legalPage: '/privacy' }, '', '/privacy');
-                    window.dispatchEvent(new PopStateEvent('popstate'));
-                  }}
-                  className="hover:text-blue-600 dark:hover:text-blue-400 underline underline-offset-2 transition-colors cursor-pointer"
-                >
-                  Privacy Policy
-                </a>
-                <span aria-hidden="true">·</span>
-                <a
-                  href="/terms"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.history.pushState({ legalPage: '/terms' }, '', '/terms');
-                    window.dispatchEvent(new PopStateEvent('popstate'));
-                  }}
-                  className="hover:text-blue-600 dark:hover:text-blue-400 underline underline-offset-2 transition-colors cursor-pointer"
-                >
-                  Terms of Service
-                </a>
-              </div>
               <p className="tagline-line">
                 LEARN | SERVE | SUCCEED
               </p>
@@ -1982,31 +1844,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         <p className="copyright-line">
           &copy; 2026 Nandha Engineering College. All rights reserved.
         </p>
-        <div className="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400 my-1">
-          <a
-            href="/privacy"
-            onClick={(e) => {
-              e.preventDefault();
-              window.history.pushState({ legalPage: '/privacy' }, '', '/privacy');
-              window.dispatchEvent(new PopStateEvent('popstate'));
-            }}
-            className="hover:text-blue-600 dark:hover:text-blue-400 underline underline-offset-2 transition-colors cursor-pointer"
-          >
-            Privacy Policy
-          </a>
-          <span aria-hidden="true">·</span>
-          <a
-            href="/terms"
-            onClick={(e) => {
-              e.preventDefault();
-              window.history.pushState({ legalPage: '/terms' }, '', '/terms');
-              window.dispatchEvent(new PopStateEvent('popstate'));
-            }}
-            className="hover:text-blue-600 dark:hover:text-blue-400 underline underline-offset-2 transition-colors cursor-pointer"
-          >
-            Terms of Service
-          </a>
-        </div>
         <p className="tagline-line">
           LEARN | SERVE | SUCCEED
         </p>

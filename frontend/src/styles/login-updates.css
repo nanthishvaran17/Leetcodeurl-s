@@ -140,8 +140,8 @@ body,
 .mobile-footer-float {
   width: 100% !important;
   text-align: center !important;
-  padding: 10px 16px max(10px, env(safe-area-inset-bottom, 10px)) 16px !important;
-  margin-top: auto !important;
+  padding: 6px 16px max(8px, env(safe-area-inset-bottom, 8px)) 16px !important;
+  margin-top: 6px !important;
   flex-shrink: 0 !important;
   color: #FFFFFF !important;
   background: transparent !important;
@@ -151,12 +151,12 @@ body,
 }
 
 .mobile-footer-float .copyright-line {
-  color: #FFFFFF !important;
+  color: #E2E8F0 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .mobile-footer-float .tagline-line {
-  color: #FFFFFF !important;
+  color: #7DD3FC !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
@@ -176,7 +176,7 @@ body,
     height: auto !important;
     width: 100% !important;
     max-width: 100% !important;
-    padding: max(14px, env(safe-area-inset-top, 14px)) 12px max(14px, env(safe-area-inset-bottom, 14px)) 12px !important;
+    padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(12px, env(safe-area-inset-bottom, 12px)) 12px !important;
     margin: 0 !important;
     display: flex !important;
     flex-direction: column !important;
@@ -195,7 +195,7 @@ body,
     text-align: center !important;
     width: 100% !important;
     margin-top: 0 !important;
-    margin-bottom: 14px !important;
+    margin-bottom: 10px !important;
     flex-shrink: 0 !important;
     z-index: 10 !important;
   }
@@ -251,7 +251,7 @@ body,
   .panel-right {
     min-height: 0 !important;
     height: auto !important;
-    padding: 1.45rem 1.25rem 1.25rem 1.25rem !important;
+    padding: 1.25rem 1.2rem 1.05rem 1.2rem !important;
     flex: 0 1 auto !important;
     display: flex !important;
     flex-direction: column !important;
@@ -496,7 +496,7 @@ body,
 .login-page-container.is-capacitor .panel-right {
   box-sizing: border-box !important;
   min-width: 0 !important;
-  padding: 1.45rem 1.25rem 1.25rem 1.25rem !important;
+  padding: 1.25rem 1.2rem 1.05rem 1.2rem !important;
   display: flex !important;
   flex-direction: column !important;
 }
