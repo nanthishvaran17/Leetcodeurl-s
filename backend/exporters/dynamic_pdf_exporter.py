@@ -797,7 +797,9 @@ def export_dynamic_pdf(dataset: dict) -> bytes:
         rightMargin=margin,
         leftMargin=margin,
         topMargin=20,
-        bottomMargin=30
+        bottomMargin=30,
+        title="Nandha Engineering College — LeetCode Intelligence Export",
+        author="Nandha Engineering College (Autonomous)",
     )
 
     doc.build(

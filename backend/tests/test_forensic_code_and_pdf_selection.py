@@ -219,6 +219,10 @@ def test_session_scoped_code_and_pdf_selection():
             assert pdf_all.status_code == 200
             assert pdf_all.content.startswith(b"%PDF-")
             assert len(pdf_all.content) > len(pdf_q1.content)
+            assert b"(anonymous)" not in pdf_all.content
+            assert b"AMRUTHA M" in pdf_all.content
+            assert b"732224CC002" in pdf_all.content
+            assert b"Weekly Contest 533 Forensic Audit Report" in pdf_all.content
     finally:
         app.dependency_overrides.pop(get_db, None)
         db.close()

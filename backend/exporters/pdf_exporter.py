@@ -203,7 +203,9 @@ def export_pdf_from_dataset(dataset: dict) -> bytes:
         leftMargin=0.4 * inch,
         rightMargin=0.4 * inch,
         topMargin=0.4 * inch,
-        bottomMargin=0.4 * inch
+        bottomMargin=0.4 * inch,
+        title="Nandha Engineering College — LeetCode Performance Report",
+        author="Nandha Engineering College (Autonomous)",
     )
 
     story = []

@@ -1603,7 +1603,16 @@ def export_command_center_report_pdf(
         ]))
         elements.append(t)
 
-    doc = SimpleDocTemplate(output, pagesize=(base_width, doc_height), rightMargin=margin, leftMargin=margin, topMargin=20, bottomMargin=30)
+    doc = SimpleDocTemplate(
+        output,
+        pagesize=(base_width, doc_height),
+        rightMargin=margin,
+        leftMargin=margin,
+        topMargin=20,
+        bottomMargin=30,
+        title=f"Nandha Engineering College — {str(report_type or 'Command Center').replace('_', ' ').title()} Report",
+        author="Nandha Engineering College (Autonomous)",
+    )
     doc.build(elements, canvasmaker=NumberedCanvas, onFirstPage=add_page_decorations, onLaterPages=add_page_decorations)
 
     filter_slugs = []

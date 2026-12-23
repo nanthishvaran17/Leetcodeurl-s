@@ -79,7 +79,7 @@ def _format_lang_label(raw_lang: Optional[str]) -> str:
     return s.upper()
 
 
-def _make_numbered_border_canvas(trace_id: str, footer_meta: str):
+def _make_numbered_border_canvas(trace_id: str, footer_meta: str, doc_title: str):
     class _ForensicBorderCanvas(pdf_canvas.Canvas):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
@@ -95,6 +95,13 @@ def _make_numbered_border_canvas(trace_id: str, footer_meta: str):
                 self.__dict__.update(state)
                 self._draw_page_chrome(idx, total_pages)
                 super().showPage()
+            try:
+                self.setTitle(doc_title)
+                self.setAuthor("Nandha Engineering College (Autonomous)")
+                self.setSubject("Official LeetCode Contest Forensic Verification Audit Report")
+                self.setCreator("Nandha LeetCode Intelligence Platform")
+            except Exception:
+                pass
             super().save()
 
         def _draw_page_chrome(self, page_num: int, total_pages: int):
@@ -172,6 +179,7 @@ def generate_forensic_audit_pdf(
     student_name = st_data["name"]
     student_reg = st_data["reg_no"]
 
+    pdf_doc_title = f"{student_name} ({student_reg}) - {c_title_name} Forensic Audit Report"
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,
@@ -180,6 +188,10 @@ def generate_forensic_audit_pdf(
         rightMargin=32,
         topMargin=32,
         bottomMargin=44,
+        title=pdf_doc_title,
+        author="Nandha Engineering College (Autonomous)",
+        subject=f"Official LeetCode Contest Forensic Verification Audit Report - {c_title_name}",
+        creator="Nandha LeetCode Intelligence Platform",
     )
 
     styles = getSampleStyleSheet()
@@ -582,6 +594,6 @@ def generate_forensic_audit_pdf(
     story.append(KeepTogether([t_audit, Spacer(1, 14), t_sig]))
 
     footer_meta = f"{contest_name} ({session_date}) • {student_reg}"
-    doc.build(story, canvasmaker=_make_numbered_border_canvas(trace_id, footer_meta))
+    doc.build(story, canvasmaker=_make_numbered_border_canvas(trace_id, footer_meta, pdf_doc_title))
     buffer.seek(0)
     return buffer.getvalue()
