@@ -1,23 +1,27 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.9.2 (VersionCode 130)**  
-**Authoritative Live Sync:** December 23, 2026 (Play Store Ready & Production Signed)  
+Latest Release: **v4.9.3 (VersionCode 131)**  
+**Authoritative Live Sync:** December 23, 2026 (Play Store Ready & Campus Server Signed)  
 
 ### Production Build Outputs:
-- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,754,647` bytes / `17.75 MB`, SHA-256: `D2B16D630DF85EDB5D1C036310BDD8182EAD4450DF8BDF4A926FBE640E8CDD12`)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,133,223` bytes / `16.13 MB`, SHA-256: `B160C93E381E62C9E4FBD6D80AAE9D71C16000C8C403170F2CE3B7D10EBED88B`)
+- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,755,713` bytes / `17.76 MB`, SHA-256: `C33B4AC37E6380512CFA914504F69395B60A336D40FDCC0FB6664175FBF7DBCE`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,135,019` bytes / `16.14 MB`, SHA-256: `ACF03A8AF1A2212C6D50B2B74702BC25ACA354E33A450D13EC515C2CE980F241`)
 - **Direct Download Links:**
-  - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.2/Nandha-LeetCode-PlayStore-Release.aab)
-  - [Nandha_LeetCode_Intelligence_v4.9.2_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.2/Nandha_LeetCode_Intelligence_v4.9.2_latest.apk)
+  - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.3/Nandha-LeetCode-PlayStore-Release.aab)
+  - [Nandha_LeetCode_Intelligence_v4.9.3_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.3/Nandha_LeetCode_Intelligence_v4.9.3_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.9.2 (Latest Production — Build 130 Play Store Release)
+### Changelog v4.9.3 (Latest Production — Build 131 Campus & Play Store Release)
+- **📦 Signed Play Store AAB & Release APK v4.9.3 (Build 131)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled `assembleRelease` & `bundleRelease` (`targetSdkVersion 36`, `minSdkVersion 24`, `versionCode 131`, `versionName 4.9.3`, R8/ProGuard active, 0 native `.so` libs / 16 KB compliant), signed with `nandha-release-key.jks`, and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
 - **🔍 Audit Log `session_id` & Null Metadata Fix (`security.py`, `auth.py`, `admin.py`, `AuditLogPage.tsx`)**: Embedded server `sid` in login/refresh JWTs and resolved authentic `AdminSession.session_id` during security auditing & historical log serialization; omitted null `denial_reason` on allowed events and surfaced `authorization_result: ALLOWED` without raw `"null"` strings in Event Attributes or JSON payload.
 - **📱 Mobile-Responsive Privacy Policy & Terms of Service (`LegalDocumentLayout.tsx`, `PrivacyPolicyPage.tsx`, `TermsOfServicePage.tsx`)**: Added safe-area top/bottom padding (`env(safe-area-inset-top)` / `env(safe-area-inset-bottom)`), sticky mobile horizontal section chips with direct scroll-to-section navigation, quick Privacy ↔ Terms switcher, compact 2x2 At-a-Glance cards, stacked mobile cards replacing horizontal overflow tables, full-width wrap-safe contact buttons, Previous/Next footer controls, and clean matte surfaces.
+- **⚡ Login & Public Stats Performance Consolidation (`auth.py`, `public.py`, `LoginPage.tsx`, `CredentialManagerPlugin.java`)**: Consolidated login DB writes into single commits, cached user department scope lookups, computed public leaderboard stats in a single pass, refined Google Password Manager field-focus prompting, and prevented localhost autofill collisions.
 - **🏫 College Campus Server Migration (`http://10.11.16.250`) (`apiConfig.ts`, `auth.py`, `main.py`, `csrf_middleware.py`, `network_security_config.xml`, `AndroidManifest.xml`, `scripts/deploy_college_server.sh`)**: Switched primary backend, CORS/CSRF allowlists, dynamic session cookie HTTPS detection, WebSocket resolution, email/report portal URLs, and Android cleartext network config (`10.11.16.250`) to the College Campus Server, and added one-command Nginx + systemd + AWS backup restore deployment script.
+
+### Changelog v4.9.2 (Build 130 Milestone)
 - **🛡️ Google Play Store User Data Compliance (`LoginPage.tsx`, `AccountProfileSettings.tsx`)**: Added clickable in-app **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`) links directly in both desktop & mobile Sign-In footers (accessible before login) and inside **Settings → Privacy & Permissions** (`Legal & Data Policy` card), routing seamlessly inside Capacitor WebView with clean Back navigation.
-- **📦 Signed Play Store AAB & Release APK v4.9.2 (Build 130)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled `assembleRelease` & `bundleRelease` (`targetSdkVersion 36`, `minSdkVersion 24`, `versionCode 130`, `versionName 4.9.2`, R8/ProGuard active, 0 native `.so` libs / 16 KB compliant), signed with `nandha-release-key.jks` (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
+- **📦 Signed Play Store AAB & Release APK v4.9.2 (Build 130)**: Built & signed `Nandha-LeetCode-PlayStore-Release.aab` (`17,754,647` bytes) & APK (`16,133,223` bytes).
 
 ### Changelog v4.9.1 (Build 129 Milestone)
 - **📱 Compare Arena Mobile Card & Matte Graphite UI (`ComparePage.tsx`)**: Unified Student vs Student and Group & Batch cards on mobile (equal switcher buttons, uniform `lg:hidden` breakpoint, matching selector/winner/tab card dimensions, fixed `w-full sm:w-[440px]` dropdown width hint), removed neon/rainbow tinted dark tiles, and standardized all comparison bars onto a crisp Blue vs Teal palette with neutral matte `#16191F` / `#1C2029` surfaces.

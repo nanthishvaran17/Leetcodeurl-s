@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v11.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
+<a href="http://10.11.16.250"><img src="docs/assets/hero_v11.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
 
 <br/>
 
-<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.9.2" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.9.2 (Build 130)" width="198" /></a>&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="198" /></a></p>
+<p align="center"><a href="http://10.11.16.250"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.9.3" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.9.3 (Build 131)" width="198" /></a>&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="198" /></a></p>
 
 <p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security_v4.svg" alt="Zero-Trust Security" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license_v4.svg" alt="MIT License" /></a> <img src="docs/assets/badges/pill_python_v4.svg" alt="Python 3.12+" /> <img src="docs/assets/badges/pill_fastapi_v4.svg" alt="FastAPI" /> <img src="docs/assets/badges/pill_react_v4.svg" alt="React 18 & TypeScript" /> <img src="docs/assets/badges/pill_capacitor_v4.svg" alt="Capacitor 7" /> <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart_v4.svg" alt="Quick Start" /></a></p>
 
@@ -136,10 +136,10 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
     <td width="50%" valign="top">
 
 ### Security, Telemetry & Clients
-* **Google Password Manager & Passkeys**: Native Android Credential Manager (`androidx.credentials`), Digital Asset Links (`/.well-known/assetlinks.json`), Android Keystore Biometrics, WebAuthn Passkeys, and TOTP 2FA.
-* **Matte Graphite UI & Feature Tour**: Clean dark/light matte graphite interface, first-open *What's New* spotlight tour, non-blocking background auth notifications, and Play Store compliant in-app Privacy Policy & Account Deletion controls.
-* **Host Telemetry & Cloud Sync**: Live EC2 storage/RAM/CPU telemetry, daily 02:00 AM IST cloud cron sync, and DB-persisted HMAC controls.
-* **Multi-Platform Clients**: React 18 Web PWA, Capacitor 7 Signed Android APK & Play Store AAB (`v4.9.2`, Build 130, Target SDK 36), and Electron 44 Windows Desktop app.
+* **Google Password Manager & Passkeys**: Native Android Credential Manager (`androidx.credentials`), autofill focus-safe prompting, Digital Asset Links (`/.well-known/assetlinks.json`), Android Keystore Biometrics, WebAuthn Passkeys, and TOTP 2FA.
+* **Zero-Null Audit Logs & Mobile Legal Compliance**: Authentic `session_id` tracking across cookie/JWT/DB sessions (`security.py`, `admin.py`, `AuditLogPage.tsx`), plus mobile-first Privacy Policy & Terms of Service (`LegalDocumentLayout.tsx`) with safe-area padding and stacked mobile cards.
+* **Matte Graphite UI & Performance Engine**: Consolidated single-commit login & single-pass public stats queries, first-open *What's New* spotlight tour, non-blocking background auth notifications, and Play Store compliant in-app Account Deletion controls.
+* **Campus Server & Multi-Platform Clients**: Configured for College Campus Server (`http://10.11.16.250`, [`scripts/deploy_college_server.sh`](scripts/deploy_college_server.sh)), React 18 Web PWA, Capacitor 7 Signed Android APK & Play Store AAB (`v4.9.3`, Build 131, Target SDK 36), and Electron 44 Windows Desktop app.
 
     </td>
   </tr>
@@ -201,9 +201,9 @@ npm install
 npm run dev
 ```
 
-*(Optional)* Seed demo data or launch the full Docker stack:
+*(Optional)* Deploy directly onto the College Campus Server (`http://10.11.16.250`) or launch the full Docker stack:
 ```bash
-python -m backend.scripts.seed_demo_data
+sudo bash scripts/deploy_college_server.sh /var/tmp/aws_full_migration.tar.gz 10.11.16.250
 docker compose up --build -d
 ```
 
@@ -243,7 +243,7 @@ cd android && .\gradlew.bat bundleRelease   # Generates app-release.aab for Goog
 
 | Document | Purpose | Link |
 |:---|:---|:---|
-| **Changelog** | Release Notes (`v4.9.2` / Build 130) & Version History | [CHANGELOG.md](CHANGELOG.md) |
+| **Changelog** | Release Notes (`v4.9.3` / Build 131) & Version History | [CHANGELOG.md](CHANGELOG.md) |
 | **Security Policy** | Zero-Trust SLAs & Vulnerability Reporting | [SECURITY.md](SECURITY.md) |
 | **Contributing** | Development Setup & Pull Request Guidelines | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | **Code of Conduct** | Community Covenant v2.1 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
@@ -270,9 +270,9 @@ Yes. Under the MIT License, any institution can configure departments, roles, an
 <details>
 <summary><b>Where can I download the Android APK, Windows Installer, or open the Live Portal?</b></summary>
 
-* **Live Web Portal**: [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
-* **Android APK & Play Store AAB (`v4.9.2`, Build 130)**: [releases/android/](releases/android/) · [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) · [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/tag/v4.9.2)
-* **Privacy Policy & Account Deletion**: [https://nandha-leetcode.duckdns.org/privacy](https://nandha-leetcode.duckdns.org/privacy)
+* **College Campus Web Portal**: [http://10.11.16.250](http://10.11.16.250)
+* **Android APK & Play Store AAB (`v4.9.3`, Build 131)**: [releases/android/](releases/android/) · [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) · [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/tag/v4.9.3)
+* **Privacy Policy & Account Deletion**: [http://10.11.16.250/privacy](http://10.11.16.250/privacy) · [Terms of Service](http://10.11.16.250/terms)
 * **Windows Installer (`v4.7.3`)**: [Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 </details>
 

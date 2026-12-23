@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.9.2-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.2%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.9.3-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.3%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -40,12 +40,19 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 130`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 131`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
-## Version 4.9.x – 4.7.x — Play Store Release, Cloud Sync, Matte UI & Forensic Engine (Current)
+## Version 4.9.x – 4.7.x — Campus Server, Audit Integrity, Mobile UX & Forensic Engine (Current)
+
+### [4.9.3] - 2026-12-23 (Campus Production Release — Build 131 Milestone)
+- **🔍 Audit Log Real `session_id` & Null Metadata Cleanup (`security.py`, `auth.py`, `admin.py`, `AuditLogPage.tsx`)**: Embedded server `sid` in login & refresh JWTs, added `_resolve_request_session_id` + batch legacy `AdminSession` attribution for existing logs, omitted null `denial_reason` on allowed events (`authorization_result: ALLOWED`), and filtered null/empty keys from Event Attributes & Raw Payload JSON.
+- **📱 Mobile-Responsive Privacy Policy & Terms of Service (`LegalDocumentLayout.tsx`, `PrivacyPolicyPage.tsx`, `TermsOfServicePage.tsx`)**: Added safe-area top/bottom padding (`env(safe-area-inset-top)` / `env(safe-area-inset-bottom)`), sticky mobile horizontal section chips with smooth scroll-to-section navigation, quick Privacy ↔ Terms header switcher, compact 2×2 highlights, stacked mobile cards replacing overflowing tables, and Previous/Next footer buttons.
+- **⚡ Login & Public Stats Performance Consolidation (`auth.py`, `public.py`, `LoginPage.tsx`, `CredentialManagerPlugin.java`)**: Consolidated login DB writes into single commits, cached user department scope lookups, computed public leaderboard stats in a single pass, refined Google Password Manager field-focus prompting, and prevented localhost autofill collisions.
+- **🏫 College Campus Server Migration (`http://10.11.16.250`) (`apiConfig.ts`, `auth.py`, `main.py`, `csrf_middleware.py`, `useContestWebSocket.ts`, `network_security_config.xml`, `AndroidManifest.xml`, `scripts/deploy_college_server.sh`)**: Switched primary backend, CORS/CSRF allowlists, dynamic session cookie HTTPS detection, WebSocket resolution, portal/email links, Android cleartext config (`10.11.16.250`), and added one-command Nginx + systemd + AWS migration archive deployment script.
+- **📦 Signed Play Store AAB & APK `v4.9.3` (`versionCode 131`)**: Built & signed `Nandha-LeetCode-PlayStore-Release.aab` (`17,755,713` bytes / `17.76 MB`, SHA-256 `C33B4AC37E6380512CFA914504F69395B60A336D40FDCC0FB6664175FBF7DBCE`) and `Nandha-LeetCode-Tracker-Latest.apk` (`16,135,019` bytes / `16.14 MB`, SHA-256 `ACF03A8AF1A2212C6D50B2B74702BC25ACA354E33A450D13EC515C2CE980F241`) targeting SDK 36 across `releases/android/`, `frontend/public/`, `frontend/dist/`, and `/api/download/apk`.
 
 ### [4.9.2] - 2026-12-23 (Play Store Production Release — Build 130 Milestone)
 - **🛡️ Google Play Store User Data Compliance (`LoginPage.tsx`, `AccountProfileSettings.tsx`)**: Added clickable in-app **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`) links to both desktop & mobile Sign-In footers and **Settings -> Privacy & Permissions** (`Legal & Data Policy` card).
