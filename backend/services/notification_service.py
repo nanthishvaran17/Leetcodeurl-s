@@ -607,7 +607,7 @@ class NotificationService:
                     for item in firestore_batch_items:
                         doc_ref = db_fs.collection('notifications').document(item["id"])
                         batch.set(doc_ref, item)
-                    batch.commit()
+                    batch.commit(retry=None, timeout=4.0)
                 except Exception as fs_err:
                     logger.warning(f"[NOTIF_ENGINE] Firestore sync notice: {fs_err}")
 

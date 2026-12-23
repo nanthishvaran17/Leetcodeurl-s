@@ -2391,6 +2391,31 @@ class AdminResetStaffPasswordRequest(BaseModel):
     temp_password: Optional[str] = None
 
 
+def _dispatch_security_notification_async(
+    title: str,
+    message: str,
+    recipient_email: str,
+    action_route: str = "/settings",
+    priority: str = "high",
+    created_by: str = "Administrator",
+) -> None:
+    """Runs security in-app/push notification dispatch in a background task without blocking HTTP responses."""
+    try:
+        from backend.services.notification_service import NotificationService
+        NotificationService.create_direct_notification(
+            title=title,
+            message=message,
+            recipient_user_ids=[recipient_email],
+            notification_type="security",
+            priority=priority,
+            action_route=action_route,
+            created_by=created_by,
+            send_email_notification=False,
+        )
+    except Exception as _notif_err:
+        logger.warning(f"[AUTH] Background security notification dispatch warning: {_notif_err}")
+
+
 @router.post("/admin/reset-staff-password")
 def admin_reset_staff_password(req: AdminResetStaffPasswordRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     _require_admin_user(current_user)
@@ -2413,13 +2438,17 @@ def admin_reset_staff_password(req: AdminResetStaffPasswordRequest, background_t
     setattr(staff_user, "require_password_change", True)
     db.commit()
 
-    from backend.services.audit_service import log_admin_action
-    log_admin_action(
-        db, action="STAFF_PASSWORD_RESET_ADMIN", action_type="SECURITY",
-        description=f"Admin reset password for staff user {staff_user.username}",
-        current_user=current_user, target_type="User", target_id=str(staff_user.id)
-    )
+    try:
+        from backend.services.audit_service import log_admin_action
+        log_admin_action(
+            db, action="STAFF_PASSWORD_RESET_ADMIN", action_type="SECURITY",
+            description=f"Admin reset password for staff user {staff_user.username}",
+            current_user=current_user, target_type="User", target_id=str(staff_user.id)
+        )
+    except Exception as _audit_err:
+        logger.warning(f"[AUTH] Audit log warning on staff password reset: {_audit_err}")
 
+    masked_email = mask_email_str(str(staff_user.email or ""))
     if staff_user.email:
         from backend.services.email_notifications import notify_password_changed
         background_tasks.add_task(
@@ -2428,24 +2457,20 @@ def admin_reset_staff_password(req: AdminResetStaffPasswordRequest, background_t
             staff_name=str(staff_user.full_name or staff_user.username),
             new_password=temp_pass
         )
-        try:
-            from backend.services.notification_service import NotificationService
-            NotificationService.create_direct_notification(
-                title="Security Alert: Temporary Password Issued",
-                message=f"Your staff account password was reset by an administrator. Please use 'Forgot Password' or settings to update your password securely.",
-                recipient_user_ids=[str(staff_user.email)],
-                notification_type="security",
-                priority="high",
-                action_route="/settings",
-                created_by="Administrator",
-                send_email_notification=False
-            )
-        except Exception as _notif_err:
-            pass
+        background_tasks.add_task(
+            _dispatch_security_notification_async,
+            title="Security Alert: Temporary Password Issued",
+            message="Your staff account password was reset by an administrator. Please use 'Forgot Password' or settings to update your password securely.",
+            recipient_email=str(staff_user.email),
+            action_route="/settings",
+            priority="high",
+            created_by="Administrator",
+        )
 
     return {
         "status": "success",
-        "message": f"Temporary password generated and dispatched to {mask_email_str(str(staff_user.email or ''))}",
+        "message": f"Temporary password generated and dispatched to {masked_email}" if staff_user.email else "Temporary password updated.",
+        "email": masked_email,
         "email_dispatched": bool(staff_user.email),
         "username": staff_user.username
     }
@@ -2458,6 +2483,7 @@ class TerminateStaffSessionsRequest(BaseModel):
 @router.post("/admin/terminate-staff-sessions")
 def admin_terminate_staff_sessions(
     req: TerminateStaffSessionsRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -2503,20 +2529,16 @@ def admin_terminate_staff_sessions(
     except Exception:
         pass
 
-    try:
-        if staff_user.email:
-            from backend.services.notification_service import NotificationService
-            NotificationService.create_direct_notification(
-                title="Emergency Security Notice: Sessions Terminated",
-                message="An administrator has remotely terminated all active login sessions on your account due to a security action.",
-                recipient_user_ids=[str(staff_user.email)],
-                notification_type="security",
-                priority="urgent",
-                action_route="/login",
-                created_by="Administrator Security Protocol"
-            )
-    except Exception:
-        pass
+    if staff_user.email:
+        background_tasks.add_task(
+            _dispatch_security_notification_async,
+            title="Emergency Security Notice: Sessions Terminated",
+            message="An administrator has remotely terminated all active login sessions on your account due to a security action.",
+            recipient_email=str(staff_user.email),
+            action_route="/login",
+            priority="urgent",
+            created_by="Administrator Security Protocol",
+        )
 
     return {
         "status": "success",
