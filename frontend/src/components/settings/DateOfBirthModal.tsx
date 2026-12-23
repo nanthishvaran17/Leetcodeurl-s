@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, Check, X, Sparkles } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, ChevronDown, RotateCcw, Check, X } from 'lucide-react';
 import { GlobalModalBackdrop } from '../GlobalModalBackdrop';
 import { triggerHaptic } from '../../utils/haptics';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface DateOfBirthModalProps {
   isOpen: boolean;
@@ -32,10 +33,13 @@ function parseDob(raw: string): ParsedDate | null {
   const cleaned = (raw || '').trim();
   const match = cleaned.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!match) return null;
-  const d = parseInt(match[1], 10);
-  const m = parseInt(match[2], 10);
+  let d = parseInt(match[1], 10);
+  let m = parseInt(match[2], 10);
   const y = parseInt(match[3], 10);
   const maxYear = new Date().getFullYear();
+  if (m > 12 && d >= 1 && d <= 12) {
+    [d, m] = [m, d];
+  }
   if (y < 1940 || y > maxYear || m < 1 || m > 12) return null;
   const daysInMonth = new Date(y, m, 0).getDate();
   if (d < 1 || d > daysInMonth) return null;
@@ -65,6 +69,7 @@ export const DateOfBirthModal: React.FC<DateOfBirthModalProps> = React.memo(({
   onChange,
 }) => {
   const currentYear = new Date().getFullYear();
+  useEscapeKey(onClose, isOpen);
   const minYear = 1945;
   const yearsList = useMemo(() => {
     const arr: number[] = [];
@@ -182,7 +187,7 @@ export const DateOfBirthModal: React.FC<DateOfBirthModalProps> = React.memo(({
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="w-full sm:max-w-[380px] bg-white dark:bg-[#0f172a] rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+        className="w-full sm:max-w-[380px] bg-white dark:bg-[#16191F] rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.09] overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
       >
         {/* Mobile grabber handle */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1">
@@ -190,7 +195,7 @@ export const DateOfBirthModal: React.FC<DateOfBirthModalProps> = React.memo(({
         </div>
 
         {/* Studio Header */}
-        <div className="px-5 pt-3.5 pb-3 border-b border-slate-100 dark:border-slate-800/80 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/40 dark:from-amber-950/20 dark:via-[#0f172a] dark:to-[#0f172a]">
+        <div className="px-5 pt-3.5 pb-3 border-b border-slate-100 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#1A1E26]">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm shadow-amber-500/25 shrink-0">
@@ -201,8 +206,8 @@ export const DateOfBirthModal: React.FC<DateOfBirthModalProps> = React.memo(({
                   <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
                     Date of Birth
                   </h3>
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-                    <Sparkles className="w-2.5 h-2.5" /> Picker
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                    DD/MM/YYYY
                   </span>
                 </div>
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">

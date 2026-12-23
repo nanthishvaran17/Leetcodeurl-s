@@ -218,13 +218,20 @@ const PremiumSelect: React.FC<{
     );
   };
 
-// Helper to convert any raw DOB string (ISO, YYYY-MM-DD, MM/DD/YYYY) to MM/DD/YYYY
+// Helper to convert any raw DOB string (ISO, YYYY-MM-DD, MM/DD/YYYY, DD/MM/YYYY) into canonical DD/MM/YYYY
 const parseDOBToDisplay = (rawDob: any): string => {
   if (!rawDob) return '';
   const str = String(rawDob).trim();
   if (!str) return '';
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
-    return str;
+    const [p0, p1, y] = str.split('/');
+    const n0 = parseInt(p0, 10);
+    const n1 = parseInt(p1, 10);
+    // Automatically repair legacy MM/DD/YYYY strings when second segment is clearly a day > 12
+    if (n1 > 12 && n0 >= 1 && n0 <= 12) {
+      return `${p1}/${p0}/${y}`;
+    }
+    return `${p0}/${p1}/${y}`;
   }
   if (str.includes('-')) {
     const datePart = str.split('T')[0];
@@ -232,7 +239,7 @@ const parseDOBToDisplay = (rawDob: any): string => {
     if (parts.length === 3) {
       const [y, m, d] = parts;
       if (y.length === 4) {
-        return `${m.padStart(2, '0')}/${d.padStart(2, '0')}/${y}`;
+        return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
       }
     }
   }
@@ -242,7 +249,7 @@ const parseDOBToDisplay = (rawDob: any): string => {
       const day = String(dateObj.getDate()).padStart(2, '0');
       const month = String(dateObj.getMonth() + 1).padStart(2, '0');
       const year = dateObj.getFullYear();
-      return `${month}/${day}/${year}`;
+      return `${day}/${month}/${year}`;
     }
   } catch { }
   return str;
@@ -1901,12 +1908,36 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
 
     setIsSaving(true);
     try {
-      let dobToSend = dateOfBirth || null;
-      if (dobToSend && dobToSend.includes('/')) {
-        const parts = dobToSend.split('/');
-        if (parts.length === 3) {
-          dobToSend = `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+      let dobToSend: string | null = (dateOfBirth || '').trim() || null;
+      if (dobToSend) {
+        const dobMatch = dobToSend.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!dobMatch) {
+          setErrorMessage('Please enter a valid Date of Birth in DD/MM/YYYY format or use the calendar picker.');
+          setIsSaving(false);
+          return;
         }
+        let d = parseInt(dobMatch[1], 10);
+        let m = parseInt(dobMatch[2], 10);
+        const y = parseInt(dobMatch[3], 10);
+        if (m > 12 && d >= 1 && d <= 12) {
+          [d, m] = [m, d];
+        }
+        const maxY = new Date().getFullYear();
+        const checkDt = new Date(y, m - 1, d);
+        const isValidCalendarDate =
+          y >= 1940 &&
+          y <= maxY &&
+          m >= 1 &&
+          m <= 12 &&
+          checkDt.getFullYear() === y &&
+          checkDt.getMonth() === m - 1 &&
+          checkDt.getDate() === d;
+        if (!isValidCalendarDate) {
+          setErrorMessage('Date of Birth is not a valid calendar date (use DD/MM/YYYY).');
+          setIsSaving(false);
+          return;
+        }
+        dobToSend = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       }
 
       const payload: any = {
@@ -1966,6 +1997,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         try {
           const sessionRes = await api.get('/auth/me', { params: { force_refresh: true } });
           if (sessionRes.data?.user) {
+            setDateOfBirth(parseDOBToDisplay(sessionRes.data.user.date_of_birth));
             window.dispatchEvent(new CustomEvent('nec_user_profile_updated', { detail: sessionRes.data.user }));
           }
         } catch { }
@@ -3615,7 +3647,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isActive
-                            ? 'bg-white/20 dark:bg-slate-900/20 text-white dark:text-slate-900'
+                            ? 'bg-white/20 dark:bg-slate-200/80 text-white dark:text-slate-900'
                             : 'bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-zinc-200'
                             }`}>
                             <Icon className="w-4 h-4" />
@@ -3624,8 +3656,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <div className="text-xs font-black flex items-center gap-1.5 whitespace-nowrap">
                               <span>{item.label}</span>
                               {item.badge && (
-                                <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider ${isActive
-                                  ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
+                                <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider leading-none ${isActive
+                                  ? 'bg-white/20 text-white dark:bg-brand-600 dark:text-white'
                                   : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/80 dark:text-cyan-300'
                                   }`}>
                                   {item.badge}
@@ -4083,7 +4115,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <div className="space-y-4 animate-fade-in">
                               <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
                                 {/* Full Display Name */}
-                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-blue-50/30 dark:focus-within:bg-blue-950/10 transition-colors">
+                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-slate-50/70 dark:focus-within:bg-white/[0.03] transition-colors">
                                   <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                                     <User className="w-4 h-4" />
                                   </div>
@@ -4103,7 +4135,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 </div>
 
                                 {/* Professional Designation / Title */}
-                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-purple-50/30 dark:focus-within:bg-purple-950/10 transition-colors">
+                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-slate-50/70 dark:focus-within:bg-white/[0.03] transition-colors">
                                   <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                                     <Briefcase className="w-4 h-4" />
                                   </div>
@@ -4122,7 +4154,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 </div>
 
                                 {/* Mobile / Contact Number */}
-                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-emerald-50/30 dark:focus-within:bg-emerald-950/10 transition-colors">
+                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-slate-50/70 dark:focus-within:bg-white/[0.03] transition-colors">
                                   <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                                     <Phone className="w-4 h-4" />
                                   </div>
@@ -4142,13 +4174,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 </div>
 
                                 {/* Date of Birth */}
-                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-amber-50/30 dark:focus-within:bg-amber-950/10 transition-colors">
+                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-slate-50/70 dark:focus-within:bg-white/[0.03] transition-colors">
                                   <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                                     <Calendar className="w-4 h-4" />
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
-                                      Date of Birth
+                                      Date of Birth (DD/MM/YYYY)
                                     </label>
                                     <div className="flex items-center gap-2 pt-0.5">
                                       <input
@@ -4171,7 +4203,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                           triggerHaptic('selection');
                                           setShowDobModal(true);
                                         }}
-                                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
                                         title="Pick from calendar"
                                       >
                                         <Calendar className="w-3.5 h-3.5" />
@@ -4188,7 +4220,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 </div>
 
                                 {/* Office Cabin / Room Location */}
-                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-cyan-50/30 dark:focus-within:bg-cyan-950/10 transition-colors">
+                                <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-slate-50/70 dark:focus-within:bg-white/[0.03] transition-colors">
                                   <div className="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
                                     <MapPin className="w-4 h-4" />
                                   </div>
@@ -6138,7 +6170,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
                       {/* Mobile bottom clearance so fixed bottom buttons never overlap content */}
-                      <div className="h-20 lg:h-6 pointer-events-none" aria-hidden="true" />
+                      <div className="h-24 lg:h-6 pointer-events-none" aria-hidden="true" />
                     </>
                   )}
 
