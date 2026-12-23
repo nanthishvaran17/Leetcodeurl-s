@@ -27,6 +27,7 @@ import { useNotification } from '../context/NotificationContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { copyToClipboard } from '../utils/clipboard';
+import { triggerDownload } from '../utils/mobileDownload';
 
 interface SimilarityStudentItem {
   student_id: number;
@@ -414,7 +415,7 @@ export const CodeSimilarityPage: React.FC = () => {
   const [year, setYear] = useState<string>('ALL');
   const [qIdx, setQIdx] = useState<number | null>(null);
   const [matchType, setMatchType] = useState<string>('ALL');
-  const [minSimilarity, setMinSimilarity] = useState<number>(85);
+  const [minSimilarity, setMinSimilarity] = useState<number>(80);
   const [onlyRepeated, setOnlyRepeated] = useState<boolean>(true);
   const [reviewFilter, setReviewFilter] = useState<'ALL' | 'QUESTIONED'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -526,6 +527,7 @@ export const CodeSimilarityPage: React.FC = () => {
         match_type: matchType,
         min_similarity: minSimilarity,
         only_repeated: onlyRepeated,
+        _t: Date.now(),
       };
       if (qIdx) params.q_idx = qIdx;
       if (searchQuery.trim()) params.search = searchQuery.trim();
@@ -533,22 +535,16 @@ export const CodeSimilarityPage: React.FC = () => {
       const res = await api.get(`/code-similarity/export/${fmt}`, {
         params,
         responseType: 'blob',
+        headers: { 'Cache-Control': 'no-cache' },
       });
-      const blob = new Blob([res.data], {
-        type: fmt === 'pdf'
-          ? 'application/pdf'
-          : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const mimeType = fmt === 'pdf'
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: mimeType });
       const disp = res.headers?.['content-disposition'] || '';
       const fnMatch = disp.match(/filename="?([^";]+)"?/i);
-      a.href = url;
-      a.download = fnMatch ? fnMatch[1] : `NEC_Code_Similarity_Report.${fmt === 'pdf' ? 'pdf' : 'xlsx'}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      const fname = fnMatch ? fnMatch[1] : `NEC_Code_Similarity_Report.${fmt === 'pdf' ? 'pdf' : 'xlsx'}`;
+      await triggerDownload(blob, fname, mimeType);
       notify.success('Report Downloaded', `${fmt.toUpperCase()} report generated with active filters.`, { category: 'REPORTS' });
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
@@ -682,6 +678,7 @@ export const CodeSimilarityPage: React.FC = () => {
   ], [data?.available_years]);
 
   const sensitivityOptions = useMemo<DropdownOption<number>[]>(() => [
+    { value: 80, label: '80%+ All Copy Categories (80–100%)', badge: '80%+', badgeTone: 'brand', description: 'Includes both 90–100% Critical Copy and 80–90% High Copy bands' },
     { value: 85, label: '85%+ Similar & Clones', badge: '85%+', badgeTone: 'brand', description: 'Catches exact copies, variable renames, and close structural edits' },
     { value: 92, label: '92%+ Strict Match', badge: '92%+', badgeTone: 'brand', description: 'High-confidence near-identical logic & structure matches' },
     { value: 97, label: '97%+ Clones & Exact Only', badge: '97%+', badgeTone: 'success', description: 'Identical syntax or variable-renamed structural clones' },
@@ -719,7 +716,7 @@ export const CodeSimilarityPage: React.FC = () => {
   }, [data?.scope]);
 
   return (
-    <div className="space-y-4 sm:space-y-5 pb-24 sm:pb-10">
+    <div className="max-w-[1440px] mx-auto space-y-4 sm:space-y-5 pb-28 sm:pb-14">
       {/* Page Header */}
       <div className="rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -1192,89 +1189,104 @@ export const CodeSimilarityPage: React.FC = () => {
 
                     {/* Desktop Table */}
                     <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] overflow-hidden">
-                      <table className="w-full text-left border-collapse text-xs">
-                        <thead>
-                          <tr className="bg-slate-100/80 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
-                            <th className="py-2.5 px-3 w-12 text-center">S.No</th>
-                            <th className="py-2.5 px-3">Student</th>
-                            <th className="py-2.5 px-3">Dept / Year</th>
-                            <th className="py-2.5 px-3 text-center">Q.No</th>
-                            <th className="py-2.5 px-3 text-center">Match %</th>
-                            <th className="py-2.5 px-3">Status &amp; Faculty Question</th>
-                            <th className="py-2.5 px-3 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                          {cluster.students.map((st, idx) => {
-                            const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
-                            return (
-                              <tr key={st.student_id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
-                                <td className="py-2.5 px-3 text-center font-mono text-slate-500">{idx + 1}</td>
-                                <td className="py-2.5 px-3">
-                                  <div className="font-semibold text-slate-900 dark:text-white">{st.name}</div>
-                                  <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+                      <div className="max-h-[440px] overflow-y-auto stylish-scrollbar">
+                        <table className="w-full table-fixed text-left border-collapse text-xs">
+                          <colgroup>
+                            <col className="w-12" />
+                            <col className="w-[26%]" />
+                            <col className="w-[13%]" />
+                            <col className="w-[14%]" />
+                            <col className="w-[7%]" />
+                            <col className="w-[9%]" />
+                            <col className="w-[18%]" />
+                            <col className="w-[168px]" />
+                          </colgroup>
+                          <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-[#161e2e]">
+                            <tr className="border-b border-slate-200 dark:border-slate-800 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              <th className="py-2 px-2.5 text-center">S.No</th>
+                              <th className="py-2 px-3">Student</th>
+                              <th className="py-2 px-3">Dept / Year</th>
+                              <th className="py-2 px-3">Submission</th>
+                              <th className="py-2 px-2 text-center">Q.No</th>
+                              <th className="py-2 px-2 text-center">Match %</th>
+                              <th className="py-2 px-3">Status / Question</th>
+                              <th className="py-2 px-3 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                            {cluster.students.map((st, idx) => {
+                              const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
+                              return (
+                                <tr key={st.student_id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
+                                  <td className="py-2 px-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
+                                  <td className="py-2 px-3 min-w-0">
+                                    <div className="font-semibold text-slate-900 dark:text-white truncate" title={st.name}>
+                                      {st.name}
+                                    </div>
                                     <button
                                       type="button"
                                       onClick={() => handleCopy(`d-reg-${st.student_id}`, st.reg_no)}
-                                      className="hover:text-brand-600 flex items-center gap-1 cursor-pointer"
+                                      className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-1 cursor-pointer mt-0.5"
                                       title="Copy register number"
                                     >
                                       <span>{st.reg_no}</span>
                                       {copiedKey === `d-reg-${st.student_id}` && <Check size={10} className="text-emerald-500" />}
                                     </button>
-                                    {st.submission_id && <span>• Sub #{st.submission_id}</span>}
-                                  </div>
-                                </td>
-                                <td className="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-300">
-                                  {st.dept} / {st.year}
-                                </td>
-                                <td className="py-2.5 px-3 text-center font-mono font-bold text-brand-600 dark:text-brand-400">
-                                  {cluster.question_label}
-                                </td>
-                                <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-900 dark:text-white">
-                                  {st.similarity_pct}%
-                                </td>
-                                <td className="py-2.5 px-3">
-                                  <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${revMeta.cls}`}>
-                                    {revMeta.label}
-                                  </span>
-                                  {st.question_note && (
-                                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">
-                                      {st.question_note}
-                                    </p>
-                                  )}
-                                </td>
-                                <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setInspectTarget({
-                                          cluster,
-                                          primaryStudent: st,
-                                          compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
-                                        })
-                                      }
-                                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
-                                    >
-                                      <Eye size={12} /> View Code
-                                    </button>
-                                    {canModifyReviews && (
+                                  </td>
+                                  <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300 truncate">
+                                    {st.dept} / {st.year}
+                                  </td>
+                                  <td className="py-2 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                                    {st.submission_id ? `#${st.submission_id}` : '—'}
+                                  </td>
+                                  <td className="py-2 px-2 text-center font-mono font-bold text-brand-600 dark:text-brand-400">
+                                    {cluster.question_label}
+                                  </td>
+                                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                                    {st.similarity_pct}%
+                                  </td>
+                                  <td className="py-2 px-3 min-w-0">
+                                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${revMeta.cls}`}>
+                                      {revMeta.label}
+                                    </span>
+                                    {st.question_note && (
+                                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 truncate" title={st.question_note}>
+                                        {st.question_note}
+                                      </p>
+                                    )}
+                                  </td>
+                                  <td className="py-2 px-3 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center justify-end gap-1.5">
                                       <button
                                         type="button"
-                                        onClick={() => openReviewModal(cluster, [st])}
-                                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white inline-flex items-center gap-1 cursor-pointer"
+                                        onClick={() =>
+                                          setInspectTarget({
+                                            cluster,
+                                            primaryStudent: st,
+                                            compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
+                                          })
+                                        }
+                                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                                       >
-                                        <MessageSquarePlus size={12} /> Question
+                                        <Eye size={12} /> View Code
                                       </button>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                                      {canModifyReviews && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openReviewModal(cluster, [st])}
+                                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                          <MessageSquarePlus size={12} /> Question
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
 
                     {/* Representative Full-Height Unclipped Code View */}

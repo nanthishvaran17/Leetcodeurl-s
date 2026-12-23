@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import Department, User
+from backend.models import Department, Student, User
 from backend.routes.auth import get_current_user
 from backend.services.code_similarity_service import (
     analyze_session_code_similarity,
@@ -62,6 +62,30 @@ def _safe_filename_part(val: str, fallback: str) -> str:
     return cleaned or fallback
 
 
+def _resolve_generated_by(db: Session, current_user: User) -> str:
+    """Resolve authoritative full name & role of the currently logged-in user."""
+    user_obj = current_user
+    uid = getattr(current_user, "id", None)
+    if uid:
+        db_user = db.query(User).filter(User.id == uid).first()
+        if db_user:
+            user_obj = db_user
+
+    full_name = (getattr(user_obj, "full_name", None) or "").strip()
+    if not full_name and uid and str(getattr(user_obj, "role", "")).strip().lower() == "student":
+        st = db.query(Student).filter(Student.id == uid).first()
+        if st and st.name:
+            full_name = st.name.strip()
+    if not full_name:
+        raw_uname = (getattr(user_obj, "username", None) or getattr(user_obj, "email", "") or "").strip()
+        if "@" in raw_uname:
+            raw_uname = raw_uname.split("@", 1)[0]
+        full_name = raw_uname or "Authorized User"
+
+    role_label = (getattr(current_user, "override_role", None) or getattr(user_obj, "role", None) or "").strip()
+    return f"{full_name} ({role_label})" if role_label else full_name
+
+
 @router.get("/analysis")
 def get_code_similarity_analysis(
     session_id: Optional[int] = Query(None),
@@ -70,7 +94,7 @@ def get_code_similarity_analysis(
     q_idx: Optional[int] = Query(None),
     match_type: Optional[str] = Query("ALL"),
     search: Optional[str] = Query(None),
-    min_similarity: float = Query(85.0, ge=70.0, le=100.0),
+    min_similarity: float = Query(80.0, ge=70.0, le=100.0),
     only_repeated: bool = Query(True),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -164,7 +188,7 @@ def download_code_similarity_pdf(
     q_idx: Optional[int] = Query(None),
     match_type: Optional[str] = Query("ALL"),
     search: Optional[str] = Query(None),
-    min_similarity: float = Query(85.0, ge=70.0, le=100.0),
+    min_similarity: float = Query(80.0, ge=70.0, le=100.0),
     only_repeated: bool = Query(True),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -183,7 +207,7 @@ def download_code_similarity_pdf(
         min_similarity=min_similarity,
         only_repeated=only_repeated,
     )
-    gen_by = getattr(current_user, "full_name", None) or current_user.username
+    gen_by = _resolve_generated_by(db, current_user)
     pdf_bytes = export_code_similarity_pdf(analysis, generated_by=gen_by)
     sess_lbl = _safe_filename_part((analysis.get("session") or {}).get("contest_name", ""), "Contest")
     dept_lbl = _safe_filename_part(dept or "ALL", "ALL")
@@ -207,12 +231,12 @@ def download_code_similarity_excel(
     q_idx: Optional[int] = Query(None),
     match_type: Optional[str] = Query("ALL"),
     search: Optional[str] = Query(None),
-    min_similarity: float = Query(85.0, ge=70.0, le=100.0),
+    min_similarity: float = Query(80.0, ge=70.0, le=100.0),
     only_repeated: bool = Query(True),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Downloads a two-sheet Excel workbook with cluster summary and student verbatim code evidence."""
+    """Downloads a categorized Excel workbook with 90-100%, 80-90%, and verbatim evidence sheets."""
     _enforce_page_access(db, current_user)
     analysis = analyze_session_code_similarity(
         db=db,
@@ -226,7 +250,7 @@ def download_code_similarity_excel(
         min_similarity=min_similarity,
         only_repeated=only_repeated,
     )
-    gen_by = getattr(current_user, "full_name", None) or current_user.username
+    gen_by = _resolve_generated_by(db, current_user)
     xlsx_bytes = export_code_similarity_excel(analysis, generated_by=gen_by)
     sess_lbl = _safe_filename_part((analysis.get("session") or {}).get("contest_name", ""), "Contest")
     dept_lbl = _safe_filename_part(dept or "ALL", "ALL")

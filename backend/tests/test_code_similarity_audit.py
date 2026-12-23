@@ -129,7 +129,11 @@ def test_code_similarity_clustering_rbac_reviews_and_exports():
             assert cluster["match_type"] == "RENAMED_CLONE"
             assert {s["reg_no"] for s in cluster["students"]} == {"732224CC001", "732224CC002", "732224IT001"}
 
-            # 3. Dept & Year filtering works accurately
+            # 3. Dept & Year filtering works strictly (CSE(CS) must never leak CSE(IOT))
+            from backend.services.code_similarity_service import _match_dept_filter
+            assert _match_dept_filter("CSE(CS)", "CSE(CS)") is True
+            assert _match_dept_filter("CSE(IOT)", "CSE(CS)") is False
+            assert _match_dept_filter("CSE", "CSE(CS)") is False
             res_cs = client.get("/api/code-similarity/analysis", params={"session_id": 50, "dept": "CSE(CS)", "year": "III"})
             assert res_cs.status_code == 200
             assert {s["reg_no"] for s in res_cs.json()["clusters"][0]["students"]} == {"732224CC001", "732224CC002"}
@@ -141,6 +145,9 @@ def test_code_similarity_clustering_rbac_reviews_and_exports():
             hod_cluster = res_hod.json()["clusters"][0]
             assert {s["reg_no"] for s in hod_cluster["students"]} == {"732224CC001", "732224CC002"}
             assert hod_cluster["external_peer_count"] == 1
+            from backend.routes.code_similarity import _resolve_generated_by
+            assert _resolve_generated_by(db, hod_cs) == "Dr. Prabhu (Department HOD)"
+            assert _resolve_generated_by(db, admin_user) == "Admin Root (Admin)"
 
             # 5. Faculty Mentor scope strictly limits to allocated mentee Alice CS (hides Bob & Charlie PII)
             current_actor["user"] = fac_1
@@ -184,9 +191,78 @@ def test_code_similarity_clustering_rbac_reviews_and_exports():
             xlsx_res = client.get("/api/code-similarity/export/excel", params={"session_id": 50, "dept": "CSE(CS)", "year": "III"})
             assert xlsx_res.status_code == 200
             wb = openpyxl.load_workbook(io.BytesIO(xlsx_res.content))
-            assert wb.sheetnames == ["Cluster Summary", "Matched Student Evidence"]
-            assert wb["Matched Student Evidence"].cell(row=3, column=3).value in ("732224CC001", "732224CC002")
+            assert wb.sheetnames == [
+                "Cluster Summary",
+                "90% - 100% (Critical Copy)",
+                "80% - 90% (High Copy)",
+                "Matched Student Evidence",
+            ]
+            for sname in wb.sheetnames:
+                ws = wb[sname]
+                assert len(ws.merged_cells.ranges) == 0  # No merged top header banner blocking sort/filter
+                for row in ws.iter_rows(min_row=1, max_row=ws.max_row, min_col=1, max_col=ws.max_column):
+                    for cell in row:
+                        assert cell.font.name == "Times New Roman"
+                        assert cell.border.left.style == "thin"
+                        assert cell.border.right.style == "thin"
+                        assert cell.border.top.style == "thin"
+                        assert cell.border.bottom.style == "thin"
+                        assert cell.alignment.vertical == "center"
+            assert wb["90% - 100% (Critical Copy)"].cell(row=2, column=4).value in ("732224CC001", "732224CC002")
+            assert wb["Matched Student Evidence"].cell(row=2, column=4).value in ("732224CC001", "732224CC002")
     finally:
         app.dependency_overrides.clear()
         invalidate_role_access_cache()
         db.close()
+
+
+def test_code_similarity_excel_separates_90_to_100_and_80_to_90_categories():
+    from backend.exporters.code_similarity_exporter import export_code_similarity_excel
+
+    mock_analysis = {
+        "session": {"contest_name": "Weekly Contest 533", "session_date": "20.12.2026"},
+        "filters_applied": {"dept": "ALL", "year": "ALL"},
+        "clusters": [
+            {
+                "cluster_id": "CL-Q1-001",
+                "q_idx": 1,
+                "question_label": "Q1",
+                "problem_title": "Total Character Score",
+                "lang": "Java",
+                "match_type": "EXACT_COPY",
+                "similarity_pct": 100.0,
+                "total_matching_students": 2,
+                "students": [
+                    {"reg_no": "732224CC001", "name": "ALICE CS", "dept": "CSE(CS)", "year": "III", "lang": "Java", "submission_id": "1001", "similarity_pct": 100.0, "review_status": "FLAGGED", "question_note": "", "code": "class Solution {}"},
+                    {"reg_no": "732224CC002", "name": "BOB CS", "dept": "CSE(CS)", "year": "III", "lang": "Java", "submission_id": "1002", "similarity_pct": 95.8, "review_status": "FLAGGED", "question_note": "", "code": "class Solution {}"},
+                ],
+            },
+            {
+                "cluster_id": "CL-Q2-001",
+                "q_idx": 2,
+                "question_label": "Q2",
+                "problem_title": "Extremum Ratio",
+                "lang": "Python3",
+                "match_type": "HIGH_SIMILARITY",
+                "similarity_pct": 85.4,
+                "total_matching_students": 2,
+                "students": [
+                    {"reg_no": "732224CC010", "name": "CHARLIE CS", "dept": "CSE(CS)", "year": "III", "lang": "Python3", "submission_id": "2001", "similarity_pct": 85.4, "review_status": "QUESTION_RAISED", "question_note": "Verify loop logic", "code": "class Solution: pass"},
+                    {"reg_no": "732224CC011", "name": "DAVE CS", "dept": "CSE(CS)", "year": "III", "lang": "Python3", "submission_id": "2002", "similarity_pct": 82.1, "review_status": "FLAGGED", "question_note": "", "code": "class Solution: pass"},
+                ],
+            },
+        ],
+    }
+
+    raw_bytes = export_code_similarity_excel(mock_analysis, generated_by="Staff Tester")
+    wb = openpyxl.load_workbook(io.BytesIO(raw_bytes))
+
+    ws_crit = wb["90% - 100% (Critical Copy)"]
+    ws_high = wb["80% - 90% (High Copy)"]
+
+    crit_regs = [ws_crit.cell(row=r, column=4).value for r in range(2, ws_crit.max_row + 1)]
+    high_regs = [ws_high.cell(row=r, column=4).value for r in range(2, ws_high.max_row + 1)]
+    assert crit_regs == ["732224CC001", "732224CC002"]
+    assert high_regs == ["732224CC010", "732224CC011"]
+    assert ws_crit.cell(row=2, column=2).value == "90% - 100% (Critical Copy)"
+    assert ws_high.cell(row=2, column=2).value == "80% - 90% (High Copy)"
