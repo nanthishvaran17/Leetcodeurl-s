@@ -274,13 +274,43 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     return `${maskedName}@${domain}`;
   };
 
-  const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, _fullName?: string, accessToken?: string) => {
-    // 1. Commit Android OS Autofill session silently so Gboard/OS keyboard Key suggestion chip updates natively
+  const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, fullName?: string, accessToken?: string) => {
+    // 1. Web / Mobile Chrome: trigger native browser "Save password to Google Password Manager?" prompt cleanly
+    if (!isCapacitorNative()) {
+      try {
+        const PasswordCredentialCtor = (window as any).PasswordCredential;
+        if (rememberMe && cleanUser && cleanPass && PasswordCredentialCtor && navigator.credentials?.store) {
+          const iconUrl = typeof window !== 'undefined' && window.location?.origin
+            ? `${window.location.origin}/android-chrome-192x192.png`
+            : undefined;
+          const cred = new PasswordCredentialCtor({
+            id: cleanUser,
+            password: cleanPass,
+            name: fullName || cleanUser,
+            ...(iconUrl ? { iconURL: iconUrl } : {}),
+          });
+          await Promise.race([
+            navigator.credentials.store(cred).catch(() => null),
+            new Promise((resolve) => setTimeout(resolve, 1000)),
+          ]);
+        }
+      } catch { }
+    }
+
+    // 2. Native Android APK: trigger Google Password Manager Save sheet + OS Autofill commit (for keyboard key strip)
     if (rememberMe && cleanUser && cleanPass && isCapacitorNative()) {
       const cm = getAndroidCredentialManager();
-      if (cm?.commitAutofill) {
+      if (cm) {
         try {
-          void cm.commitAutofill().catch(() => { });
+          if (cm.commitAutofill) {
+            void cm.commitAutofill().catch(() => { });
+          }
+          if (cm.savePassword) {
+            await Promise.race([
+              cm.savePassword({ username: cleanUser, password: cleanPass }).catch(() => null),
+              new Promise((resolve) => setTimeout(resolve, 12000)),
+            ]);
+          }
         } catch { }
       }
     }

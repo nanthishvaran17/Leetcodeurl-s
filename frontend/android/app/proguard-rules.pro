@@ -20,6 +20,10 @@
 # ── AndroidX & Support Libraries ───────────────────────────
 -keep class androidx.** { *; }
 -keep class androidx.credentials.** { *; }
+-keep class androidx.credentials.playservices.** { *; }
+-keepclassmembers class * implements androidx.credentials.CredentialProvider {
+    public <init>(android.content.Context);
+}
 -keep class com.google.android.gms.auth.** { *; }
 -dontwarn androidx.**
 -dontwarn androidx.credentials.**
