@@ -3729,8 +3729,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     desktopTitle: string;
                     desktopDesc: string;
                     icon: React.ComponentType<{ className?: string }>;
-                    iconGradient: string;
-                    tintBg: string;
+                    iconClass: string;
                   }> = {
                     profile: {
                       mobileTitle: 'Account & Profile',
@@ -3738,8 +3737,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       desktopTitle: 'Account & Profile Details',
                       desktopDesc: 'Configure your official faculty credentials, contact info, and bio details.',
                       icon: User,
-                      iconGradient: 'from-violet-600 to-indigo-600 shadow-violet-500/25',
-                      tintBg: 'from-violet-50/70 via-white to-white dark:from-violet-950/30 dark:via-navy-900 dark:to-navy-900',
+                      iconClass: 'bg-brand-600 text-white',
                     },
                     security: {
                       mobileTitle: 'Security & Login',
@@ -3747,8 +3745,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       desktopTitle: 'Security & Authentication Vault',
                       desktopDesc: 'Configure hardware passkeys, biometrics, 2FA, and monitor active sessions.',
                       icon: ShieldCheck,
-                      iconGradient: 'from-emerald-500 to-teal-600 shadow-emerald-500/25',
-                      tintBg: 'from-emerald-50/70 via-white to-white dark:from-emerald-950/30 dark:via-navy-900 dark:to-navy-900',
+                      iconClass: 'bg-slate-900 dark:bg-[#1E222B] text-emerald-400 border border-slate-700/60 dark:border-white/[0.1]',
                     },
                     privacy: {
                       mobileTitle: 'Privacy & Permissions',
@@ -3756,8 +3753,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       desktopTitle: 'Privacy Controls & Access',
                       desktopDesc: 'Manage your public visibility, API credentials, and institutional privacy levels.',
                       icon: Lock,
-                      iconGradient: 'from-pink-500 to-rose-600 shadow-pink-500/25',
-                      tintBg: 'from-pink-50/70 via-white to-white dark:from-pink-950/30 dark:via-navy-900 dark:to-navy-900',
+                      iconClass: 'bg-slate-900 dark:bg-[#1E222B] text-slate-100 border border-slate-700/60 dark:border-white/[0.1]',
                     },
                     notifications: {
                       mobileTitle: 'Notifications',
@@ -3765,8 +3761,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       desktopTitle: 'Notification & Alerts Delivery',
                       desktopDesc: 'Tune WhatsApp dispatch, instant push alerts, and automated email reports.',
                       icon: Bell,
-                      iconGradient: 'from-amber-500 to-orange-500 shadow-amber-500/25',
-                      tintBg: 'from-amber-50/70 via-white to-white dark:from-amber-950/30 dark:via-navy-900 dark:to-navy-900',
+                      iconClass: 'bg-slate-900 dark:bg-[#1E222B] text-amber-400 border border-slate-700/60 dark:border-white/[0.1]',
                     },
                     preferences: {
                       mobileTitle: 'App Preferences',
@@ -3774,8 +3769,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       desktopTitle: 'Interface & System Preferences',
                       desktopDesc: 'Set color schemes, ambient sound fx, interface scale, and layout density.',
                       icon: Sliders,
-                      iconGradient: 'from-sky-500 to-indigo-600 shadow-sky-500/25',
-                      tintBg: 'from-sky-50/70 via-white to-white dark:from-sky-950/30 dark:via-navy-900 dark:to-navy-900',
+                      iconClass: 'bg-brand-600 text-white',
                     },
                     mentorship: {
                       mobileTitle: 'Staff Mentorship',
@@ -3783,8 +3777,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       desktopTitle: 'Faculty Mentorship & Student Progress',
                       desktopDesc: 'Review assigned student performance, attendance, and contest standings.',
                       icon: GraduationCap,
-                      iconGradient: 'from-amber-500 to-indigo-600 shadow-amber-500/25',
-                      tintBg: 'from-amber-50/70 via-white to-white dark:from-amber-950/30 dark:via-navy-900 dark:to-navy-900',
+                      iconClass: 'bg-brand-600 text-white',
                     },
                     help: {
                       mobileTitle: 'Help & Support',
@@ -3792,8 +3785,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       desktopTitle: 'Campus Help Desk & Knowledge Base',
                       desktopDesc: 'Answers to frequent portal queries and direct campus IT contact information.',
                       icon: HelpCircle,
-                      iconGradient: 'from-indigo-500 to-purple-600 shadow-indigo-500/25',
-                      tintBg: 'from-indigo-50/70 via-white to-white dark:from-indigo-950/30 dark:via-navy-900 dark:to-navy-900',
+                      iconClass: 'bg-slate-900 dark:bg-[#1E222B] text-slate-100 border border-slate-700/60 dark:border-white/[0.1]',
                     },
                   };
                   const meta = tabMetaMap[effectiveTab] || tabMetaMap.help;
@@ -3801,21 +3793,21 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                   return (
                     <>
-                      {/* Mobile Header Bar: Themed Sleek Top Navigation Card (HIDDEN ON DESKTOP) */}
-                      <div className="lg:hidden mb-3 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-md shadow-slate-900/[0.04] overflow-hidden">
-                        <div className={`flex items-center justify-between gap-2.5 p-2.5 sm:p-3 bg-gradient-to-r ${meta.tintBg}`}>
+                      {/* Mobile Header Bar */}
+                      <div className="lg:hidden mb-3 rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200/90 dark:border-white/[0.08] shadow-xs overflow-hidden">
+                        <div className="flex items-center justify-between gap-2.5 p-2.5 sm:p-3">
                           <div className="flex items-center gap-2.5 min-w-0 flex-1">
                             <button
                               type="button"
                               onClick={() => setActiveTab('menu')}
-                              className="w-9 h-9 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 dark:bg-navy-800/90 dark:hover:bg-navy-700 border border-slate-200/70 dark:border-navy-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all cursor-pointer active:scale-92 shrink-0"
+                              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-[#1E222B] dark:hover:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer active:scale-95 shrink-0"
                               aria-label="Back to Settings"
                               title="Back to Settings"
                             >
                               <ArrowLeft className="w-4.5 h-4.5 stroke-[2.5]" />
                             </button>
 
-                            <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${meta.iconGradient} text-white flex items-center justify-center shrink-0 shadow-sm`}>
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${meta.iconClass}`}>
                               <TabIcon className="w-4.5 h-4.5" />
                             </div>
 
@@ -3830,7 +3822,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           </div>
 
                           {effectiveTab === 'security' ? (
-                            <span className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black border ${is2FAEnabled
+                            <span className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${is2FAEnabled
                               ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                               : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
                               }`}>
@@ -3840,25 +3832,25 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
-                      {/* Desktop Section Header Banner (HIDDEN ON MOBILE) */}
-                      <div className="hidden lg:block rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-sm mb-5 overflow-hidden">
-                        <div className={`flex items-center justify-between p-5 bg-gradient-to-r ${meta.tintBg}`}>
+                      {/* Desktop Section Header Banner */}
+                      <div className="hidden lg:block rounded-3xl bg-white dark:bg-[#16191F] border border-slate-200/90 dark:border-white/[0.08] shadow-xs mb-5 overflow-hidden">
+                        <div className="flex items-center justify-between p-5">
                           <div className="flex items-center gap-4">
-                            <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${meta.iconGradient} text-white flex items-center justify-center shrink-0 shadow-md`}>
-                              <TabIcon className="w-6 h-6" />
+                            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${meta.iconClass}`}>
+                              <TabIcon className="w-5.5 h-5.5" />
                             </div>
                             <div>
                               <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
                                 {meta.desktopTitle}
                               </h2>
-                              <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                              <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">
                                 {meta.desktopDesc}
                               </p>
                             </div>
                           </div>
 
                           {effectiveTab === 'security' && (
-                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black border ${is2FAEnabled
+                            <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold border ${is2FAEnabled
                               ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                               : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
                               }`}>
@@ -4678,36 +4670,33 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   {/* TAB 2: SECURITY & PASSWORD VAULT — World-Class Mobile App UI (Swiggy / WhatsApp Grade) */}
                   {/* ========================================================================= */}
                   {effectiveTab === 'security' && (
-                    <div className="space-y-4 sm:space-y-6 animate-fade-in">
+                    <div className="space-y-4 sm:space-y-5 animate-fade-in">
 
-                      {/* 0. Clean White Security Posture Telemetry Hero Card */}
-                      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 text-slate-900 dark:text-white border border-slate-200/90 dark:border-navy-800 shadow-md shadow-slate-900/[0.04]">
-                        {/* Soft Light Ambient Accent (Zero Blur Filter Overhead) */}
-                        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_92%_0%,rgba(16,185,129,0.12),transparent_42%),radial-gradient(circle_at_100%_20%,rgba(99,102,241,0.08),transparent_38%)]" />
-
-                        <div className="relative z-10 p-4 sm:p-6 space-y-4">
+                      {/* 0. Clean Matte Security Posture Card */}
+                      <div className="rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16191F] text-slate-900 dark:text-white border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
+                        <div className="p-4 sm:p-6 space-y-4">
                           {/* Header Row */}
-                          <div className="flex items-start sm:items-center justify-between flex-col sm:flex-row gap-3 border-b border-slate-100 dark:border-navy-800 pb-4">
+                          <div className="flex items-start sm:items-center justify-between flex-col sm:flex-row gap-3 border-b border-slate-100 dark:border-white/[0.07] pb-4">
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-md ${is2FAEnabled
-                                ? 'bg-gradient-to-tr from-emerald-500 to-teal-600 text-white shadow-emerald-500/25'
-                                : 'bg-gradient-to-tr from-amber-500 to-orange-500 text-white shadow-amber-500/25'
+                              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${is2FAEnabled
+                                ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                                : 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25'
                                 }`}>
-                                <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
+                                <ShieldCheck className="w-5 h-5" />
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                                  <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
                                     Security Posture
                                   </h3>
-                                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${is2FAEnabled
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
-                                    : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
+                                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${is2FAEnabled
+                                    ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300'
+                                    : 'bg-amber-500/10 text-amber-700 border-amber-500/25 dark:text-amber-300'
                                     }`}>
                                     <span>{is2FAEnabled ? '2FA Protected' : 'Action Recommended'}</span>
                                   </span>
                                 </div>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                                   {is2FAEnabled
                                     ? 'Two-factor authentication and active session guards are enabled'
                                     : 'Enable 2FA to add an extra verification shield to your account'}
@@ -4720,59 +4709,47 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 type="button"
                                 onClick={() => handleOpen2FASetup()}
                                 disabled={isGenerating2FA}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black shadow-sm shadow-emerald-500/25 transition-all cursor-pointer active:scale-95 disabled:opacity-50 shrink-0"
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors cursor-pointer active:scale-95 disabled:opacity-50 shrink-0"
                               >
                                 {isGenerating2FA ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <QrCode className="w-3.5 h-3.5" />}
                                 <span>Enable 2FA Now</span>
                               </button>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-black shrink-0">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-bold shrink-0">
                                 <ShieldCheck className="w-3.5 h-3.5" />
                                 <span>Shield Active</span>
                               </span>
                             )}
                           </div>
 
-                          {/* 3-Column Bento Status Tiles */}
-                          <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
-                            <div className={`p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border transition-colors space-y-1 sm:space-y-1.5 min-w-0 ${is2FAEnabled
-                              ? 'bg-emerald-50/65 border-emerald-200/80 dark:bg-emerald-950/30 dark:border-emerald-800/50'
-                              : 'bg-amber-50/70 border-amber-200/85 dark:bg-amber-950/30 dark:border-amber-800/50'
-                              }`}>
-                              <div className="flex items-center gap-1 sm:gap-1.5 text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-slate-600 dark:text-slate-300">
-                                <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 ${is2FAEnabled
-                                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
-                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300'
-                                  }`}>
-                                  <KeyRound className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                                </span>
+                          {/* 3-Column Uniform Matte Status Tiles */}
+                          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                            <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-50/90 dark:bg-[#1C2029] border border-slate-200/80 dark:border-white/[0.08] space-y-1 min-w-0">
+                              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                <KeyRound className={`w-3.5 h-3.5 shrink-0 ${is2FAEnabled ? 'text-emerald-500' : 'text-amber-500'}`} />
                                 <span className="truncate">2FA Status</span>
                               </div>
-                              <p className={`text-[11px] min-[380px]:text-xs sm:text-sm font-black font-mono truncate ${is2FAEnabled ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                              <p className={`text-xs sm:text-sm font-black font-mono truncate ${is2FAEnabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                                 {is2FAEnabled ? 'Active' : 'Disabled'}
                               </p>
                             </div>
 
-                            <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-sky-50/65 border border-sky-200/80 dark:bg-sky-950/30 dark:border-sky-800/50 space-y-1 sm:space-y-1.5 min-w-0">
-                              <div className="flex items-center gap-1 sm:gap-1.5 text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-slate-600 dark:text-slate-300">
-                                <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300 flex items-center justify-center shrink-0">
-                                  <Laptop className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                                </span>
+                            <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-50/90 dark:bg-[#1C2029] border border-slate-200/80 dark:border-white/[0.08] space-y-1 min-w-0">
+                              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                <Laptop className="w-3.5 h-3.5 text-brand-500 shrink-0" />
                                 <span className="truncate">Sessions</span>
                               </div>
-                              <p className="text-[11px] min-[380px]:text-xs sm:text-sm font-black font-mono text-slate-900 dark:text-white truncate">
+                              <p className="text-xs sm:text-sm font-black font-mono text-slate-900 dark:text-white truncate">
                                 {sessions.length || 1} Device{sessions.length > 1 ? 's' : ''}
                               </p>
                             </div>
 
-                            <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-violet-50/65 border border-violet-200/80 dark:bg-violet-950/30 dark:border-violet-800/50 space-y-1 sm:space-y-1.5 min-w-0">
-                              <div className="flex items-center gap-1 sm:gap-1.5 text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-slate-600 dark:text-slate-300">
-                                <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300 flex items-center justify-center shrink-0">
-                                  <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                                </span>
+                            <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-50/90 dark:bg-[#1C2029] border border-slate-200/80 dark:border-white/[0.08] space-y-1 min-w-0">
+                              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                <Lock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-300 shrink-0" />
                                 <span className="truncate">Encryption</span>
                               </div>
-                              <p className="text-[9.5px] min-[380px]:text-[10.5px] sm:text-sm font-black font-mono tracking-tighter sm:tracking-normal text-violet-700 dark:text-violet-300 truncate">
+                              <p className="text-[11px] sm:text-sm font-black font-mono tracking-tight text-slate-900 dark:text-white truncate">
                                 Bcrypt + FIDO2
                               </p>
                             </div>
@@ -4780,26 +4757,26 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
-                      {/* 1. Password Management Card — Premium Security Deck with Live Entropy Engine */}
-                      <div className="bg-white dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-md shadow-slate-900/[0.03] space-y-5">
+                      {/* 1. Password Management Card */}
+                      <div className="bg-white dark:bg-[#16191F] rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-white/[0.08] shadow-xs space-y-5">
 
                         {/* Header */}
-                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-4 flex-wrap gap-3">
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.07] pb-4 flex-wrap gap-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-violet-500/25">
-                              <KeyRound className="w-5 h-5 stroke-[2.5]" />
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0">
+                              <KeyRound className="w-5 h-5" />
                             </div>
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
-                                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                                <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
                                   Password &amp; Credentials
                                 </h3>
-                                <span className="text-[10px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/60 px-2.5 py-0.5 rounded-full border border-violet-200 dark:border-violet-800/60 font-mono">
+                                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] px-2.5 py-0.5 rounded-full border border-slate-200/80 dark:border-white/[0.08] font-mono">
                                   Bcrypt 12-Rounds
                                 </span>
                               </div>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                                Manage master login credentials, password entropy &amp; hashing encryption
+                              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                Update your login password and verify strength before saving
                               </p>
                             </div>
                           </div>
@@ -4808,7 +4785,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         <div className="space-y-4">
                           {/* Current Password Field */}
                           <div className="space-y-1.5">
-                            <label className="block text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                               Current Password
                             </label>
                             <div className="relative">
@@ -4820,12 +4797,12 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 value={currentPassword}
                                 onChange={e => setCurrentPassword(e.target.value)}
                                 placeholder="Enter your current password"
-                                className="w-full h-12 pl-10 pr-11 rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 outline-none transition-all shadow-2xs"
+                                className="w-full h-11 pl-10 pr-11 rounded-xl border border-slate-300 dark:border-white/[0.1] bg-white dark:bg-[#12151C] text-sm font-semibold text-slate-900 dark:text-white focus:border-brand-500 outline-none transition-colors"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 cursor-pointer transition-colors"
+                                className="no-tap-scale absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 cursor-pointer transition-colors"
                                 title={showCurrentPassword ? "Hide password" : "Show password"}
                               >
                                 {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -4839,11 +4816,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             {/* New Password */}
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between">
-                                <label className="block text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                                   New Password
                                 </label>
-                                <span className="text-[10px] font-bold text-violet-600 dark:text-violet-400">
-                                  Min 8 Characters
+                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                  Min 8 chars
                                 </span>
                               </div>
                               <div className="relative">
@@ -4855,12 +4832,12 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   value={newPassword}
                                   onChange={e => setNewPassword(e.target.value)}
                                   placeholder="Min 8 chars (A-Z, 0-9, symbols)"
-                                  className="w-full h-12 pl-10 pr-11 rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 outline-none transition-all shadow-2xs"
+                                  className="w-full h-11 pl-10 pr-11 rounded-xl border border-slate-300 dark:border-white/[0.1] bg-white dark:bg-[#12151C] text-sm font-semibold text-slate-900 dark:text-white focus:border-brand-500 outline-none transition-colors"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setShowNewPassword(!showNewPassword)}
-                                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 cursor-pointer transition-colors"
+                                  className="no-tap-scale absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 cursor-pointer transition-colors"
                                   title={showNewPassword ? "Hide password" : "Show password"}
                                 >
                                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -4871,15 +4848,15 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             {/* Confirm New Password */}
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between">
-                                <label className="block text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                                   Confirm New Password
                                 </label>
                                 {newPassword && confirmPassword && (
-                                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${newPassword === confirmPassword
-                                    ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
-                                    : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800'
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${newPassword === confirmPassword
+                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
                                     }`}>
-                                    {newPassword === confirmPassword ? '✓ Passwords Match' : 'Mismatch'}
+                                    {newPassword === confirmPassword ? 'Match' : 'Mismatch'}
                                   </span>
                                 )}
                               </div>
@@ -4892,12 +4869,12 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   value={confirmPassword}
                                   onChange={e => setConfirmPassword(e.target.value)}
                                   placeholder="Repeat new password"
-                                  className="w-full h-12 pl-10 pr-11 rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 outline-none transition-all shadow-2xs"
+                                  className="w-full h-11 pl-10 pr-11 rounded-xl border border-slate-300 dark:border-white/[0.1] bg-white dark:bg-[#12151C] text-sm font-semibold text-slate-900 dark:text-white focus:border-brand-500 outline-none transition-colors"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 cursor-pointer transition-colors"
+                                  className="no-tap-scale absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 cursor-pointer transition-colors"
                                   title={showConfirmPassword ? "Hide password" : "Show password"}
                                 >
                                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -4907,17 +4884,17 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                           </div>
 
-                          {/* Always-Visible Sleek Password Strength & Requirement Checklist */}
-                          <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/60 dark:from-navy-950/90 dark:to-navy-900/60 border border-slate-200/90 dark:border-navy-800 space-y-3">
-                            <div className="flex items-center justify-between text-xs font-black flex-wrap gap-2">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-slate-700 dark:text-slate-300 text-[11px] uppercase tracking-wider">Entropy Strength:</span>
-                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${passwordStrength.textColor} bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700`}>
+                          {/* Always-Visible Clean Matte Password Strength & Requirement Checklist */}
+                          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#12151C] border border-slate-200/90 dark:border-white/[0.08] space-y-3">
+                            <div className="flex items-center justify-between text-xs font-bold flex-wrap gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-slate-600 dark:text-slate-400 text-xs">Strength:</span>
+                                <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${passwordStrength.textColor} bg-white dark:bg-[#1E222B] border border-slate-200 dark:border-white/[0.08]`}>
                                   {passwordStrength.label}
                                 </span>
                               </div>
                               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                Estimated Crack Time: <strong className="text-slate-800 dark:text-slate-200">{passwordStrength.crackTime}</strong>
+                                Crack Time: <strong className="text-slate-800 dark:text-slate-200">{passwordStrength.crackTime}</strong>
                               </span>
                             </div>
 
@@ -4971,7 +4948,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               type="button"
                               disabled={isSaving || !currentPassword || newPassword.length < 8 || newPassword !== confirmPassword}
                               onClick={handleUpdatePasswordOnly}
-                              className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0"
                             >
                               {isSaving ? (
                                 <>
@@ -4985,51 +4962,52 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 </>
                               )}
                             </button>
+
                           </div>
 
                         </div>
                       </div>
 
-                      {/* 2. Grouped Modern Authentication & Biometric Vault (Apple iOS Grouped Style) */}
-                      <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-navy-800 shadow-sm overflow-hidden">
-                        <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-navy-800 flex items-center justify-between flex-wrap gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 shadow-2xs">
+                      {/* 2. Grouped Authentication & Biometric Vault */}
+                      <div className="bg-white dark:bg-[#16191F] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-xs overflow-hidden">
+                        <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-white/[0.07] flex items-center justify-between flex-wrap gap-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-emerald-600 dark:text-emerald-400 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0">
                               <ShieldCheck className="w-5 h-5" />
                             </div>
                             <div>
-                              <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                              <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
                                 Biometrics &amp; Security Vault
                               </h3>
-                              <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">Hardware-backed passkeys, face scan &amp; multi-factor protection</p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Hardware-backed passkeys, biometrics &amp; multi-factor protection</p>
                             </div>
                           </div>
-                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-1.5 font-mono">
+                          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/25 flex items-center gap-1.5 font-mono">
                             <span>Vault Active</span>
                           </span>
                         </div>
 
-                        <div className="divide-y divide-slate-100 dark:divide-navy-800/80">
+                        <div className="divide-y divide-slate-100 dark:divide-white/[0.07]">
 
                           {/* VAULT ROW 1: Passkeys & Hardware Biometrics */}
-                          <div className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 hover:bg-slate-50/60 dark:hover:bg-navy-950/40 transition-colors">
+                          <div className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition-colors">
                             <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
-                              <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 shadow-2xs">
+                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-brand-600 dark:text-brand-400 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
                                 <Fingerprint className="w-5 h-5" />
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                                     {isNativeMobile ? biometricTypeName : 'Passkeys & Hardware Keys'}
                                   </h4>
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black bg-cyan-100 text-cyan-800 dark:bg-cyan-950/80 dark:text-cyan-300 font-mono">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] font-mono">
                                     FIDO2 / WebAuthn
                                   </span>
                                 </div>
-                                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                                   {isNativeMobile
                                     ? 'Unlock your portal session with device fingerprint or facial scanner.'
-                                    : 'Sign in instantly with Windows Hello, Apple Touch ID, or YubiKey.'}
+                                    : 'Sign in instantly with Windows Hello, Apple Touch ID, or security key.'}
                                 </p>
                               </div>
                             </div>
@@ -5041,13 +5019,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                     type="button"
                                     disabled={isVerifyingBiometric}
                                     onClick={handleTestNativeBiometric}
-                                    className="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white text-xs font-black transition-all shadow-sm cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
+                                    className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
                                   >
                                     {isVerifyingBiometric ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Fingerprint className="w-3.5 h-3.5" />}
                                     <span>Test Biometric</span>
                                   </button>
                                 ) : (
-                                  <span className="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                                  <span className="px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-bold">
                                     Not Enrolled
                                   </span>
                                 )
@@ -5075,13 +5053,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                         notify.error(err?.message || 'Passkey registration failed.', '', { category: 'ADMIN' });
                                       }
                                     }}
-                                    className="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 active:scale-95 text-white text-xs font-black transition-all shadow-sm cursor-pointer inline-flex items-center gap-1.5"
+                                    className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
                                   >
                                     <Fingerprint className="w-4 h-4" />
                                     <span>Register Passkey</span>
                                   </button>
                                 ) : (
-                                  <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-500 text-[10px] font-bold">
+                                  <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-slate-500 text-xs font-bold">
                                     Not Supported
                                   </span>
                                 )
@@ -5090,25 +5068,25 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           </div>
 
                           {/* VAULT ROW 2: Two-Factor Authentication (2FA TOTP) */}
-                          <div className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 hover:bg-slate-50/60 dark:hover:bg-navy-950/40 transition-colors">
+                          <div className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition-colors">
                             <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
-                              <div className="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 shadow-2xs">
+                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
                                 <Lock className="w-5 h-5" />
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">Two-Factor Authentication (2FA)</h4>
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black border font-mono ${is2FAEnabled
-                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/80 dark:text-emerald-300'
-                                    : 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/80 dark:text-amber-300'
+                                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Two-Factor Authentication (2FA)</h4>
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border font-mono ${is2FAEnabled
+                                    ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300'
+                                    : 'bg-amber-500/10 text-amber-700 border-amber-500/25 dark:text-amber-300'
                                     }`}>
-                                    {is2FAEnabled ? 'ENABLED' : 'DISABLED'}
+                                    {is2FAEnabled ? 'Enabled' : 'Disabled'}
                                   </span>
                                 </div>
-                                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                                   {is2FAEnabled
                                     ? 'Protected by 6-digit TOTP app codes on every sign-in.'
-                                    : 'Require 6-digit authenticator code (Google, Microsoft, 1Password) on login.'}
+                                    : 'Require a 6-digit authenticator code (Google, Microsoft, 1Password) on login.'}
                                 </p>
                               </div>
                             </div>
@@ -5119,7 +5097,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   type="button"
                                   onClick={() => handleOpen2FASetup()}
                                   disabled={isGenerating2FA}
-                                  className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-black transition-all shadow-sm cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
                                 >
                                   {isGenerating2FA ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <QrCode className="w-4 h-4" />}
                                   <span>Enable 2FA Protection</span>
@@ -5129,7 +5107,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   <button
                                     type="button"
                                     onClick={() => setShowBackupCodesModal(true)}
-                                    className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-900 dark:text-slate-100 text-xs font-black transition-all border border-slate-300 dark:border-navy-700 cursor-pointer inline-flex items-center gap-1.5"
+                                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 dark:bg-[#1E222B] dark:hover:bg-white/[0.08] text-slate-900 dark:text-slate-100 text-xs font-bold transition-colors border border-slate-200 dark:border-white/[0.08] cursor-pointer inline-flex items-center gap-1.5"
                                   >
                                     <Key className="w-3.5 h-3.5 text-brand-500" />
                                     <span>Backup Codes</span>
@@ -5141,7 +5119,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       setDisable2FAError(null);
                                       setShowDisable2FAModal(true);
                                     }}
-                                    className="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300 text-xs font-black transition-all border border-rose-300 dark:border-rose-500/30 cursor-pointer inline-flex items-center gap-1.5"
+                                    className="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 active:scale-95 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors border border-rose-500/25 cursor-pointer inline-flex items-center gap-1.5"
                                   >
                                     <ShieldX className="w-3.5 h-3.5" />
                                     <span>Disable</span>
@@ -5154,18 +5132,18 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
-                      {/* 3. Active Logged-in Devices — Modern Device Session Manager */}
-                      <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-sm hover:shadow-md transition-shadow space-y-4">
-                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3 flex-wrap gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/20 shadow-2xs">
+                      {/* 3. Active Logged-in Devices */}
+                      <div className="bg-white dark:bg-[#16191F] rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-white/[0.08] shadow-xs space-y-4">
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.07] pb-3 flex-wrap gap-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 border border-slate-200/80 dark:border-white/[0.08]">
                               <Laptop className="w-5 h-5" />
                             </div>
                             <div>
-                              <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                              <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
                                 Active Logged-in Devices
                               </h3>
-                              <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">Browsers &amp; hardware sessions authorized</p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Browsers &amp; devices currently signed in</p>
                             </div>
                           </div>
                           {sessions.length > 1 && (
@@ -5173,7 +5151,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               type="button"
                               onClick={handleRevokeAllOtherSessions}
                               disabled={isRevokingAll}
-                              className="px-3 py-1.5 rounded-xl text-xs font-black text-rose-600 hover:text-white hover:bg-rose-600 dark:text-rose-400 dark:hover:bg-rose-600/90 border border-rose-200 dark:border-rose-900/60 transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center gap-1.5"
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:text-white hover:bg-rose-600 dark:text-rose-400 border border-rose-500/25 transition-colors cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5"
                             >
                               {isRevokingAll ? (
                                 <>
@@ -5203,33 +5181,33 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             return (
                               <div
                                 key={s.id}
-                                className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isCurrentSession
-                                  ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800 shadow-xs'
-                                  : 'bg-slate-50/80 dark:bg-navy-950/80 border-slate-200/90 dark:border-navy-800'
+                                className={`p-4 rounded-2xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isCurrentSession
+                                  ? 'bg-slate-50 dark:bg-[#1C2029] border-emerald-500/35'
+                                  : 'bg-slate-50/70 dark:bg-[#12151C] border-slate-200/90 dark:border-white/[0.08]'
                                   }`}
                               >
                                 <div className="flex items-center gap-3.5 min-w-0">
-                                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${isCurrentSession
-                                    ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/30 shadow-inner'
-                                    : 'bg-slate-200/80 dark:bg-navy-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-navy-700'
+                                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${isCurrentSession
+                                    ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                                    : 'bg-slate-100 dark:bg-[#1E222B] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08]'
                                     }`}>
                                     {parsed.isMobile ? <Smartphone className="w-5 h-5" /> : <Laptop className="w-5 h-5" />}
                                   </div>
 
                                   <div className="space-y-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
+                                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
                                         {parsed.deviceName}
                                       </span>
                                       {isCurrentSession && (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+                                        <span className="inline-flex items-center text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/25">
                                           This Device
                                         </span>
                                       )}
                                     </div>
-                                    <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300 font-bold flex items-center gap-2 flex-wrap">
+                                    <p className="text-xs font-mono text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-2 flex-wrap">
                                       <span>{s.ip === '127.0.0.1' ? '127.0.0.1 (Localhost)' : s.ip}</span>
-                                      <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-bold">
+                                      <span className="text-emerald-600 dark:text-emerald-400 font-sans font-bold">
                                         Active Now
                                       </span>
                                     </p>
@@ -5241,7 +5219,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                     type="button"
                                     onClick={() => handleRevokeSession(s.id)}
                                     disabled={revokingSessionId === s.id}
-                                    className="px-3.5 py-2 rounded-xl text-xs font-black bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-600 transition-all border border-rose-200 dark:border-rose-900/50 cursor-pointer shrink-0 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center gap-1.5 justify-center"
+                                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 transition-colors border border-rose-500/25 cursor-pointer shrink-0 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5 justify-center"
                                   >
                                     {revokingSessionId === s.id ? (
                                       <>
@@ -5262,41 +5240,38 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
-                      {/* Login Security Audit Log — Modern Banking / Google Security Event Feed */}
-                      <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-sm hover:shadow-md transition-shadow space-y-4">
-                        {/* Header — Clickable Accordion Trigger */}
+                      {/* Login Security Audit Log */}
+                      <div className="bg-white dark:bg-[#16191F] rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-white/[0.08] shadow-xs space-y-4">
                         <div
                           onClick={() => setIsAuditLogExpanded(!isAuditLogExpanded)}
-                          className="border-b border-slate-100 dark:border-navy-800 pb-3 cursor-pointer group select-none space-y-2.5"
+                          className="border-b border-slate-100 dark:border-white/[0.07] pb-3 cursor-pointer group select-none space-y-2.5"
                         >
-                          {/* Row 1: Icon + Full Title + View/Collapse Button */}
                           <div className="flex items-center justify-between gap-2.5">
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20 group-hover:scale-105 transition-transform">
-                                <Clock className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1E222B] text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 border border-slate-200/80 dark:border-white/[0.08]">
+                                <Clock className="w-4 h-4" />
                               </div>
                               <div className="min-w-0 flex-1">
-                                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors truncate">
+                                <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight truncate">
                                   Login Security Audit Log
                                 </h3>
-                                <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold truncate">
+                                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
                                   {isAuditLogExpanded
-                                    ? 'Click header to collapse access ledger'
-                                    : 'Tamper-evident chronological access ledger - Tap to view all sessions'}
+                                    ? 'Click header to collapse access history'
+                                    : 'Chronological sign-in & security event history'}
                                 </p>
                               </div>
                             </div>
 
-                            {/* View / Collapse Toggle Button */}
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setIsAuditLogExpanded(!isAuditLogExpanded);
                               }}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 border shrink-0 ${isAuditLogExpanded
-                                ? 'bg-purple-100 hover:bg-purple-200 dark:bg-purple-950/80 dark:hover:bg-purple-900/80 text-purple-800 dark:text-purple-200 border-purple-300 dark:border-purple-800'
-                                : 'bg-purple-600 hover:bg-purple-700 text-white border-purple-600 shadow-sm shadow-purple-600/30'
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 active:scale-95 border shrink-0 ${isAuditLogExpanded
+                                ? 'bg-slate-100 hover:bg-slate-200 dark:bg-[#1E222B] dark:hover:bg-white/[0.08] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-white/[0.08]'
+                                : 'bg-brand-600 hover:bg-brand-700 text-white border-brand-600'
                                 }`}
                             >
                               <span>{isAuditLogExpanded ? 'Collapse' : `View (${loginHistory.length})`}</span>
@@ -5307,14 +5282,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             </button>
                           </div>
 
-                          {/* Row 2: Badges (Left) & Print / Excel Actions (Right) */}
                           <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shrink-0">
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-white/[0.06] dark:text-slate-300 border border-slate-200 dark:border-white/[0.08] shrink-0">
                                 {getSecurityReportConfig().personRoleLabel} Audit
                               </span>
                               {loginHistory.length > 0 && (
-                                <span className="px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-mono font-bold bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-300 border border-slate-200 dark:border-navy-700 shrink-0">
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 border border-slate-200 dark:border-white/[0.08] shrink-0">
                                   {loginHistory.length} Sessions
                                 </span>
                               )}
@@ -5327,7 +5301,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   e.stopPropagation();
                                   handlePrintSecurityAuditReport();
                                 }}
-                                className="px-2.5 sm:px-3 py-1 rounded-xl text-[11px] font-black bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-navy-800 dark:hover:bg-navy-700 dark:text-slate-200 transition-colors border border-slate-300 dark:border-navy-700 cursor-pointer flex items-center gap-1 active:scale-95"
+                                className="px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-[#1E222B] dark:hover:bg-white/[0.08] dark:text-slate-200 transition-colors border border-slate-200 dark:border-white/[0.08] cursor-pointer flex items-center gap-1 active:scale-95"
                                 title="Print or Save Official Institutional PDF Report"
                               >
                                 <Printer className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
@@ -5339,8 +5313,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   e.stopPropagation();
                                   handleExportSecurityAuditExcel();
                                 }}
-                                className="px-2.5 sm:px-3 py-1 rounded-xl text-[11px] font-black bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 dark:text-emerald-300 transition-colors border border-emerald-300 dark:border-emerald-800 cursor-pointer flex items-center gap-1 active:scale-95"
-                                title="Export beautifully formatted Excel report"
+                                className="px-3 py-1 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 transition-colors border border-emerald-500/25 cursor-pointer flex items-center gap-1 active:scale-95"
+                                title="Export Excel report"
                               >
                                 <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                 <span>Excel</span>
@@ -5349,14 +5323,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           </div>
                         </div>
 
-                        {/* Collapsed State: Single Clean Summary Tile */}
                         {!isAuditLogExpanded && (
                           <div
                             onClick={() => setIsAuditLogExpanded(true)}
-                            className="p-3.5 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 dark:bg-navy-950/50 dark:hover:bg-navy-950/80 border border-slate-200/80 dark:border-navy-800/80 transition-all cursor-pointer group flex items-center justify-between gap-3"
+                            className="p-3.5 rounded-2xl bg-slate-50/80 hover:bg-slate-100/80 dark:bg-[#1C2029] dark:hover:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] transition-colors cursor-pointer group flex items-center justify-between gap-3"
                           >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div className="w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-950/70 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                              <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#16191F] text-emerald-600 dark:text-emerald-400 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0">
                                 <ShieldCheck className="w-4 h-4" />
                               </div>
                               <div className="min-w-0 flex-1 text-xs">
@@ -5368,7 +5341,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                     <span className="font-semibold text-slate-600 dark:text-slate-400">
                                       {loginHistory[0]?.date} at {loginHistory[0]?.time}
                                     </span>
-                                    <span className="font-mono text-[11px] text-slate-600 dark:text-slate-400 truncate">
+                                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
                                       {loginHistory[0]?.ip === '127.0.0.1' ? 'Localhost (127.0.0.1)' : loginHistory[0]?.ip}
                                     </span>
                                   </div>
@@ -5379,29 +5352,25 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 )}
                               </div>
                             </div>
-                            <span className="text-[11px] font-black text-purple-600 dark:text-purple-400 group-hover:translate-x-0.5 transition-transform flex items-center gap-1 shrink-0">
-                              <span>Click to open</span>
+                            <span className="text-xs font-bold text-brand-600 dark:text-brand-400 group-hover:translate-x-0.5 transition-transform flex items-center gap-1 shrink-0">
+                              <span>Open</span>
                               <ChevronRight className="w-3.5 h-3.5" />
                             </span>
                           </div>
                         )}
 
-                        {/* Expanded State: Scrollable Event Feed */}
                         {isAuditLogExpanded && (
                           <div className="space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-200">
-                            <div className="flex items-center justify-between px-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                            <div className="flex items-center justify-between px-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                               <span>Showing {loginHistory.length} recorded authentication events</span>
-                              <span className="text-[10px] text-purple-600 dark:text-purple-400 font-black uppercase">
-                                Scroll to inspect
-                              </span>
                             </div>
 
                             <div className="space-y-2 max-h-[460px] overflow-y-auto custom-scrollbar pr-1">
                               {loginHistory.length === 0 ? (
-                                <div className="p-6 rounded-2xl bg-slate-50 dark:bg-navy-950/50 border border-dashed border-slate-200 dark:border-navy-800 flex flex-col items-center justify-center text-center">
-                                  <Clock className="w-8 h-8 text-slate-400 dark:text-navy-600 mb-2 opacity-50" />
+                                <div className="p-6 rounded-2xl bg-slate-50 dark:bg-[#12151C] border border-dashed border-slate-200 dark:border-white/[0.1] flex flex-col items-center justify-center text-center">
+                                  <Clock className="w-8 h-8 text-slate-400 mb-2 opacity-50" />
                                   <p className="text-xs font-bold text-slate-600 dark:text-slate-300">No login security events recorded yet.</p>
-                                  <p className="text-[10px] text-slate-400 dark:text-navy-500 mt-1">Authentic original logs will appear here upon next sign-in.</p>
+                                  <p className="text-xs text-slate-400 mt-1">Sign-in events will appear here automatically.</p>
                                 </div>
                               ) : (
                                 loginHistory.map(lh => {
@@ -5412,26 +5381,26 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       key={lh.id}
                                       type="button"
                                       onClick={() => setSelectedLoginEvent(lh)}
-                                      className="w-full text-left p-3.5 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/80 dark:border-navy-800 hover:border-purple-400 dark:hover:border-purple-700 hover:shadow-md transition-all cursor-pointer group flex items-center justify-between gap-3 active:scale-[0.99]"
+                                      className="w-full text-left p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#1C2029] border border-slate-200/80 dark:border-white/[0.08] hover:border-brand-500/40 transition-colors cursor-pointer group flex items-center justify-between gap-3 active:scale-[0.99]"
                                       aria-label={`View security event ${lh.id}`}
                                     >
                                       <div className="flex items-center gap-3 min-w-0">
                                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${isSuccess
-                                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                                          : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                                          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                                          : 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25'
                                           }`}>
                                           {isSuccess ? <ShieldCheck className="w-4.5 h-4.5" /> : <ShieldAlert className="w-4.5 h-4.5" />}
                                         </div>
                                         <div className="space-y-0.5 min-w-0">
                                           <div className="flex items-center gap-2">
-                                            <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-words">
+                                            <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white break-words">
                                               {lh.method ? `Sign-in via ${lh.method}` : 'Sign-in Session'}
                                             </span>
                                           </div>
-                                          <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 break-words">
+                                          <p className="text-xs font-medium text-slate-600 dark:text-slate-300 break-words">
                                             {parsed.deviceName}
                                           </p>
-                                          <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold flex items-center gap-1.5 flex-wrap">
+                                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 flex-wrap">
                                             <span>{lh.date} at {lh.time}</span>
                                             <span className="font-mono">{lh.ip === '127.0.0.1' ? 'Localhost (127.0.0.1)' : lh.ip}</span>
                                           </div>
@@ -5439,13 +5408,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       </div>
 
                                       <div className="flex items-center gap-2 shrink-0">
-                                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black border uppercase tracking-wider ${isSuccess
-                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-                                          : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${isSuccess
+                                          ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300'
+                                          : 'bg-rose-500/10 text-rose-700 border-rose-500/25 dark:text-rose-300'
                                           }`}>
                                           {lh.status}
                                         </span>
-                                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-purple-500 group-hover:translate-x-0.5 transition-all" />
+                                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-brand-500 group-hover:translate-x-0.5 transition-all" />
                                       </div>
                                     </button>
                                   );
@@ -5453,12 +5422,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               )}
                             </div>
 
-                            {/* Collapse Button at bottom of expanded list */}
                             <div className="pt-2 flex justify-center">
                               <button
                                 type="button"
                                 onClick={() => setIsAuditLogExpanded(false)}
-                                className="py-1.5 px-4 rounded-xl text-xs font-black text-purple-700 dark:text-purple-300 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                                className="py-1.5 px-4 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-[#1E222B] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] transition-colors cursor-pointer flex items-center gap-1.5"
                               >
                                 <ChevronDown className="w-3.5 h-3.5 rotate-180" />
                                 <span>Collapse Audit Log</span>

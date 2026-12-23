@@ -5,13 +5,14 @@ Latest Release: **v4.9.0 (VersionCode 128)**
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,138,208` bytes / `16.14 MB`, SHA-256: `B62BA1AD72B721074BA5FC5637AAC26533BA8FB7A896C243747F48A13AD0057B`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,135,847` bytes / `16.14 MB`, SHA-256: `975A6476121923DF42753D89E9388F4CE152145410A0F498E3C0A29CA45BA4F5`)
 - **Direct Download Links:**
   - [Nandha_LeetCode_Intelligence_v4.9.0_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.0/Nandha_LeetCode_Intelligence_v4.9.0_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
 ### Changelog v4.9.0 (Latest Production — Build 128 Milestone)
+- **🎨 Security & Login Matte Graphite Redesign (`AccountProfileSettings.tsx`)**: Removed the ambient corner radial glow, gradient icon blocks, and tinted Security Posture bento tiles (`2FA Status`, `Sessions`, `Encryption`), standardized Password & Credentials, Biometrics & Security Vault, Active Devices, and Login Audit Log to clean matte surfaces with single brand-blue primary actions.
 - **🛠️ Account Profile Dark UI & Date of Birth `DD/MM/YYYY` Fix (`index.css`, `AccountProfileSettings.tsx`, `DateOfBirthModal.tsx`)**: Fixed `.dark` tint CSS selectors in `index.css` so `focus-within:bg-*` / `hover:bg-*` never trigger permanent rainbow row highlights in **Identity & Contact**, normalized Date of Birth strictly to `DD/MM/YYYY` across display/validation/save/`DateOfBirthModal`, added Esc/Back closing to `DateOfBirthModal`, and added clean bottom action-bar clearance.
 - **🔐 Google Password Manager & Android Autofill Integration (`CredentialManagerPlugin.java`, `MainActivity.java`, `AndroidManifest.xml`, `strings.xml`, `assetlinks.json`, `main.py`, `LoginPage.tsx`)**: Added native Android Credential Manager (`androidx.credentials:1.3.0`) save-password sheet & one-tap account selector with app name/icon, enabled `importantForAutofill="yes"` on the Capacitor WebView, published `/.well-known/assetlinks.json` (`delegate_permission/common.get_login_creds`) with the release keystore SHA-256 so Chrome Web & Android APK share saved credentials seamlessly, and added icon metadata to web `PasswordCredential` storage.
 - **🎯 Accurate AI Focus Recommendations, Real Recent Submissions & Cleaner 360° Profile (`StudentProfilePage.tsx`, `StudentPlacementAndContestOverview.tsx`, `analytics.py`, `students.py`, `live_sync_service.py`, `leetcode_fetcher.py`, `insights.py`)**: Fixed singular LeetCode topic slug mapping (`Array`, `String`) so AI Focus never misflags high-coverage topics as 0-solved gaps, added solved counts and Strongest Verified Topics, removed the Achievement Badge Shelf and empty-state star icon/right-edge clipping, and wired `Sync Live` + profile open to persist & display genuine recent accepted LeetCode submissions.
