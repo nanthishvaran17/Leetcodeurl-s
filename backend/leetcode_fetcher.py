@@ -1731,6 +1731,11 @@ async def fetch_profile_and_stats_batched(
         submitStats: submitStatsGlobal { acSubmissionNum { difficulty count } }
         badges { id displayName icon creationDate }
         languageProblemCount { languageName problemsSolved }
+        tagProblemCounts {
+          advanced { tagName tagSlug problemsSolved }
+          intermediate { tagName tagSlug problemsSolved }
+          fundamental { tagName tagSlug problemsSolved }
+        }
     '''
     
     query_body = "query userPublicProfileBatched {\n"
@@ -1784,7 +1789,20 @@ async def fetch_profile_and_stats_batched(
             {"language_name": lp["languageName"], "problems_solved": lp["problemsSolved"]}
             for lp in languages_raw if isinstance(lp, dict)
         ]
-        
+
+        skills_raw = matched.get("tagProblemCounts") or {}
+        skills = []
+        if isinstance(skills_raw, dict):
+            for tier_name in ["advanced", "intermediate", "fundamental"]:
+                for item in skills_raw.get(tier_name) or []:
+                    if isinstance(item, dict) and item.get("problemsSolved", 0) > 0:
+                        skills.append({
+                            "topic_name": item.get("tagName"),
+                            "topic_slug": item.get("tagSlug"),
+                            "problems_solved": item.get("problemsSolved"),
+                            "topic_tier": tier_name,
+                        })
+
         user_cal = matched.get("userCalendar") or {}
         cal_streak = user_cal.get("streak")
         cal_active_days = user_cal.get("totalActiveDays")
@@ -1810,6 +1828,7 @@ async def fetch_profile_and_stats_batched(
                 "hard_solved":            solved_map.get("Hard"),
                 "badges":                 badges,
                 "languages":              languages,
+                "skills":                 skills,
                 "streak":                 cal_streak,
                 "max_streak":             cal_streak,
                 "total_active_days":      cal_active_days,

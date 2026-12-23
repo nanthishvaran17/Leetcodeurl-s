@@ -979,42 +979,34 @@ def _process_single_student_sync(db: Session, job_id: str, student: Student, res
             if p.get("contest_rating_after") is not None:
                 existing_hist.rating_after = p.get("contest_rating_after")
 
-        # Sync live LeetCode badges (upserts current badges & prunes revoked/stale ones)
+        # Sync live LeetCode contest summary, badges, languages, and DSA topics atomically
+        from backend.services.badge_sync import (
+            sync_student_badges,
+            sync_student_contest_summary,
+            sync_student_languages,
+            sync_student_topics,
+        )
+        if c_status_val in ("ok", "unrated"):
+            sync_student_contest_summary(
+                db,
+                student.id,
+                contest_rating=contest_rating,
+                contest_global_ranking=global_ranking,
+                attended_count=res.get("attended_count"),
+                recent_contest_name=res.get("recent_contest_name"),
+                recent_contest_type=res.get("recent_contest_type"),
+                now_dt=now,
+            )
+
         if "badges" in res and isinstance(res.get("badges"), list):
-            from backend.services.badge_sync import sync_student_badges
             sync_student_badges(db, student.id, res["badges"])
 
-        # Sync LeetCodeLanguageStats
-        raw_langs = res.get("languages") or []
-        for l_item in raw_langs:
-            l_name = l_item.get("language_name") or l_item.get("language")
-            if l_name:
-                existing_l = db.query(LeetCodeLanguageStats).filter(
-                    LeetCodeLanguageStats.student_id == student.id,
-                    LeetCodeLanguageStats.language_name == l_name
-                ).first()
-                if not existing_l:
-                    existing_l = LeetCodeLanguageStats(student_id=student.id, language_name=l_name)
-                    db.add(existing_l)
-                existing_l.problems_solved = l_item.get("problems_solved", 0)
-                existing_l.fetched_at = now
+        if isinstance(res.get("languages"), list):
+            sync_student_languages(db, student.id, res["languages"], now_dt=now)
 
-        # Sync LeetCodeTopicStats (DSA Skills)
-        raw_skills = res.get("skills") or res.get("dsa_topics") or []
-        for s_item in raw_skills:
-            t_name = s_item.get("topic_name") or s_item.get("topic")
-            if t_name:
-                existing_t = db.query(LeetCodeTopicStats).filter(
-                    LeetCodeTopicStats.student_id == student.id,
-                    LeetCodeTopicStats.topic_name == t_name
-                ).first()
-                if not existing_t:
-                    existing_t = LeetCodeTopicStats(student_id=student.id, topic_name=t_name)
-                    db.add(existing_t)
-                existing_t.topic_slug = s_item.get("topic_slug", "")
-                existing_t.problems_solved = s_item.get("problems_solved", 0) or s_item.get("solved", 0)
-                existing_t.topic_tier = s_item.get("topic_tier") or s_item.get("tier", "intermediate")
-                existing_t.fetched_at = now
+        raw_skills = res.get("skills") if res.get("skills") is not None else res.get("dsa_topics")
+        if isinstance(raw_skills, list):
+            sync_student_topics(db, student.id, raw_skills, now_dt=now)
 
         # Sync recent accepted LeetCode submissions when returned by live fetch
         raw_recent_subs = res.get("recent_submissions") or []

@@ -341,9 +341,25 @@ def sync_single_student_db(student_id: int, stats_dict: Dict[str, Any], db: Sess
 
         now_utc = datetime.datetime.now(datetime.timezone.utc)
 
+        from backend.services.badge_sync import (
+            sync_student_badges,
+            sync_student_contest_summary,
+            sync_student_languages,
+            sync_student_topics,
+        )
         if isinstance(stats_dict.get("badges"), list):
-            from backend.services.badge_sync import sync_student_badges
             sync_student_badges(db, int(cast(Any, student).id), stats_dict["badges"])
+        if contest_status in ("ok", "unrated"):
+            sync_student_contest_summary(
+                db,
+                int(cast(Any, student).id),
+                contest_rating=new_rating,
+                contest_global_ranking=new_grank,
+                attended_count=stats_dict.get("attended_count"),
+                recent_contest_name=stats_dict.get("recent_contest_name"),
+                recent_contest_type=stats_dict.get("recent_contest_type"),
+                now_dt=now_utc,
+            )
 
         if is_unchanged and st_stats.sync_status == "success":
             st_stats.last_verified_at = now_utc
@@ -351,36 +367,11 @@ def sync_single_student_db(student_id: int, stats_dict: Dict[str, Any], db: Sess
             st_stats.fetch_duration = stats_dict.get("fetch_duration")
             if contest_status == "ok":
                 st_stats.contest_last_verified_at = now_utc
-            # Always sync language + topic stats even on unchanged profile (they may be new)
-            from backend.models import LeetCodeActivity, LeetCodeLanguageStats, LeetCodeTopicStats
-            _raw_langs = stats_dict.get("languages") or []
-            for _l in _raw_langs:
-                _ln = _l.get("language_name") or _l.get("language")
-                if _ln:
-                    _el = db.query(LeetCodeLanguageStats).filter(
-                        LeetCodeLanguageStats.student_id == student.id,
-                        LeetCodeLanguageStats.language_name == _ln
-                    ).first()
-                    if not _el:
-                        _el = LeetCodeLanguageStats(student_id=student.id, language_name=_ln)
-                        db.add(_el)
-                    _el.problems_solved = _l.get("problems_solved", 0)
-                    _el.fetched_at = now_utc
-            _raw_skills = stats_dict.get("skills") or stats_dict.get("dsa_topics") or []
-            for _s in _raw_skills:
-                _tn = _s.get("topic_name") or _s.get("topic")
-                if _tn:
-                    _et = db.query(LeetCodeTopicStats).filter(
-                        LeetCodeTopicStats.student_id == student.id,
-                        LeetCodeTopicStats.topic_name == _tn
-                    ).first()
-                    if not _et:
-                        _et = LeetCodeTopicStats(student_id=student.id, topic_name=_tn)
-                        db.add(_et)
-                    _et.topic_slug = _s.get("topic_slug", "")
-                    _et.problems_solved = _s.get("problems_solved", 0) or _s.get("solved", 0)
-                    _et.topic_tier = _s.get("topic_tier") or _s.get("tier", "intermediate")
-                    _et.fetched_at = now_utc
+            if isinstance(stats_dict.get("languages"), list):
+                sync_student_languages(db, student.id, stats_dict["languages"], now_dt=now_utc)
+            _raw_skills = stats_dict.get("skills") if stats_dict.get("skills") is not None else stats_dict.get("dsa_topics")
+            if isinstance(_raw_skills, list):
+                sync_student_topics(db, student.id, _raw_skills, now_dt=now_utc)
             if commit:
                 db.commit()
                 db.refresh(student)
@@ -475,37 +466,12 @@ def sync_single_student_db(student_id: int, stats_dict: Dict[str, Any], db: Sess
             lc_act.submission_calendar_json = sub_cal_json
         lc_act.fetched_at = now_utc
 
-        # Sync LeetCodeLanguageStats
-        raw_langs = stats_dict.get("languages") or []
-        for l_item in raw_langs:
-            l_name = l_item.get("language_name") or l_item.get("language")
-            if l_name:
-                existing_l = db.query(LeetCodeLanguageStats).filter(
-                    LeetCodeLanguageStats.student_id == student.id,
-                    LeetCodeLanguageStats.language_name == l_name
-                ).first()
-                if not existing_l:
-                    existing_l = LeetCodeLanguageStats(student_id=student.id, language_name=l_name)
-                    db.add(existing_l)
-                existing_l.problems_solved = l_item.get("problems_solved", 0)
-                existing_l.fetched_at = now_utc
+        if isinstance(stats_dict.get("languages"), list):
+            sync_student_languages(db, student.id, stats_dict["languages"], now_dt=now_utc)
 
-        # Sync LeetCodeTopicStats (DSA Skills)
-        raw_skills = stats_dict.get("skills") or stats_dict.get("dsa_topics") or []
-        for s_item in raw_skills:
-            t_name = s_item.get("topic_name") or s_item.get("topic")
-            if t_name:
-                existing_t = db.query(LeetCodeTopicStats).filter(
-                    LeetCodeTopicStats.student_id == student.id,
-                    LeetCodeTopicStats.topic_name == t_name
-                ).first()
-                if not existing_t:
-                    existing_t = LeetCodeTopicStats(student_id=student.id, topic_name=t_name)
-                    db.add(existing_t)
-                existing_t.topic_slug = s_item.get("topic_slug", "")
-                existing_t.problems_solved = s_item.get("problems_solved", 0) or s_item.get("solved", 0)
-                existing_t.topic_tier = s_item.get("topic_tier") or s_item.get("tier", "intermediate")
-                existing_t.fetched_at = now_utc
+        raw_skills = stats_dict.get("skills") if stats_dict.get("skills") is not None else stats_dict.get("dsa_topics")
+        if isinstance(raw_skills, list):
+            sync_student_topics(db, student.id, raw_skills, now_dt=now_utc)
 
         # Sync Recent Accepted Submissions (LeetCodeSubmission)
         raw_recent_subs = stats_dict.get("recent_submissions") or []

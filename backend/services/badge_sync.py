@@ -1,7 +1,12 @@
 import datetime
 from typing import Any, Dict, Optional, Tuple
 from sqlalchemy.orm import Session
-from backend.models import LeetCodeBadge
+from backend.models import (
+    LeetCodeBadge,
+    LeetCodeContest,
+    LeetCodeLanguageStats,
+    LeetCodeTopicStats,
+)
 
 
 def _parse_awarded_at(raw_val: Any) -> Optional[datetime.datetime]:
@@ -91,3 +96,152 @@ def sync_student_badges(
         upserted_count += 1
 
     return (upserted_count, removed_count)
+
+
+def sync_student_languages(
+    db: Session,
+    student_id: int,
+    languages_payload: Any,
+    now_dt: Optional[datetime.datetime] = None,
+) -> Tuple[int, int]:
+    """Reconciles lc_language_stats against live LeetCode languageProblemCount."""
+    if not isinstance(languages_payload, list):
+        return (0, 0)
+
+    ts = now_dt or datetime.datetime.now(datetime.timezone.utc)
+    live_by_name: Dict[str, int] = {}
+    for l_item in languages_payload:
+        if not isinstance(l_item, dict):
+            continue
+        l_name = str(l_item.get("language_name") or l_item.get("language") or "").strip()
+        if not l_name:
+            continue
+        live_by_name[l_name] = int(l_item.get("problems_solved") or 0)
+
+    existing_rows = (
+        db.query(LeetCodeLanguageStats)
+        .filter(LeetCodeLanguageStats.student_id == student_id)
+        .all()
+    )
+    existing_by_name: Dict[str, LeetCodeLanguageStats] = {}
+    removed_count = 0
+    for row in existing_rows:
+        if row.language_name not in live_by_name:
+            db.delete(row)
+            removed_count += 1
+        else:
+            existing_by_name[row.language_name] = row
+
+    upserted_count = 0
+    for l_name, solved in live_by_name.items():
+        existing_l = existing_by_name.get(l_name)
+        if existing_l is None:
+            existing_l = LeetCodeLanguageStats(
+                student_id=student_id,
+                language_name=l_name,
+                problems_solved=solved,
+            )
+            db.add(existing_l)
+        else:
+            existing_l.problems_solved = solved
+        setattr(existing_l, "fetched_at", ts)
+        upserted_count += 1
+
+    return (upserted_count, removed_count)
+
+
+def sync_student_topics(
+    db: Session,
+    student_id: int,
+    skills_payload: Any,
+    now_dt: Optional[datetime.datetime] = None,
+) -> Tuple[int, int]:
+    """Reconciles lc_topic_stats against live LeetCode tagProblemCounts."""
+    if not isinstance(skills_payload, list):
+        return (0, 0)
+
+    ts = now_dt or datetime.datetime.now(datetime.timezone.utc)
+    live_by_name: Dict[str, Dict[str, Any]] = {}
+    for s_item in skills_payload:
+        if not isinstance(s_item, dict):
+            continue
+        t_name = str(s_item.get("topic_name") or s_item.get("topic") or "").strip()
+        if not t_name:
+            continue
+        solved = int(s_item.get("problems_solved") or s_item.get("solved") or 0)
+        if solved <= 0:
+            continue
+        live_by_name[t_name] = {
+            "topic_slug": str(s_item.get("topic_slug") or ""),
+            "problems_solved": solved,
+            "topic_tier": str(s_item.get("topic_tier") or s_item.get("tier") or "intermediate"),
+        }
+
+    existing_rows = (
+        db.query(LeetCodeTopicStats)
+        .filter(LeetCodeTopicStats.student_id == student_id)
+        .all()
+    )
+    existing_by_name: Dict[str, LeetCodeTopicStats] = {}
+    removed_count = 0
+    for row in existing_rows:
+        if row.topic_name not in live_by_name:
+            db.delete(row)
+            removed_count += 1
+        else:
+            existing_by_name[row.topic_name] = row
+
+    upserted_count = 0
+    for t_name, meta in live_by_name.items():
+        existing_t = existing_by_name.get(t_name)
+        if existing_t is None:
+            existing_t = LeetCodeTopicStats(
+                student_id=student_id,
+                topic_name=t_name,
+            )
+            db.add(existing_t)
+        existing_t.topic_slug = meta["topic_slug"]
+        existing_t.problems_solved = meta["problems_solved"]
+        existing_t.topic_tier = meta["topic_tier"]
+        setattr(existing_t, "fetched_at", ts)
+        upserted_count += 1
+
+    return (upserted_count, removed_count)
+
+
+def sync_student_contest_summary(
+    db: Session,
+    student_id: int,
+    contest_rating: Optional[float] = None,
+    contest_global_ranking: Optional[int] = None,
+    attended_count: Optional[int] = None,
+    top_percentage: Optional[float] = None,
+    recent_contest_name: Optional[str] = None,
+    recent_contest_type: Optional[str] = None,
+    now_dt: Optional[datetime.datetime] = None,
+) -> LeetCodeContest:
+    """Upserts lc_contest summary so attended_count and ranking match live LeetCode."""
+    ts = now_dt or datetime.datetime.now(datetime.timezone.utc)
+    lc_c = (
+        db.query(LeetCodeContest)
+        .filter(LeetCodeContest.student_id == student_id)
+        .first()
+    )
+    if lc_c is None:
+        lc_c = LeetCodeContest(student_id=student_id)
+        db.add(lc_c)
+    if contest_rating is not None:
+        lc_c.contest_rating = contest_rating
+    if contest_global_ranking is not None:
+        lc_c.contest_global_ranking = contest_global_ranking
+    if attended_count is not None:
+        lc_c.attended_count = int(attended_count)
+    if top_percentage is not None:
+        lc_c.top_percentage = top_percentage
+    if recent_contest_name is not None:
+        lc_c.most_recent_contest_name = recent_contest_name
+    if recent_contest_type is not None:
+        lc_c.most_recent_contest_type = recent_contest_type
+    setattr(lc_c, "fetched_at", ts)
+    return lc_c
+

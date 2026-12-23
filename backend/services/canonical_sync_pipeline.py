@@ -403,35 +403,19 @@ async def _sync_single_student_canonical_impl(
                         lc_activity.submission_calendar_json = cal_json
                     setattr(lc_activity, "fetched_at", now_dt)
     
+                    from backend.services.badge_sync import (
+                        sync_student_badges,
+                        sync_student_languages,
+                        sync_student_topics,
+                    )
                     if "badges" in data and isinstance(data.get("badges"), list):
-                        from backend.services.badge_sync import sync_student_badges
                         sync_student_badges(db_student, st.id, data["badges"])
-    
-                    for lang in data.get("languages", []):
-                        l_name = lang.get("language_name")
-                        if l_name:
-                            existing_l = db_student.query(LeetCodeLanguageStats).filter(
-                                LeetCodeLanguageStats.student_id == st.id, LeetCodeLanguageStats.language_name == l_name
-                            ).first()
-                            if not existing_l:
-                                existing_l = LeetCodeLanguageStats(student_id=st.id, language_name=l_name)
-                                db_student.add(existing_l)
-                            existing_l.problems_solved = lang.get("problems_solved", 0)
-                            setattr(existing_l, "fetched_at", now_dt)
 
-                    for skill in data.get("skills", []):
-                        t_name = skill.get("topic_name")
-                        if t_name:
-                            existing_t = db_student.query(LeetCodeTopicStats).filter(
-                                LeetCodeTopicStats.student_id == st.id, LeetCodeTopicStats.topic_name == t_name
-                            ).first()
-                            if not existing_t:
-                                existing_t = LeetCodeTopicStats(student_id=st.id, topic_name=t_name)
-                                db_student.add(existing_t)
-                            existing_t.topic_slug = skill.get("topic_slug", "")
-                            existing_t.problems_solved = skill.get("problems_solved", 0)
-                            existing_t.topic_tier = skill.get("topic_tier", "intermediate")
-                            setattr(existing_t, "fetched_at", now_dt)
+                    if "languages" in data and isinstance(data.get("languages"), list):
+                        sync_student_languages(db_student, st.id, data["languages"], now_dt=now_dt)
+
+                    if "skills" in data and isinstance(data.get("skills"), list):
+                        sync_student_topics(db_student, st.id, data["skills"], now_dt=now_dt)
 
                     # Phase E recent submissions
                     if 'phase_e_res' in locals() and phase_e_res and isinstance(phase_e_res, dict) and phase_e_res.get("status") == "ok":

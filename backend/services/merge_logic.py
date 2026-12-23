@@ -57,6 +57,20 @@ def _merge_phase_a(res1: Dict[str, Any], res2: Dict[str, Any]) -> Dict[str, Any]
     all_langs = set(l1.keys()).union(set(l2.keys()))
     merged["languages"] = [{"language_name": lang, "problems_solved": max(l1.get(lang, 0), l2.get(lang, 0))} for lang in all_langs]
 
+    s1 = {sp["topic_name"]: sp for sp in d1.get("skills", []) if isinstance(sp, dict) and sp.get("topic_name")}
+    s2 = {sp["topic_name"]: sp for sp in d2.get("skills", []) if isinstance(sp, dict) and sp.get("topic_name")}
+    merged_skills = []
+    for t_name in set(s1.keys()).union(set(s2.keys())):
+        a = s1.get(t_name) or {}
+        b = s2.get(t_name) or {}
+        merged_skills.append({
+            "topic_name": t_name,
+            "topic_slug": a.get("topic_slug") or b.get("topic_slug") or "",
+            "problems_solved": max(a.get("problems_solved") or 0, b.get("problems_solved") or 0),
+            "topic_tier": a.get("topic_tier") or b.get("topic_tier") or "intermediate",
+        })
+    merged["skills"] = merged_skills
+
     return {"status": "ok", "data": merged}
 
 def _merge_phase_b(res1: Dict[str, Any], res2: Dict[str, Any]) -> Dict[str, Any]:

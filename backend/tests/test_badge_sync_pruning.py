@@ -4,9 +4,25 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from backend.database import Base
-from backend.models import Department, LeetCodeBadge, LeetCodeProfileStats, Student
-from backend.services.badge_sync import sync_student_badges
+from backend.models import (
+    Department,
+    LeetCodeBadge,
+    LeetCodeContest,
+    LeetCodeLanguageStats,
+    LeetCodeProfileStats,
+    LeetCodeTopicStats,
+    Student,
+    User,
+)
+from backend.routes.students import get_student_detail
+from backend.services.badge_sync import (
+    sync_student_badges,
+    sync_student_contest_summary,
+    sync_student_languages,
+    sync_student_topics,
+)
 from backend.services.live_sync_service import _process_single_student_sync
+from backend.services.merge_logic import _merge_phase_a
 from backend.sync_engine import sync_single_student_db
 
 
@@ -166,3 +182,107 @@ def test_single_live_sync_and_sync_engine_prune_stale_badges():
         assert [b.display_name for b in badges_after] == ["50 Days Badge 2026"]
     finally:
         db.close()
+
+
+def test_topics_languages_contest_sync_and_exact_radar_and_attended_count():
+    from starlette.requests import Request
+
+    db = _make_memory_db()
+    try:
+        st = Student(
+            reg_no="732223CC052",
+            name="STEFFY MARTINA P",
+            department_id=1,
+            year_level="IV",
+            username="Steffy_15",
+            leetcode_url="https://leetcode.com/u/Steffy_15/",
+            is_active=True,
+        )
+        db.add(st)
+        db.flush()
+        db.add(LeetCodeProfileStats(
+            student_id=st.id,
+            total_solved=599,
+            easy_solved=243,
+            medium_solved=278,
+            hard_solved=78,
+            contest_rating=1553.7,
+            contest_global_ranking=285642,
+            sync_status="success",
+        ))
+        sync_student_languages(
+            db, st.id, [{"language_name": "Java", "problems_solved": 496}, {"language_name": "Python", "problems_solved": 73}]
+        )
+        sync_student_topics(
+            db,
+            st.id,
+            [
+                {"topic_name": "Array", "topic_slug": "array", "problems_solved": 297, "topic_tier": "fundamental"},
+                {"topic_name": "String", "topic_slug": "string", "problems_solved": 158, "topic_tier": "fundamental"},
+                {"topic_name": "Two Pointers", "topic_slug": "two-pointers", "problems_solved": 71, "topic_tier": "fundamental"},
+                {"topic_name": "Dynamic Programming", "topic_slug": "dynamic-programming", "problems_solved": 82, "topic_tier": "advanced"},
+                {"topic_name": "Tree", "topic_slug": "tree", "problems_solved": 49, "topic_tier": "intermediate"},
+                {"topic_name": "Greedy", "topic_slug": "greedy", "problems_solved": 46, "topic_tier": "intermediate"},
+                {"topic_name": "Binary Search", "topic_slug": "binary-search", "problems_solved": 49, "topic_tier": "intermediate"},
+            ],
+        )
+        sync_student_contest_summary(
+            db,
+            st.id,
+            contest_rating=1553.7,
+            contest_global_ranking=285642,
+            attended_count=27,
+        )
+        db.commit()
+
+        from backend.routes.auth import create_access_token
+        admin = User(
+            full_name="Admin Test",
+            username="admin_test",
+            email="admin_test@nandhaengg.org",
+            hashed_password="x",
+            role="ADMIN",
+            is_active=True,
+        )
+        db.add(admin)
+        db.commit()
+        token = create_access_token({"sub": admin.username, "role": "ADMIN"})
+        req = Request({
+            "type": "http",
+            "method": "GET",
+            "path": f"/api/students/{st.id}",
+            "headers": [(b"authorization", f"Bearer {token}".encode())],
+            "query_string": b"",
+        })
+        detail = get_student_detail(str(st.id), req, db=db)
+
+        assert detail.lc_contest_standing is not None
+        assert detail.lc_contest_standing.attended_count == 27
+        assert detail.stats is not None
+        assert detail.stats.official_contests == 27
+
+        radar = {item["topic"]: item for item in (detail.dsa_skills or [])}
+        assert radar["Arrays"]["solved"] == 297
+        assert radar["Arrays"]["score"] == 100
+        assert radar["Strings"]["solved"] == 158
+        assert radar["Strings"]["score"] == 53
+        assert radar["DP"]["solved"] == 82
+        assert radar["Trees"]["solved"] == 49
+        assert radar["Greedy"]["solved"] == 46
+        # Must NOT confuse Two Pointers (71) with Binary Search (49)
+        assert radar["Binary Search"]["solved"] == 49
+        assert "Trees & Graphs" not in radar
+    finally:
+        db.close()
+
+
+def test_merge_phase_a_merges_skills():
+    p1 = {"status": "ok", "data": {"skills": [{"topic_name": "String", "topic_slug": "string", "problems_solved": 157, "topic_tier": "fundamental"}]}}
+    p2 = {"status": "ok", "data": {"skills": [
+        {"topic_name": "String", "topic_slug": "string", "problems_solved": 158, "topic_tier": "fundamental"},
+        {"topic_name": "Array", "topic_slug": "array", "problems_solved": 297, "topic_tier": "fundamental"},
+    ]}}
+    merged = _merge_phase_a(p1, p2)["data"]
+    skills_by_name = {s["topic_name"]: s for s in merged["skills"]}
+    assert skills_by_name["String"]["problems_solved"] == 158
+    assert skills_by_name["Array"]["problems_solved"] == 297

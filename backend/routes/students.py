@@ -11,6 +11,10 @@ from backend.models import Student, LeetCodeProfileStats, AuditLog, WeeklyStuden
 from backend.services.authorization_service import apply_role_based_student_filter, require_staff_student_access
 from backend.schemas import StudentOut, StudentCreate, ContestResultOut, StudentListOut
 from backend.routes.auth import get_current_user, is_protected_super_admin
+from backend.services.weekly_session_resolver import (
+    CONTEST_ATTENDED_STATUSES,
+    resolve_latest_attended_contest_session,
+)
 from backend.security import require_security_access, get_current_user_optional
 from backend.leetcode_client import fetch_leetcode_profile, extract_leetcode_username
 from backend.ranking import update_all_rankings_and_badges
@@ -58,7 +62,7 @@ async def get_leaderboard_fast(
     """
     current_user = get_current_user_optional(request, request_db) if request else None
     user_scope = f"{current_user.id}:{current_user.role}" if current_user else "public"
-    cache_key = f"leaderboard_fast_v5:{user_scope}:{dept_id}:{year_level}:{limit}"
+    cache_key = f"leaderboard_fast_v6:{user_scope}:{dept_id}:{year_level}:{limit}"
 
     if refresh:
         cache.delete(cache_key)
@@ -75,52 +79,10 @@ async def get_leaderboard_fast(
             )
             import re
 
-            # --- Step 1: Find active target session (excludes future upcoming sessions until contest day) ---
-            def _parse_session_date(d_str):
-                if not d_str:
-                    return datetime.date.min
-                try:
-                    d_str = str(d_str).strip()
-                    if '.' in d_str:
-                        parts = d_str.split('.')
-                        if len(parts) == 3:
-                            return datetime.date(int(parts[2]), int(parts[1]), int(parts[0]))
-                    elif '-' in d_str:
-                        parts = d_str.split('-')
-                        if len(parts) == 3:
-                            return datetime.date(int(parts[0]), int(parts[1]), int(parts[2]))
-                except Exception:
-                    pass
-                return datetime.date.min
-
-            today = datetime.datetime.now(datetime.timezone.utc).date()
-            sessions = db.query(WeeklySession).all()
-            eligible = []
-            for s in sessions:
-                c_nm = str(s.contest_name or "")
-                c_id_str = str(s.contest_id or "")
-                if re.search(r'\b(test|mock)\b', c_nm, re.IGNORECASE) or "test" in c_id_str.lower():
-                    continue
-                s_date = _parse_session_date(s.session_date)
-                if s.status in ["FINALIZED", "COMPLETED"] or (s_date <= today and s.status in ["LIVE", "ACTIVE"]):
-                    eligible.append((s, s_date))
-
-            def _get_c_num(item):
-                s = item[0]
-                m = re.search(r'\d+', s.contest_name or '')
-                return int(m.group(0)) if m else (s.id or 0)
-
-            eligible_sorted = sorted(eligible, key=_get_c_num, reverse=True)
-            target_session = eligible_sorted[0][0] if eligible_sorted else db.query(WeeklySession).filter(WeeklySession.status.in_(["FINALIZED", "COMPLETED"])).order_by(WeeklySession.id.desc()).first()
-
+            # --- Step 1: Find latest active/completed contest session with attendance ---
+            target_session, c_num = resolve_latest_attended_contest_session(db)
             target_session_id = target_session.id if target_session else None
             target_contest_name = target_session.contest_name if target_session else "Weekly Contest"
-            str(target_session.session_date) if (target_session and target_session.session_date) else None
-            c_num = None
-            if target_session and target_session.contest_name:
-                m = re.search(r'\d+', target_session.contest_name)  # type: ignore
-                if m:
-                    c_num = int(m.group(0))
 
             from backend.constants import is_production_department, get_test_student_exclusion_clauses
             # --- Step 2: Load students with a single joined query ---
@@ -285,11 +247,19 @@ async def get_leaderboard_fast(
                     contest_solved = h.problems_solved or 0
                     contest_score_display = f"{contest_solved} / 4"
                 elif pub:
-                    is_att = pub.participation_status in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED")
+                    is_att = pub.participation_status in CONTEST_ATTENDED_STATUSES
                     contest_status = pub.participation_status or "NOT_ATTENDED"
                     if is_att:
-                        contest_solved = pub.total_contest_solved or (pub.q1 + pub.q2 + pub.q3 + pub.q4)
+                        contest_solved = pub.total_contest_solved or ((pub.q1 or 0) + (pub.q2 or 0) + (pub.q3 or 0) + (pub.q4 or 0))
                         contest_score_display = f"{contest_solved} / 4"
+                    elif vir and vir.participation_status in ("VIRTUAL", "VIRTUAL_ATTENDED"):
+                        contest_status = "VIRTUAL_ATTENDED"
+                        contest_solved = vir.total_contest_solved or 0
+                        contest_score_display = f"{contest_solved} / 4"
+                elif vir and vir.participation_status in ("VIRTUAL", "VIRTUAL_ATTENDED"):
+                    contest_status = "VIRTUAL_ATTENDED"
+                    contest_solved = vir.total_contest_solved or 0
+                    contest_score_display = f"{contest_solved} / 4"
                 elif not st.username or not str(st.username).strip():
                     contest_status = "PENDING_USERNAME"
                     contest_score_display = "Data Unavailable"
@@ -536,56 +506,9 @@ async def get_students(
         from backend.models import WeeklyPublicResult, WeeklyVirtualResult, WeeklySession, LeetCodeContestRatingHistory
         import re
 
-        target_session_id = session_id
-        target_session = None
-        if not target_session_id:
-            def _parse_session_date(d_str):
-                if not d_str:
-                    return datetime.date.min
-                try:
-                    d_str = str(d_str).strip()
-                    if '.' in d_str:
-                        parts = d_str.split('.')
-                        if len(parts) == 3:
-                            return datetime.date(int(parts[2]), int(parts[1]), int(parts[0]))
-                    elif '-' in d_str:
-                        parts = d_str.split('-')
-                        if len(parts) == 3:
-                            return datetime.date(int(parts[0]), int(parts[1]), int(parts[2]))
-                except Exception:
-                    pass
-                return datetime.date.min
-
-            today = datetime.datetime.now(datetime.timezone.utc).date()
-            sessions = db.query(WeeklySession).all()
-            eligible = []
-            for s in sessions:
-                c_nm = str(s.contest_name or "")
-                c_id_str = str(s.contest_id or "")
-                if re.search(r'\b(test|mock)\b', c_nm, re.IGNORECASE) or "test" in c_id_str.lower():
-                    continue
-                s_date = _parse_session_date(s.session_date)
-                if s.status in ["FINALIZED", "COMPLETED"] or (s_date <= today and s.status in ["LIVE", "ACTIVE"]):
-                    eligible.append((s, s_date))
-
-            def _get_c_num(item):
-                s = item[0]
-                m = re.search(r'\d+', s.contest_name or '')
-                return int(m.group(0)) if m else (s.id or 0)
-
-            eligible_sorted = sorted(eligible, key=_get_c_num, reverse=True)
-            target_session = eligible_sorted[0][0] if eligible_sorted else db.query(WeeklySession).filter(WeeklySession.status.in_(["FINALIZED", "COMPLETED"])).order_by(WeeklySession.id.desc()).first()
-            if target_session:
-                target_session_id = target_session.id
-        else:
-            target_session = db.query(WeeklySession).filter(WeeklySession.id == target_session_id).first()
-
-        c_num = None
+        target_session, c_num = resolve_latest_attended_contest_session(db, session_id)
+        target_session_id = target_session.id if target_session else session_id
         target_contest_name = target_session.contest_name if (target_session and target_session.contest_name) else "Weekly Contest"
-        if target_session and target_session.contest_name:
-            m = re.search(r'\d+', target_session.contest_name)  # type: ignore
-            if m:
-                c_num = int(m.group(0))
 
         pub_map = {}
         vir_map = {}
@@ -607,7 +530,10 @@ async def get_students(
 
         if c_num:
             hist_rows = db.query(LeetCodeContestRatingHistory).filter(
-                LeetCodeContestRatingHistory.contest_name.ilike(f"%{c_num}%"),
+                or_(
+                    LeetCodeContestRatingHistory.contest_name == f"Weekly Contest {c_num}",
+                    LeetCodeContestRatingHistory.contest_name == f"Biweekly Contest {c_num}",
+                ),
                 LeetCodeContestRatingHistory.student_id.in_(student_ids)
             ).all()
             for hr in hist_rows:
@@ -799,24 +725,42 @@ async def get_students(
                 )
             elif pub_res:
                 tot_solved = pub_res.total_contest_solved or ((pub_res.q1 or 0) + (pub_res.q2 or 0) + (pub_res.q3 or 0) + (pub_res.q4 or 0))
-                is_att = pub_res.participation_status in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED")
+                is_att = pub_res.participation_status in CONTEST_ATTENDED_STATUSES
                 is_not_att = pub_res.participation_status in ("NOT_ATTENDED", "PUBLIC_NOT_ATTENDED")
-                score_disp = f"{tot_solved} / 4" if is_att else ("Not Attended" if is_not_att else "Data Unavailable")
-                st_out.overall_participation_mode = "PUBLIC" if is_att else "NONE"  # type: ignore
-                st_out.contest_status = pub_res.participation_status or "NOT_ATTENDED"
-                st_out.public_contest_result = ContestResultOut(  # type: ignore
-                    contest_name=target_contest_name,
-                    contest_number=c_num,
-                    contest_date=target_contest_date,
-                    questions_solved=tot_solved if is_att else 0,
-                    questions_total=4,
-                    score_display=score_disp,
-                    contest_rank=pub_res.contest_rank,
-                    contest_rating=pub_res.contest_rating,
-                    top_percentage=None,
-                    status=pub_res.participation_status or "NOT_ATTENDED",
-                    fetched_at=pub_res.last_fetched_at.isoformat() if pub_res.last_fetched_at else None
-                )
+                if not is_att and vir_res and vir_res.participation_status in ("VIRTUAL", "VIRTUAL_ATTENDED"):
+                    vir_solved = vir_res.total_contest_solved or 0
+                    st_out.overall_participation_mode = "VIRTUAL"  # type: ignore
+                    st_out.contest_status = "VIRTUAL_ATTENDED"
+                    st_out.public_contest_result = ContestResultOut(  # type: ignore
+                        contest_name=target_contest_name,
+                        contest_number=c_num,
+                        contest_date=target_contest_date,
+                        questions_solved=vir_solved,
+                        questions_total=4,
+                        score_display=f"{vir_solved} / 4",
+                        contest_rank=None,
+                        contest_rating=None,
+                        top_percentage=None,
+                        status="VIRTUAL_ATTENDED",
+                        fetched_at=None
+                    )
+                else:
+                    score_disp = f"{tot_solved} / 4" if is_att else ("Not Attended" if is_not_att else "Data Unavailable")
+                    st_out.overall_participation_mode = "PUBLIC" if is_att else "NONE"  # type: ignore
+                    st_out.contest_status = pub_res.participation_status or "NOT_ATTENDED"
+                    st_out.public_contest_result = ContestResultOut(  # type: ignore
+                        contest_name=target_contest_name,
+                        contest_number=c_num,
+                        contest_date=target_contest_date,
+                        questions_solved=tot_solved if is_att else 0,
+                        questions_total=4,
+                        score_display=score_disp,
+                        contest_rank=pub_res.contest_rank,
+                        contest_rating=pub_res.contest_rating,
+                        top_percentage=None,
+                        status=pub_res.participation_status or "NOT_ATTENDED",
+                        fetched_at=pub_res.last_fetched_at.isoformat() if pub_res.last_fetched_at else None
+                    )
             else:
                 has_uname = bool(st.username and st.username.strip())
                 st_out.overall_participation_mode = "NONE"  # type: ignore
@@ -1138,7 +1082,12 @@ def get_student_detail(student_id: str, request: Request, db: Session = Depends(
         ContestParticipation.started == True
     ).scalar() or 0
 
-    official_total = max(pub_count, cp_official)
+    from backend.models import LeetCodeContest
+    lc_c_row = db.query(LeetCodeContest).filter(LeetCodeContest.student_id == student.id).first()
+    if lc_c_row and lc_c_row.attended_count is not None:
+        official_total = int(lc_c_row.attended_count)
+    else:
+        official_total = max(pub_count, cp_official)
     virtual_total = max(virt_count, cp_virtual)
 
     rating = student.stats.contest_rating if student.stats else None
@@ -1219,31 +1168,30 @@ def get_student_detail(student_id: str, request: Request, db: Session = Depends(
     arrays_cnt = max(topic_map.get("array", 0), topic_map.get("arrays", 0))
     strings_cnt = max(topic_map.get("string", 0), topic_map.get("strings", 0))
     dp_cnt = max(topic_map.get("dynamic-programming", 0), topic_map.get("dynamic programming", 0), topic_map.get("memoization", 0))
-    
-    tree_cnt = max(topic_map.get("tree", 0), topic_map.get("binary-tree", 0), topic_map.get("binary tree", 0))
-    graph_cnt = max(topic_map.get("graph", 0), topic_map.get("graphs", 0), topic_map.get("breadth-first-search", 0), topic_map.get("depth-first-search", 0))
-    trees_graphs_cnt = max(tree_cnt, graph_cnt, round((tree_cnt + graph_cnt) * 0.7))
-    
+    tree_cnt = max(topic_map.get("tree", 0), topic_map.get("trees", 0), topic_map.get("binary-tree", 0), topic_map.get("binary tree", 0))
     greedy_cnt = topic_map.get("greedy", 0)
-    bs_cnt = max(topic_map.get("binary-search", 0), topic_map.get("binary search", 0), topic_map.get("two-pointers", 0), topic_map.get("two pointers", 0))
+    bs_cnt = max(topic_map.get("binary-search", 0), topic_map.get("binary search", 0))
 
-    if topic_rows and (arrays_cnt > 0 or strings_cnt > 0 or dp_cnt > 0 or trees_graphs_cnt > 0 or greedy_cnt > 0 or bs_cnt > 0):
+    raw_radar = [
+        ("Arrays", arrays_cnt),
+        ("Strings", strings_cnt),
+        ("DP", dp_cnt),
+        ("Trees", tree_cnt),
+        ("Greedy", greedy_cnt),
+        ("Binary Search", bs_cnt),
+    ]
+    peak_topic = max((cnt for _, cnt in raw_radar), default=0)
+
+    if topic_rows and peak_topic > 0:
+        scale_base = float(max(25, peak_topic))
         st_out.dsa_skills = [
-            {"topic": "Arrays", "score": min(100, round((arrays_cnt / 40.0) * 100)), "solved": arrays_cnt},
-            {"topic": "Strings", "score": min(100, round((strings_cnt / 30.0) * 100)), "solved": strings_cnt},
-            {"topic": "DP", "score": min(100, round((dp_cnt / 25.0) * 100)), "solved": dp_cnt},
-            {"topic": "Trees & Graphs", "score": min(100, round((trees_graphs_cnt / 30.0) * 100)), "solved": trees_graphs_cnt},
-            {"topic": "Greedy", "score": min(100, round((greedy_cnt / 20.0) * 100)), "solved": greedy_cnt},
-            {"topic": "Binary Search", "score": min(100, round((bs_cnt / 20.0) * 100)), "solved": bs_cnt},
+            {"topic": label, "score": min(100, round((cnt / scale_base) * 100)), "solved": cnt}
+            for label, cnt in raw_radar
         ]
     else:
         st_out.dsa_skills = [
-            {"topic": "Arrays", "score": 0, "solved": 0},
-            {"topic": "Strings", "score": 0, "solved": 0},
-            {"topic": "DP", "score": 0, "solved": 0},
-            {"topic": "Trees & Graphs", "score": 0, "solved": 0},
-            {"topic": "Greedy", "score": 0, "solved": 0},
-            {"topic": "Binary Search", "score": 0, "solved": 0},
+            {"topic": label, "score": 0, "solved": 0}
+            for label, _ in raw_radar
         ]
 
     # Fetch recent accepted submissions (lazily hydrate from live LeetCode once when DB cache is empty)
