@@ -260,7 +260,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   };
 
   const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, fullName?: string, accessToken?: string) => {
-    // 1. Web browsers only: trigger Chrome / OS "Save password?" prompt (skip inside Capacitor localhost WebView)
+    // 1. Web browsers only: trigger Chrome / OS "Save password?" prompt asynchronously (skip inside Capacitor localhost WebView)
     if (!isCapacitorNative()) {
       try {
         const PasswordCredentialCtor = (window as any).PasswordCredential;
@@ -274,7 +274,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             name: fullName || cleanUser,
             ...(iconUrl ? { iconURL: iconUrl } : {}),
           });
-          await navigator.credentials.store(cred).catch(() => { });
+          void navigator.credentials.store(cred).catch(() => { });
         }
       } catch { }
     }
@@ -311,18 +311,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       } catch { }
 
       if (isCapacitorNative()) {
-        try {
-          const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
-          const avail = await NativeBiometric.isAvailable({ useFallback: true });
-          if (avail.isAvailable && cleanUser && cleanPass) {
-            await NativeBiometric.setCredentials({
-              server: 'org.nandhaengg.leetcodesync',
-              username: cleanUser,
-              password: cleanPass,
-            }).catch(() => { });
-            localStorage.setItem('biometric_app_lock', 'true');
-          }
-        } catch { }
+        void (async () => {
+          try {
+            const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+            const avail = await NativeBiometric.isAvailable({ useFallback: true });
+            if (avail.isAvailable && cleanUser && cleanPass) {
+              await NativeBiometric.setCredentials({
+                server: 'org.nandhaengg.leetcodesync',
+                username: cleanUser,
+                password: cleanPass,
+              }).catch(() => { });
+              localStorage.setItem('biometric_app_lock', 'true');
+            }
+          } catch { }
+        })();
       }
 
       // Silently enroll persistent server-side device biometric token (pass fresh token to avoid 401 before AuthContext persists it)
@@ -560,7 +562,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             if (ready && !bioAutoPromptedRef.current && localStorage.getItem('biometric_app_lock') !== 'false') {
               bioAutoPromptedRef.current = true;
               bioPrompted = true;
-              setTimeout(() => { bioQuickSignInRef.current(true); }, 350);
+              setTimeout(() => { bioQuickSignInRef.current(true); }, 50);
             }
           }
         } catch { }
@@ -568,12 +570,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         // If no local biometric session is active, automatically check Google Password Manager saved accounts
         if (!bioPrompted && !credPromptedRef.current) {
           credPromptedRef.current = true;
-          setTimeout(() => { credSignInRef.current(true); }, 450);
+          setTimeout(() => { credSignInRef.current(true); }, 80);
         }
       }).catch(() => {
         if (!credPromptedRef.current) {
           credPromptedRef.current = true;
-          setTimeout(() => { credSignInRef.current(true); }, 450);
+          setTimeout(() => { credSignInRef.current(true); }, 80);
         }
       });
     } else {

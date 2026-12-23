@@ -251,7 +251,6 @@ const MainAppContent: React.FC = () => {
   const isPoppingTabRef = useRef<boolean>(false);
   const activeTabRef = useRef<string>(activeTab);
   activeTabRef.current = activeTab;
-  const [isNavigating, setIsNavigating] = useState(false);
   const [isAppLocked, setIsAppLocked] = useState(false);
   const [isBiometricError, setIsBiometricError] = useState(false);
   const skipNextBiometricLockRef = useRef(false);
@@ -297,9 +296,6 @@ const MainAppContent: React.FC = () => {
 
   useEffect(() => {
     isPoppingTabRef.current = false;
-    setIsNavigating(true);
-    const timer = setTimeout(() => setIsNavigating(false), 120);
-    return () => clearTimeout(timer);
   }, [activeTab]);
   const [selectedStudent, setSelectedStudent] = useState<StudentData | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -1399,13 +1395,6 @@ const MainAppContent: React.FC = () => {
         <Suspense fallback={<PageSkeleton />}>
           <div className={`overflow-x-clip max-w-full min-w-0 box-border bg-[#F8FAFC] dark:bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 w-full relative ${activeTab === 'messages' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
             }`}>
-            {/* Top Page Transition Progress Loader */}
-            {isNavigating && (
-              <div className="fixed top-0 left-0 right-0 z-[100050] h-[2px] bg-brand-100 dark:bg-brand-950 pointer-events-none">
-                <div className="h-full bg-brand-600 animate-top-loader" />
-              </div>
-            )}
-
             <a
               href="#main-content"
               className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100000] focus:px-4 focus:py-2 focus:bg-blue-600 focus:text-white focus:rounded-md shadow-lg"

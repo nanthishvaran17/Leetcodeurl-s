@@ -74,19 +74,14 @@ def get_public_stats(db: Session = Depends(get_db)):
         stats = db.query(
             func.count(Student.id).label("total"),
             func.count(case((Student.is_active == True, 1))).label("active"),
-            func.count(case((Student.username.isnot(None) & (Student.username != ''), 1))).label("with_handle")
+            func.count(case((Student.username.isnot(None) & (Student.username != ''), 1))).label("with_handle"),
+            func.count(func.distinct(case((Student.department_id.isnot(None), Student.department_id)))).label("dept_count"),
         ).filter(*base_filter).first()
-
-        dept_count = (
-            db.query(func.count(func.distinct(Student.department_id)))
-            .filter(*base_filter, Student.department_id.isnot(None))
-            .scalar()
-            or 0
-        )
 
         total = getattr(stats, "total", 0) or 0
         active = getattr(stats, "active", 0) or 0
         with_handle = getattr(stats, "with_handle", 0) or 0
+        dept_count = getattr(stats, "dept_count", 0) or 0
 
         return {
             "total": total,
@@ -99,7 +94,7 @@ def get_public_stats(db: Session = Depends(get_db)):
         }
 
     try:
-        return cache.get_or_compute("public_stats_v1", _compute_stats, ttl_seconds=120, tags=["students", "departments"])
+        return cache.get_or_compute("public_stats_v1", _compute_stats, ttl_seconds=300, tags=["students", "departments"])
     except Exception as e:
         return {"total": 0, "active": 0, "inactive": 0, "verified": 0, "department_count": 0, "error": str(e)}
 

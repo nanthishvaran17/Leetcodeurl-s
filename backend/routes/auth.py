@@ -25,6 +25,7 @@ from backend.models import User, Student, AdminSession, Department
 from backend.schemas import UserLogin, TwoFactorChallengePayload, SendOtpRequest, VerifyOtpRequest, VerifyDobRequest, ResetPasswordSubmitRequest
 from backend.services.otp_service import create_otp_transaction, verify_otp_transaction
 from backend.security import get_real_client_ip_str as get_real_client_ip
+from backend.cache import cache
 from backend.logger import logger
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -116,62 +117,86 @@ def _get_user_dept_scope(db: Session, user: User) -> dict:
             "allowed_pages": student_pages,
         }
 
-    verif_status = "NOT_SUBMITTED"
-    inst_id = getattr(user, "institutional_id", None)
-    desig = getattr(user, "designation", None)
+    def _compute_scope() -> dict:
+        verif_status = "NOT_SUBMITTED"
+        inst_id = getattr(user, "institutional_id", None)
+        desig = getattr(user, "designation", None)
 
-    if hasattr(user, "id") and user.id:
+        if hasattr(user, "id") and user.id:
+            try:
+                from backend.models import StaffVerification
+                v = db.query(StaffVerification).filter(StaffVerification.user_id == user.id).order_by(StaffVerification.created_at.desc()).first()
+                if v:
+                    verif_status = v.verification_status
+                    if not inst_id and v.employee_id:
+                        inst_id = v.employee_id
+                    if not desig and v.designation:
+                        desig = v.designation
+            except Exception:
+                pass
+
+        scope = {
+            "authorized_department_ids": [],
+            "authorized_department_codes": [],
+            "staff_verification_status": verif_status,
+            "institutional_id": inst_id,
+            "designation": desig
+        }
+        from backend.services.authorization_service import (
+            is_user_global_admin,
+            resolve_user_report_department_scope
+        )
+        if not is_user_global_admin(user):
+            auth_dept_ids, auth_dept_codes = resolve_user_report_department_scope(db, user)
+            if auth_dept_ids:
+                scope["authorized_department_ids"] = auth_dept_ids
+                scope["authorized_department_codes"] = auth_dept_codes
+                # Resolve primary department metadata
+                primary_dept_id = getattr(user, "department_id", None) or auth_dept_ids[0]
+                primary_dept = db.query(Department).filter(Department.id == primary_dept_id).first()
+                if primary_dept:
+                    scope["department"] = primary_dept.name
+                    scope["department_name"] = primary_dept.name
+                    scope["department_code"] = primary_dept.code
+        else:
+            # Global administrator (no department restriction)
+            scope["authorized_department_ids"] = []
+            scope["authorized_department_codes"] = []
+
         try:
-            from backend.models import StaffVerification
-            v = db.query(StaffVerification).filter(StaffVerification.user_id == user.id).order_by(StaffVerification.created_at.desc()).first()
-            if v:
-                verif_status = v.verification_status
-                if not inst_id and v.employee_id:
-                    inst_id = v.employee_id
-                if not desig and v.designation:
-                    desig = v.designation
+            from backend.services.role_access_registry import normalize_role_key, get_allowed_pages_for_role
+            user_role = getattr(user, "override_role", None) or getattr(user, "role", None) or "student"
+            scope["role_key"] = normalize_role_key(user_role)
+            scope["allowed_pages"] = get_allowed_pages_for_role(user_role, db=db)
         except Exception:
-            pass
+            scope["role_key"] = "student"
+            scope["allowed_pages"] = ["dashboard", "account-settings", "messages", "public"]
 
-    scope = {
-        "authorized_department_ids": [],
-        "authorized_department_codes": [],
-        "staff_verification_status": verif_status,
-        "institutional_id": inst_id,
-        "designation": desig
-    }
-    from backend.services.authorization_service import (
-        is_user_global_admin,
-        resolve_user_report_department_scope
-    )
-    if not is_user_global_admin(user):
-        auth_dept_ids, auth_dept_codes = resolve_user_report_department_scope(db, user)
-        if auth_dept_ids:
-            scope["authorized_department_ids"] = auth_dept_ids
-            scope["authorized_department_codes"] = auth_dept_codes
-            # Resolve primary department metadata
-            primary_dept_id = getattr(user, "department_id", None) or auth_dept_ids[0]
-            from backend.models import Department
-            primary_dept = db.query(Department).filter(Department.id == primary_dept_id).first()
-            if primary_dept:
-                scope["department"] = primary_dept.name
-                scope["department_name"] = primary_dept.name
-                scope["department_code"] = primary_dept.code
-    else:
-        # Global administrator (no department restriction)
-        scope["authorized_department_ids"] = []
-        scope["authorized_department_codes"] = []
+        return scope
+
+    user_id_val = getattr(user, "id", None)
+    if not user_id_val:
+        return _compute_scope()
 
     try:
-        from backend.services.role_access_registry import normalize_role_key, get_allowed_pages_for_role
-        user_role = getattr(user, "override_role", None) or getattr(user, "role", None) or "student"
-        scope["role_key"] = normalize_role_key(user_role)
-        scope["allowed_pages"] = get_allowed_pages_for_role(user_role, db=db)
+        bind_obj = db.get_bind() if db is not None and hasattr(db, "get_bind") else None
+        bind_id = id(bind_obj) if bind_obj is not None else 0
     except Exception:
-        scope["role_key"] = "student"
-        scope["allowed_pages"] = ["dashboard", "account-settings", "messages", "public"]
+        bind_id = 0
 
-    return scope
+    eff_role = getattr(user, "override_role", None) or getattr(user, "role", None) or "student"
+    scope_cache_key = (
+        f"user_scope_v1:{bind_id}:{user_id_val}:{eff_role}:"
+        f"{getattr(user, 'department_id', None)}:{getattr(user, 'institutional_id', None)}:"
+        f"{getattr(user, 'designation', None)}"
+    )
+    cached_scope = cache.get_or_compute(
+        scope_cache_key,
+        _compute_scope,
+        ttl_seconds=45,
+        tags=[f"user_auth_{user_id_val}", "departments", "settings", "staff_verification"],
+    )
+    return dict(cached_scope)
 
 
 def _utcnow() -> datetime.datetime:
@@ -276,14 +301,60 @@ def _record_user_login(db: Session, user: User, request: Optional[Request] = Non
             setattr(user, "last_login_device", ua_str[:250] if ua_str else "Web Browser")
         if commit:
             db.commit()
-        try:
-            cache.invalidate_tag("staff_list")
-        except Exception:
-            pass
+            try:
+                cache.invalidate_tag("staff_list")
+            except Exception:
+                pass
     except Exception as e:
         if commit:
             db.rollback()
         logger.warning(f"[AUTH_LOGIN_RECORD_FAIL] Could not update last_login: {e}")
+
+
+def _bg_finalize_login_side_effects(
+    user_id: int,
+    username: str,
+    email: Optional[str],
+    role: str,
+    session_id: Optional[str],
+    client_ip: Optional[str],
+    user_agent: Optional[str],
+) -> None:
+    """Persist ADMIN_LOGIN audit entry & invalidate staff_list cache outside the login response critical path."""
+    try:
+        cache.invalidate_tag("staff_list")
+    except Exception:
+        pass
+    from types import SimpleNamespace
+    from backend.database import SessionLocal
+    from backend.services.audit_service import log_admin_action
+
+    bg_db = SessionLocal()
+    try:
+        actor = SimpleNamespace(id=user_id, username=username, email=email, role=role)
+        metadata = {"session_id": session_id} if session_id else {}
+        event_id = f"evt_login_{session_id}" if session_id else None
+        log_admin_action(
+            bg_db,
+            action="ADMIN_LOGIN",
+            action_type="SECURITY",
+            description=f"Admin {username} ({email}) logged in successfully with role {role}",
+            current_user=actor,
+            target_type="User",
+            target_id=str(user_id),
+            metadata_json=metadata,
+            event_id=event_id,
+            ip_address=client_ip,
+            user_agent=user_agent,
+        )
+    except Exception as e:
+        try:
+            bg_db.rollback()
+        except Exception:
+            pass
+        logger.warning(f"[AUDIT_LOG_SKIP] Could not write background login audit log: {e}")
+    finally:
+        bg_db.close()
 
 
 def uuid_hex_short() -> str:
@@ -1308,7 +1379,7 @@ def create_2fa_temp_token(user: User) -> str:
 _login_attempts = {}
 
 @router.post("/login")
-def login(login_data: UserLogin, request: Request, response: Response, db: Session = Depends(get_db)):
+def login(login_data: UserLogin, request: Request, response: Response, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     client_ip = get_real_client_ip(request)
     check_ip_login_lockout(client_ip)
     clean_user_key = (login_data.username or "").strip().lower()
@@ -1433,11 +1504,11 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
     # 2FA Enterprise Protection Gate completely disabled
     # Direct login without authenticator challenge
     try:
-        _record_user_login(db, user, request, commit=True)
+        _record_user_login(db, user, request, commit=False)
     except Exception:
         pass
 
-    # Create Server Session & Set HttpOnly Cookie (Graceful fallback)
+    # Create Server Session & Set HttpOnly Cookie (commits last_login + AdminSession in one DB transaction)
     session_id = None
     refresh_token_value = None
     try:
@@ -1452,23 +1523,18 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
     logger.info(f"[ADMIN_LOGIN_SUCCESS] Administrator {user.username} logged in successfully.")
 
     try:
-        from backend.services.audit_service import log_admin_action
-        metadata = {"session_id": session_id} if session_id else {}
-        event_id = f"evt_login_{session_id}" if session_id else None
-
-        log_admin_action(
-            db, action="ADMIN_LOGIN", action_type="SECURITY",
-            description=f"Admin {user.username} ({user.email}) logged in successfully with role {user.role}",
-            current_user=user, target_type="User", target_id=str(user.id),
-            metadata_json=metadata, event_id=event_id,
-            ip_address=client_ip, user_agent=request.headers.get("User-Agent")
+        background_tasks.add_task(
+            _bg_finalize_login_side_effects,
+            int(user.id),
+            str(user.username or ""),
+            getattr(user, "email", None),
+            str(getattr(user, "role", None) or ""),
+            session_id,
+            client_ip,
+            request.headers.get("User-Agent"),
         )
     except Exception as e:
-        try:
-            db.rollback()
-        except Exception:
-            pass
-        logger.warning(f"[AUDIT_LOG_SKIP] Could not write audit log: {e}")
+        logger.warning(f"[AUDIT_LOG_SKIP] Could not queue background login audit log: {e}")
 
     access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
 
@@ -2986,12 +3052,17 @@ def admin_login_init(login_data: UserLogin, request: Request, response: Response
     record_successful_login(client_ip)
 
     # Direct Admin Login without 2FA OTP
-    _record_user_login(db, user, request)
+    _record_user_login(db, user, request, commit=False)
     session_id, refresh_token_value = None, None
     try:
         refresh_token_value, session_id = create_server_admin_session(db, user, request, response)
     except Exception:
         db.rollback()
+
+    try:
+        background_tasks.add_task(cache.invalidate_tag, "staff_list")
+    except Exception:
+        pass
 
     access_token = create_access_token(data={
         "sub": user.username,
@@ -3711,9 +3782,8 @@ def enroll_device_biometric(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/biometric/device-login")
-async def device_biometric_login(request: Request, response: Response, db: Session = Depends(get_db)):
+async def device_biometric_login(request: Request, response: Response, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """Exchanges a validated device biometric key (verified by NativeBiometric) for an access token."""
-    from backend.cache import cache
     from backend.models import AdminSettingsModel
 
     body = await request.json()
@@ -3756,12 +3826,17 @@ async def device_biometric_login(request: Request, response: Response, db: Sessi
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
 
-    _record_user_login(db, user, request)
+    _record_user_login(db, user, request, commit=False)
     session_id, refresh_token_value = None, None
     try:
         refresh_token_value, session_id = create_server_admin_session(db, user, request, response)
     except Exception:
         db.rollback()
+
+    try:
+        background_tasks.add_task(cache.invalidate_tag, "staff_list")
+    except Exception:
+        pass
 
     access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
     dept_scope = _get_user_dept_scope(db, user)
