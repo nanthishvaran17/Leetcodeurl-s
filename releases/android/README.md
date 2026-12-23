@@ -5,7 +5,7 @@ Latest Release: **v4.9.2 (VersionCode 130)**
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,754,647` bytes / `17.75 MB`, SHA-256: `D2B16D630DF85EDB5D1C036310BDD8182EAD4450DF8BDF4A926FBE640E8CDD12`)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,133,019` bytes / `16.13 MB`, SHA-256: `2AD4E34F3C31E0125C73AA1E5D843203E14B898C49824ACB638C5A5CB53E3172`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,133,223` bytes / `16.13 MB`, SHA-256: `B160C93E381E62C9E4FBD6D80AAE9D71C16000C8C403170F2CE3B7D10EBED88B`)
 - **Direct Download Links:**
   - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.2/Nandha-LeetCode-PlayStore-Release.aab)
   - [Nandha_LeetCode_Intelligence_v4.9.2_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.2/Nandha_LeetCode_Intelligence_v4.9.2_latest.apk)
@@ -13,6 +13,7 @@ Latest Release: **v4.9.2 (VersionCode 130)**
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
 ### Changelog v4.9.2 (Latest Production — Build 130 Play Store Release)
+- **🔍 Audit Log `session_id` & Null Metadata Fix (`security.py`, `auth.py`, `admin.py`, `AuditLogPage.tsx`)**: Embedded server `sid` in login/refresh JWTs and resolved authentic `AdminSession.session_id` during security auditing & historical log serialization; omitted null `denial_reason` on allowed events and surfaced `authorization_result: ALLOWED` without raw `"null"` strings in Event Attributes or JSON payload.
 - **📱 Mobile-Responsive Privacy Policy & Terms of Service (`LegalDocumentLayout.tsx`, `PrivacyPolicyPage.tsx`, `TermsOfServicePage.tsx`)**: Added safe-area top/bottom padding (`env(safe-area-inset-top)` / `env(safe-area-inset-bottom)`), sticky mobile horizontal section chips with direct scroll-to-section navigation, quick Privacy ↔ Terms switcher, compact 2x2 At-a-Glance cards, stacked mobile cards replacing horizontal overflow tables, full-width wrap-safe contact buttons, Previous/Next footer controls, and clean matte surfaces.
 - **🏫 College Campus Server Migration (`http://10.11.16.250`) (`apiConfig.ts`, `auth.py`, `main.py`, `csrf_middleware.py`, `network_security_config.xml`, `AndroidManifest.xml`, `scripts/deploy_college_server.sh`)**: Switched primary backend, CORS/CSRF allowlists, dynamic session cookie HTTPS detection, WebSocket resolution, email/report portal URLs, and Android cleartext network config (`10.11.16.250`) to the College Campus Server, and added one-command Nginx + systemd + AWS backup restore deployment script.
 - **🛡️ Google Play Store User Data Compliance (`LoginPage.tsx`, `AccountProfileSettings.tsx`)**: Added clickable in-app **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`) links directly in both desktop & mobile Sign-In footers (accessible before login) and inside **Settings → Privacy & Permissions** (`Legal & Data Policy` card), routing seamlessly inside Capacitor WebView with clean Back navigation.

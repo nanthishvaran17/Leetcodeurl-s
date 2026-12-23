@@ -262,3 +262,57 @@ def test_invalid_trace_id_returns_404_not_found_no_fallbacks():
         assert "NANTHISH" not in str(data)
     finally:
         db.close()
+
+
+def test_audit_log_resolves_session_id_and_omits_null_attributes():
+    """Verify session_id resolution and clean metadata without null fields for allowed logs."""
+    from backend.routes.auth import create_access_token
+    from backend.routes.admin import _serialize_admin_audit_log
+    from backend.security import _resolve_request_session_id
+
+    tok = create_access_token({"sub": "admin_test", "role": "Admin", "user_id": 1, "sid": "sid_verify_001"})
+    req = make_mock_request()
+    req.headers = {"Authorization": f"Bearer {tok}"}
+    req.cookies = {}
+    req.query_params = {}
+    db: Session = SessionLocal()
+    try:
+        mock_user = User(id=1, username="admin_test", role="Admin", is_active=True)
+        resolved = _resolve_request_session_id(req, db, mock_user)
+        assert resolved == "sid_verify_001"
+    finally:
+        db.close()
+
+    now_dt = now_utc()
+    legacy_row = AdminAuditLog(
+        id=99999,
+        audit_id="SEC-TEST-NULLFIX",
+        event_timestamp=now_dt,
+        admin_user_id=42,
+        admin_name="admin",
+        admin_role="Admin",
+        action="ACCESS_RESOURCE",
+        action_type="SECURITY_ACCESS",
+        status="SUCCESS",
+        target_id="Admin Audit Logs",
+        session_id=None,
+        denial_reason=None,
+        metadata_json={
+            "route": "/api/admin/audit-logs",
+            "resource": "Admin Audit Logs",
+            "session_id": None,
+            "denial_reason": None,
+            "correlation_id": "corr_test123",
+            "user_agent_category": "Chrome Browser",
+        },
+        created_at=now_dt,
+    )
+    payload = _serialize_admin_audit_log(
+        legacy_row,
+        sessions_by_user={42: [(now_dt - timedelta(minutes=5), "sid_real_admin_42")]},
+    )
+    assert payload["session_id"] == "sid_real_admin_42"
+    assert payload["metadata"]["session_id"] == "sid_real_admin_42"
+    assert payload["metadata"]["authorization_result"] == "ALLOWED"
+    assert "denial_reason" not in payload["metadata"]
+    assert all(v is not None for v in payload["metadata"].values())

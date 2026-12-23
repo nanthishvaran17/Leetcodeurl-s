@@ -1046,7 +1046,8 @@ def verify_otp(req: VerifyOtpRequest, request: Request, response: Response, db: 
         "sub": user.username,
         "role": user.role,
         "email": user.email,
-        "user_id": user.id
+        "user_id": user.id,
+        **({"sid": session_id} if session_id else {})
     })
 
     from backend.services.audit_service import log_admin_action
@@ -1189,7 +1190,7 @@ def google_auth(payload: dict, request: Request, response: Response, db: Session
         metadata_json=metadata, event_id=event_id
     )
 
-    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
+    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": session_id} if session_id else {})})
 
     return {
         "authenticated": True,
@@ -1339,7 +1340,7 @@ def exchange_google_auth_code(payload: ExchangeGoogleAuthCodeRequest, request: R
     except Exception:
         pass
 
-    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
+    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": session_id} if session_id else {})})
 
     client_ip = get_real_client_ip(request)
     record_successful_login(client_ip)
@@ -1536,7 +1537,7 @@ def login(login_data: UserLogin, request: Request, response: Response, backgroun
     except Exception as e:
         logger.warning(f"[AUDIT_LOG_SKIP] Could not queue background login audit log: {e}")
 
-    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
+    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": session_id} if session_id else {})})
 
     client_ip = get_real_client_ip(request)
     record_successful_login(client_ip)
@@ -1936,7 +1937,7 @@ def refresh_access_token(request: Request, req: Optional[RefreshTokenRequest] = 
     if not user:
         raise HTTPException(status_code=401, detail="ACCOUNT_REVOKED")
         
-    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
+    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": sess_rec.session_id} if getattr(sess_rec, "session_id", None) else {})})
 
     return {
         "success": True,
@@ -2779,7 +2780,7 @@ def verify_2fa_login_challenge(
     except Exception as e:
         logger.warning(f"[AUDIT_LOG_SKIP] Could not write audit log: {e}")
 
-    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
+    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": session_id} if session_id else {})})
     dept_scope = _get_user_dept_scope(db, user)
 
     return {
@@ -3070,7 +3071,8 @@ def admin_login_init(login_data: UserLogin, request: Request, response: Response
         "email": user.email,
         "user_id": user.id,
         "admin_otp_verified": True,
-        "login_channel": "direct_admin"
+        "login_channel": "direct_admin",
+        **({"sid": session_id} if session_id else {})
     })
     dept_scope = _get_user_dept_scope(db, user)
 
@@ -3159,7 +3161,8 @@ def admin_verify_otp(data: AdminVerifyOTPRequest, request: Request, response: Re
         "email": user.email,
         "user_id": user.id,
         "admin_otp_verified": True,
-        "login_channel": "admin_otp"
+        "login_channel": "admin_otp",
+        **({"sid": session_id} if session_id else {})
     })
     dept_scope = _get_user_dept_scope(db, user)
     
@@ -3526,7 +3529,7 @@ async def passkey_login_verify(request: Request, response: Response, db: Session
         except Exception:
             db.rollback()
 
-        access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
+        access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": session_id} if session_id else {})})
         dept_scope = _get_user_dept_scope(db, user)
 
         logger.info(f"[PASSKEY] Login successful for user {user.username} via credential {credential_id_input}")
@@ -3710,7 +3713,7 @@ async def login_with_face(request: Request, response: Response, db: Session = De
     except Exception:
         db.rollback()
 
-    access_token = create_access_token(data={"sub": best_user.username, "role": best_user.role, "email": best_user.email, "user_id": best_user.id})
+    access_token = create_access_token(data={"sub": best_user.username, "role": best_user.role, "email": best_user.email, "user_id": best_user.id, **({"sid": session_id} if session_id else {})})
     dept_scope = _get_user_dept_scope(db, best_user)
 
     logger.info(f"[FACE_ID] Login successful for user {best_user.username} (confidence: {round(best_score * 100, 1)}%)")
@@ -3838,7 +3841,7 @@ async def device_biometric_login(request: Request, response: Response, backgroun
     except Exception:
         pass
 
-    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
+    access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": session_id} if session_id else {})})
     dept_scope = _get_user_dept_scope(db, user)
 
     logger.info(f"[BIOMETRIC] Device biometric login successful for user {user.username} (ID: {user.id})")

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_db, SessionLocal
 from backend.config import settings
-from backend.models import User, AdminAuditLog
+from backend.models import User, AdminAuditLog, AdminSession
 from backend.logger import logger
 
 # ---------------------------------------------------------------------------
@@ -513,12 +513,15 @@ def _write_audit_log_background(
             institution_logo_reference="nandha_emblem.png",
             description=desc,
             metadata_json={
-                "route": request_path,
-                "resource": resource,
-                "session_id": session_id,
-                "denial_reason": denial_reason,
-                "correlation_id": corr_id,
-                "user_agent_category": ua_info["category"]
+                k: v for k, v in {
+                    "route": request_path,
+                    "resource": resource,
+                    "session_id": session_id,
+                    "authorization_result": "ALLOWED" if result in ("SUCCESS", "ALLOWED") else "DENIED",
+                    "denial_reason": denial_reason if denial_reason else None,
+                    "correlation_id": corr_id,
+                    "user_agent_category": ua_info["category"],
+                }.items() if v is not None
             }
         )
         db.add(audit_entry)
@@ -623,6 +626,59 @@ def get_current_user_from_token(token: str, db: Session) -> Optional[User]:
     return get_current_user_from_request(mock_req, db)
 
 
+def _resolve_request_session_id(request: Request, db: Session, user: Optional[User]) -> Optional[str]:
+    """Resolves the authentic server session ID from HttpOnly cookie, JWT 'sid' claim, or active AdminSession."""
+    try:
+        cookie_name = getattr(settings, "SESSION_COOKIE_NAME", "admin_session_token")
+        cookies = getattr(request, "cookies", None) or {}
+        cookie_val = cookies.get(cookie_name) if hasattr(cookies, "get") else None
+        if cookie_val:
+            t_hash = hashlib.sha256(str(cookie_val).encode("utf-8")).hexdigest()
+            sess = db.query(AdminSession.session_id).filter(AdminSession.token_hash == t_hash).first()
+            if sess and sess[0]:
+                return str(sess[0])
+
+        headers = getattr(request, "headers", None) or {}
+        auth_header = headers.get("Authorization") or headers.get("authorization") or ""
+        raw_token = None
+        if isinstance(auth_header, str) and auth_header.startswith("Bearer "):
+            raw_token = auth_header[7:].strip()
+        if not raw_token:
+            qp = getattr(request, "query_params", None)
+            if qp and hasattr(qp, "get"):
+                raw_token = qp.get("token") or qp.get("access_token") or qp.get("auth_token")
+
+        if raw_token and isinstance(raw_token, str) and raw_token.count(".") == 2:
+            try:
+                import jwt
+                payload = jwt.decode(raw_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+                sid_claim = payload.get("sid")
+                if sid_claim:
+                    return str(sid_claim)
+            except Exception:
+                pass
+
+        user_id = getattr(user, "id", None) if user else None
+        if user_id and int(user_id) != 999999:
+            try:
+                latest_sess = (
+                    db.query(AdminSession.session_id)
+                    .filter(AdminSession.user_id == int(user_id), AdminSession.revoked_at.is_(None))
+                    .order_by(AdminSession.last_used_at.desc(), AdminSession.id.desc())
+                    .first()
+                )
+                if latest_sess and latest_sess[0]:
+                    return str(latest_sess[0])
+            except Exception:
+                pass
+
+        if raw_token and isinstance(raw_token, str) and user_id:
+            return f"tok_{hashlib.sha256(raw_token.encode('utf-8')).hexdigest()[:12]}"
+    except Exception:
+        pass
+    return None
+
+
 def require_security_access(
     required_roles: Optional[List[str]] = None,
     resource_name: Optional[str] = None,
@@ -642,8 +698,9 @@ def require_security_access(
         hashed_ip = get_hashed_ip(request)
         user = extract_current_user_optional(request, db)
         
-        session_id = request.path_params.get("session_id") or request.query_params.get("session_id")
-        contest_info = f"Session {session_id}" if session_id else None
+        contest_session_id = request.path_params.get("session_id") or request.query_params.get("session_id")
+        contest_info = f"Session {contest_session_id}" if contest_session_id else None
+        session_id = _resolve_request_session_id(request, db, user) or (f"session_{contest_session_id}" if contest_session_id else None)
 
         # Verified WhatsApp / Public Share Token scoped strictly to read-only GET /api/reports/*
         if not user and request.method == "GET" and str(request.url.path or "").startswith("/api/reports/"):

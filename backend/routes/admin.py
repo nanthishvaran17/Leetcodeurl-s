@@ -6,7 +6,7 @@ from typing import List, Optional, Dict, Any, cast
 from pydantic import BaseModel
 
 from backend.database import get_db
-from backend.models import AdminAuditLog, EmailDelivery, EmailAttachment, ReportRecipient, User
+from backend.models import AdminAuditLog, AdminSession, EmailDelivery, EmailAttachment, ReportRecipient, User
 from backend.routes.auth import get_current_user, get_current_user_from_request, assert_not_protected_super_admin, is_protected_super_admin
 from backend.services.audit_service import log_admin_action
 from backend.security import require_security_access, get_real_client_ip_str
@@ -154,6 +154,135 @@ def get_data_health_check(
     }
 
 
+def _resolve_session_lookup_for_logs(db: Session, logs: List[AdminAuditLog]) -> Dict[int, List[tuple]]:
+    """Preloads recent AdminSession windows per user to attribute legacy audit rows without N+1 queries."""
+    user_ids = sorted({int(l.admin_user_id) for l in logs if getattr(l, "admin_user_id", None) is not None})
+    if not user_ids:
+        return {}
+    rows = (
+        db.query(AdminSession.user_id, AdminSession.session_id, AdminSession.created_at)
+        .filter(AdminSession.user_id.in_(user_ids))
+        .order_by(AdminSession.created_at.desc(), AdminSession.id.desc())
+        .all()
+    )
+    by_user: Dict[int, List[tuple]] = {}
+    for uid, sid, created_at in rows:
+        if uid is not None and sid:
+            by_user.setdefault(int(uid), []).append((created_at, str(sid)))
+    return by_user
+
+
+def _serialize_admin_audit_log(
+    l: AdminAuditLog,
+    sessions_by_user: Optional[Dict[int, List[tuple]]] = None,
+) -> Dict[str, Any]:
+    """Serializes an AdminAuditLog row with verified SHA-256 chain check and null-free metadata."""
+    from backend.time_utils import format_ist_datetime
+
+    event_dt = getattr(l, "event_timestamp", None) or l.created_at
+    req_dt = getattr(l, "request_timestamp", None) or event_dt
+    res_dt = getattr(l, "response_timestamp", None) or event_dt
+
+    prev_hash = l.previous_event_hash or "0000000000000000000000000000000000000000000000000000000000000000"
+    raw_hash_payload = f"{l.audit_id}:{event_dt.isoformat() if event_dt else ''}:{l.admin_user_id or 0}:{l.admin_name or 'UNKNOWN'}:{l.action}:{l.target_id or l.resource_name or ''}:{l.status}:{l.client_ip or l.ip_address or ''}:{prev_hash}"
+    calc_hash = hashlib.sha256(raw_hash_payload.encode()).hexdigest()
+    integrity_ok = True if (not l.event_hash or l.event_hash == calc_hash) else False
+
+    raw_meta = dict(l.metadata_json) if isinstance(l.metadata_json, dict) else {}
+    resolved_session_id = getattr(l, "session_id", None) or raw_meta.get("session_id")
+    if not resolved_session_id and getattr(l, "admin_user_id", None) and sessions_by_user:
+        uid_sessions = sessions_by_user.get(int(l.admin_user_id), [])
+        ev_naive = event_dt.replace(tzinfo=None) if isinstance(event_dt, datetime.datetime) else None
+        for s_created, s_id in uid_sessions:
+            s_naive = s_created.replace(tzinfo=None) if isinstance(s_created, datetime.datetime) else None
+            if ev_naive is None or s_naive is None or s_naive <= ev_naive:
+                resolved_session_id = s_id
+                break
+        if not resolved_session_id and uid_sessions:
+            resolved_session_id = uid_sessions[0][1]
+
+    raw_status = str(l.status or "").upper()
+    is_allowed = raw_status in ("SUCCESS", "ALLOWED")
+    raw_denial_reason = getattr(l, "denial_reason", None) or raw_meta.get("denial_reason")
+    auth_result = getattr(l, "authorization_result", None) or raw_meta.get("authorization_result") or (
+        "ALLOWED" if is_allowed else "DENIED"
+    )
+
+    clean_meta: Dict[str, Any] = {}
+    for k, v in raw_meta.items():
+        if k in ("session_id", "denial_reason"):
+            continue
+        if v is not None and not (isinstance(v, str) and not v.strip()):
+            clean_meta[k] = v
+
+    if resolved_session_id:
+        clean_meta["session_id"] = resolved_session_id
+    elif getattr(l, "authentication_status", None):
+        clean_meta["auth_channel"] = getattr(l, "authentication_status")
+
+    clean_meta["authorization_result"] = auth_result
+    if raw_denial_reason:
+        clean_meta["denial_reason"] = raw_denial_reason
+    elif not is_allowed and raw_status in ("BLOCKED", "DENIED", "FAILED"):
+        clean_meta["denial_reason"] = l.description or raw_status
+
+    return {
+        "id": l.id,
+        "audit_id": l.audit_id,
+        "event_timestamp": event_dt.isoformat() if event_dt else None,
+        "event_timestamp_formatted": format_ist_datetime(event_dt if isinstance(event_dt, datetime.datetime) else None, include_ms=True),
+        "admin_user_id": l.admin_user_id,
+        "admin_name": l.admin_name,
+        "admin_email": l.admin_email,
+        "admin_role": l.admin_role,
+        "access_level": getattr(l, "access_level", "LEVEL_1"),
+        "action": l.action,
+        "action_type": l.action_type,
+        "action_classification": getattr(l, "action_classification", "SECURITY_ACCESS"),
+        "status": l.status,
+        "severity": getattr(l, "severity", "INFO"),
+        "target_type": l.target_type,
+        "target_id": l.target_id,
+        "resource_name": getattr(l, "resource_name", l.target_id),
+        "route": getattr(l, "route", "/api/admin/audit-logs"),
+        "http_method": getattr(l, "http_method", "GET"),
+        "ip_address": l.ip_address,
+        "client_ip": getattr(l, "client_ip", l.ip_address) or None,
+        "ip_version": getattr(l, "ip_version", "IPv4"),
+        "session_id": resolved_session_id,
+        "request_id": getattr(l, "request_id", f"req_{l.id:08d}"),
+        "correlation_id": getattr(l, "correlation_id", f"corr_{l.id:08d}"),
+        "browser": getattr(l, "browser", "Web Browser"),
+        "browser_version": getattr(l, "browser_version", "N/A"),
+        "operating_system": getattr(l, "operating_system", "Desktop OS"),
+        "device_type": getattr(l, "device_type", "Desktop"),
+        "user_agent_category": getattr(l, "user_agent_category", l.user_agent),
+        "user_agent": l.user_agent,
+        "authentication_status": getattr(l, "authentication_status", "AUTHENTICATED"),
+        "authorization_result": auth_result,
+        "permission_checked": getattr(l, "permission_checked", l.action),
+        "risk_level": getattr(l, "risk_level", "LOW"),
+        "denial_reason": raw_denial_reason,
+        "request_timestamp": req_dt.isoformat() if req_dt else None,
+        "request_timestamp_formatted": format_ist_datetime(req_dt if isinstance(req_dt, datetime.datetime) else None, include_ms=True),
+        "response_timestamp": res_dt.isoformat() if res_dt else None,
+        "response_timestamp_formatted": format_ist_datetime(res_dt if isinstance(res_dt, datetime.datetime) else None, include_ms=True),
+        "response_status": getattr(l, "response_status", 200),
+        "response_time_ms": getattr(l, "response_time_ms", 0.0),
+        "trace_id": getattr(l, "trace_id", f"trace_{l.audit_id.lower()}"),
+        "event_hash": l.event_hash or calc_hash,
+        "previous_event_hash": prev_hash,
+        "integrity_status": "VERIFIED" if integrity_ok else "INTEGRITY CHECK FAILED",
+        "integrity_verified": integrity_ok,
+        "institution_id": getattr(l, "institution_id", "NEC"),
+        "institution_branding_version": getattr(l, "institution_branding_version", "v1.0"),
+        "institution_logo_reference": getattr(l, "institution_logo_reference", "nandha_emblem.png"),
+        "description": l.description,
+        "metadata": clean_meta,
+        "created_at": l.created_at.isoformat() if l.created_at else None,
+    }
+
+
 @router.get("/audit-logs")
 def get_admin_audit_logs(
     limit: int = Query(50, ge=1, le=500),
@@ -165,8 +294,6 @@ def get_admin_audit_logs(
     current_user=Depends(require_security_access(resource_name="Admin Audit Logs", required_roles=["admin", "super admin"]))
 ):
     """Retrieves real database-backed admin audit activity logs ordered strictly by backend event_timestamp."""
-    from backend.time_utils import format_ist_datetime
-
     query = db.query(AdminAuditLog)
 
     if action:
@@ -215,76 +342,8 @@ def get_admin_audit_logs(
         )
 
     logs = query.order_by(AdminAuditLog.id.desc()).limit(limit).all()
-
-    result_list = []
-    for l in logs:
-        event_dt = getattr(l, "event_timestamp", None) or l.created_at
-        req_dt = getattr(l, "request_timestamp", None) or event_dt
-        res_dt = getattr(l, "response_timestamp", None) or event_dt
-
-        # Recalculate hash for integrity check
-        prev_hash = l.previous_event_hash or "0000000000000000000000000000000000000000000000000000000000000000"
-        raw_hash_payload = f"{l.audit_id}:{event_dt.isoformat() if event_dt else ''}:{l.admin_user_id or 0}:{l.admin_name or 'UNKNOWN'}:{l.action}:{l.target_id or l.resource_name or ''}:{l.status}:{l.client_ip or l.ip_address or ''}:{prev_hash}"
-        calc_hash = hashlib.sha256(raw_hash_payload.encode()).hexdigest()
-        integrity_ok = True if (not l.event_hash or l.event_hash == calc_hash) else False
-
-        result_list.append({
-            "id": l.id,
-            "audit_id": l.audit_id,
-            "event_timestamp": event_dt.isoformat() if event_dt else None,
-            "event_timestamp_formatted": format_ist_datetime(event_dt if isinstance(event_dt, datetime.datetime) else None, include_ms=True),
-            "admin_user_id": l.admin_user_id,
-            "admin_name": l.admin_name,
-            "admin_email": l.admin_email,
-            "admin_role": l.admin_role,
-            "access_level": getattr(l, "access_level", "LEVEL_1"),
-            "action": l.action,
-            "action_type": l.action_type,
-            "action_classification": getattr(l, "action_classification", "SECURITY_ACCESS"),
-            "status": l.status,
-            "severity": getattr(l, "severity", "INFO"),
-            "target_type": l.target_type,
-            "target_id": l.target_id,
-            "resource_name": getattr(l, "resource_name", l.target_id),
-            "route": getattr(l, "route", "/api/admin/audit-logs"),
-            "http_method": getattr(l, "http_method", "GET"),
-            "ip_address": l.ip_address,
-            "client_ip": getattr(l, "client_ip", l.ip_address) or None,
-            "ip_version": getattr(l, "ip_version", "IPv4"),
-            "session_id": getattr(l, "session_id", None),
-            "request_id": getattr(l, "request_id", f"req_{l.id:08d}"),
-            "correlation_id": getattr(l, "correlation_id", f"corr_{l.id:08d}"),
-            "browser": getattr(l, "browser", "Web Browser"),
-            "browser_version": getattr(l, "browser_version", "N/A"),
-            "operating_system": getattr(l, "operating_system", "Desktop OS"),
-            "device_type": getattr(l, "device_type", "Desktop"),
-            "user_agent_category": getattr(l, "user_agent_category", l.user_agent),
-            "user_agent": l.user_agent,
-            "authentication_status": getattr(l, "authentication_status", "AUTHENTICATED"),
-            "authorization_result": getattr(l, "authorization_result", "ALLOWED"),
-            "permission_checked": getattr(l, "permission_checked", l.action),
-            "risk_level": getattr(l, "risk_level", "LOW"),
-            "denial_reason": getattr(l, "denial_reason", None),
-            "request_timestamp": req_dt.isoformat() if req_dt else None,
-            "request_timestamp_formatted": format_ist_datetime(req_dt if isinstance(req_dt, datetime.datetime) else None, include_ms=True),
-            "response_timestamp": res_dt.isoformat() if res_dt else None,
-            "response_timestamp_formatted": format_ist_datetime(res_dt if isinstance(res_dt, datetime.datetime) else None, include_ms=True),
-            "response_status": getattr(l, "response_status", 200),
-            "response_time_ms": getattr(l, "response_time_ms", 0.0),
-            "trace_id": getattr(l, "trace_id", f"trace_{l.audit_id.lower()}"),
-            "event_hash": l.event_hash or calc_hash,
-            "previous_event_hash": prev_hash,
-            "integrity_status": "VERIFIED" if integrity_ok else "INTEGRITY CHECK FAILED",
-            "integrity_verified": integrity_ok,
-            "institution_id": getattr(l, "institution_id", "NEC"),
-            "institution_branding_version": getattr(l, "institution_branding_version", "v1.0"),
-            "institution_logo_reference": getattr(l, "institution_logo_reference", "nandha_emblem.png"),
-            "description": l.description,
-            "metadata": l.metadata_json,
-            "created_at": l.created_at.isoformat() if l.created_at else None
-        })
-
-    return result_list
+    sessions_by_user = _resolve_session_lookup_for_logs(db, logs)
+    return [_serialize_admin_audit_log(l, sessions_by_user) for l in logs]
 
 
 @router.get("/audit-logs/{id}")
@@ -294,8 +353,6 @@ def get_admin_audit_log_detail(
     current_user=Depends(require_security_access(resource_name="Admin Audit Logs", required_roles=["admin", "super admin"]))
 ):
     """Retrieves full 25-section detail view of a single immutable audit log event."""
-    from backend.time_utils import format_ist_datetime
-
     clean_id = id.strip()
     l = None
     if clean_id.isdigit():
@@ -306,70 +363,8 @@ def get_admin_audit_log_detail(
     if not l:
         raise HTTPException(status_code=404, detail=f"Audit log entry '{id}' not found.")
 
-    event_dt = getattr(l, "event_timestamp", None) or l.created_at
-    req_dt = getattr(l, "request_timestamp", None) or event_dt
-    res_dt = getattr(l, "response_timestamp", None) or event_dt
-
-    prev_hash = l.previous_event_hash or "0000000000000000000000000000000000000000000000000000000000000000"
-    raw_hash_payload = f"{l.audit_id}:{event_dt.isoformat() if event_dt else ''}:{l.admin_user_id or 0}:{l.admin_name or 'UNKNOWN'}:{l.action}:{l.target_id or l.resource_name or ''}:{l.status}:{l.client_ip or l.ip_address or ''}:{prev_hash}"
-    calc_hash = hashlib.sha256(raw_hash_payload.encode()).hexdigest()
-    integrity_ok = True if (not l.event_hash or l.event_hash == calc_hash) else False
-
-    return {
-        "id": l.id,
-        "audit_id": l.audit_id,
-        "event_timestamp": event_dt.isoformat() if event_dt else None,
-        "event_timestamp_formatted": format_ist_datetime(event_dt if isinstance(event_dt, datetime.datetime) else None, include_ms=True),
-        "admin_user_id": l.admin_user_id,
-        "admin_name": l.admin_name,
-        "admin_email": l.admin_email,
-        "admin_role": l.admin_role,
-        "access_level": getattr(l, "access_level", "LEVEL_1"),
-        "action": l.action,
-        "action_type": l.action_type,
-        "action_classification": getattr(l, "action_classification", "SECURITY_ACCESS"),
-        "status": l.status,
-        "severity": getattr(l, "severity", "INFO"),
-        "target_type": l.target_type,
-        "target_id": l.target_id,
-        "resource_name": getattr(l, "resource_name", l.target_id),
-        "route": getattr(l, "route", "/api/admin/audit-logs"),
-        "http_method": getattr(l, "http_method", "GET"),
-        "ip_address": l.ip_address,
-        "client_ip": getattr(l, "client_ip", l.ip_address) or None,
-        "ip_version": getattr(l, "ip_version", "IPv4"),
-        "session_id": getattr(l, "session_id", None),
-        "request_id": getattr(l, "request_id", f"req_{l.id:08d}"),
-        "correlation_id": getattr(l, "correlation_id", f"corr_{l.id:08d}"),
-        "browser": getattr(l, "browser", "Web Browser"),
-        "browser_version": getattr(l, "browser_version", "N/A"),
-        "operating_system": getattr(l, "operating_system", "Desktop OS"),
-        "device_type": getattr(l, "device_type", "Desktop"),
-        "user_agent_category": getattr(l, "user_agent_category", l.user_agent),
-        "user_agent": l.user_agent,
-        "authentication_status": getattr(l, "authentication_status", "AUTHENTICATED"),
-        "authorization_result": getattr(l, "authorization_result", "ALLOWED"),
-        "permission_checked": getattr(l, "permission_checked", l.action),
-        "risk_level": getattr(l, "risk_level", "LOW"),
-        "denial_reason": getattr(l, "denial_reason", None),
-        "request_timestamp": req_dt.isoformat() if req_dt else None,
-        "request_timestamp_formatted": format_ist_datetime(req_dt if isinstance(req_dt, datetime.datetime) else None, include_ms=True),
-        "response_timestamp": res_dt.isoformat() if res_dt else None,
-        "response_timestamp_formatted": format_ist_datetime(res_dt if isinstance(res_dt, datetime.datetime) else None, include_ms=True),
-        "response_status": getattr(l, "response_status", 200),
-        "response_time_ms": getattr(l, "response_time_ms", 0.0),
-        "trace_id": getattr(l, "trace_id", f"trace_{l.audit_id.lower()}"),
-        "event_hash": l.event_hash or calc_hash,
-        "previous_event_hash": prev_hash,
-        "integrity_status": "VERIFIED" if integrity_ok else "INTEGRITY CHECK FAILED",
-        "integrity_verified": integrity_ok,
-        "institution_id": getattr(l, "institution_id", "NEC"),
-        "institution_branding_version": getattr(l, "institution_branding_version", "v1.0"),
-        "institution_logo_reference": getattr(l, "institution_logo_reference", "nandha_emblem.png"),
-        "description": l.description,
-        "metadata": l.metadata_json,
-        "created_at": l.created_at.isoformat() if l.created_at else None
-    }
+    sessions_by_user = _resolve_session_lookup_for_logs(db, [l])
+    return _serialize_admin_audit_log(l, sessions_by_user)
 
 
 class AuditLogDeleteRequest(BaseModel):

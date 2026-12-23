@@ -1173,37 +1173,47 @@ export const AuditLogPage: React.FC = () => {
               )}
 
               {/* Detailed Key-Value Event Payload Grid */}
-              {selectedLog.metadata && Object.keys(selectedLog.metadata).length > 0 && (
-                <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200/70 dark:border-navy-700/60 space-y-2">
-                  <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] flex items-center gap-1">
-                    <Terminal className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-                    <span>Event Attributes ({Object.keys(selectedLog.metadata).length})</span>
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                    {Object.entries(selectedLog.metadata).map(([key, val]) => (
-                      <div key={key} className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-800 flex flex-col justify-center min-w-0">
-                        <span className="text-[9.5px] font-bold uppercase text-slate-500 dark:text-slate-400 font-mono tracking-wider truncate">{key}</span>
-                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200 break-words mt-0.5">
-                          {typeof val === 'object' ? JSON.stringify(val) : String(val)}
-                        </span>
+              {(() => {
+                const rawMeta = (selectedLog.metadata && typeof selectedLog.metadata === 'object') ? selectedLog.metadata : {};
+                const cleanEntries = Object.entries(rawMeta).filter(([, val]) => {
+                  if (val === null || val === undefined) return false;
+                  if (typeof val === 'string' && val.trim() === '') return false;
+                  return true;
+                });
+                const cleanPayload = Object.fromEntries(cleanEntries);
+                if (cleanEntries.length === 0) return null;
+                return (
+                  <>
+                    <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200/70 dark:border-navy-700/60 space-y-2">
+                      <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] flex items-center gap-1">
+                        <Terminal className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                        <span>Event Attributes ({cleanEntries.length})</span>
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        {cleanEntries.map(([key, val]) => (
+                          <div key={key} className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-800 flex flex-col justify-center min-w-0">
+                            <span className="text-[9.5px] font-bold uppercase text-slate-500 dark:text-slate-400 font-mono tracking-wider truncate">{key}</span>
+                            <span className="font-mono font-bold text-slate-800 dark:text-slate-200 break-words mt-0.5">
+                              {val !== null && typeof val === 'object' ? JSON.stringify(val) : String(val)}
+                            </span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    </div>
 
-              {/* Metadata JSON Raw Inspector */}
-              {selectedLog.metadata && Object.keys(selectedLog.metadata).length > 0 && (
-                <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-950 text-slate-200 border border-slate-800 space-y-1.5 font-mono shadow-md">
-                  <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px] flex items-center gap-1">
-                    <Terminal className="w-3 h-3 text-emerald-400" />
-                    <span>Raw Payload (JSON)</span>
-                  </span>
-                  <pre className="text-[10.5px] text-emerald-400 font-bold overflow-x-auto p-2.5 bg-black/60 rounded-xl max-h-44 no-scrollbar leading-relaxed">
-                    {JSON.stringify(selectedLog.metadata, null, 2)}
-                  </pre>
-                </div>
-              )}
+                    {/* Metadata JSON Raw Inspector */}
+                    <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-950 text-slate-200 border border-slate-800 space-y-1.5 font-mono shadow-md">
+                      <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px] flex items-center gap-1">
+                        <Terminal className="w-3 h-3 text-emerald-400" />
+                        <span>Raw Payload (JSON)</span>
+                      </span>
+                      <pre className="text-[10.5px] text-emerald-400 font-bold overflow-x-auto p-2.5 bg-black/60 rounded-xl max-h-44 no-scrollbar leading-relaxed">
+                        {JSON.stringify(cleanPayload, null, 2)}
+                      </pre>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             {/* Modal Footer */}
