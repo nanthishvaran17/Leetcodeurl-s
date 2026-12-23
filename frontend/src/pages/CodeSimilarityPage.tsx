@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Code2,
@@ -178,6 +178,226 @@ const QUESTION_PRESETS = [
   'Walk through your algorithm line by line in class to confirm original implementation.',
 ];
 
+interface DropdownOption<T extends string | number> {
+  value: T;
+  label: string;
+  badge?: string;
+  badgeTone?: 'success' | 'muted' | 'brand';
+  description?: string;
+}
+
+interface CustomFilterDropdownProps<T extends string | number> {
+  label: string;
+  value: T;
+  options: DropdownOption<T>[];
+  onChange: (val: T) => void;
+  disabled?: boolean;
+  align?: 'left' | 'right';
+}
+
+function CustomFilterDropdown<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+  align = 'left',
+}: CustomFilterDropdownProps<T>) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const selected = useMemo(
+    () => options.find((opt) => opt.value === value) || options[0],
+    [options, value]
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open]);
+
+  const badgeCls = (tone?: 'success' | 'muted' | 'brand') => {
+    if (tone === 'success') {
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70';
+    }
+    if (tone === 'brand') {
+      return 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/70';
+    }
+    return 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700';
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+        {label}
+      </label>
+      <button
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => !disabled && setOpen((prev) => !prev)}
+        className={`w-full h-10 px-3 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0e1422] border text-slate-900 dark:text-white flex items-center justify-between gap-2 transition-colors ${
+          open
+            ? 'border-brand-500 ring-2 ring-brand-500/20'
+            : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+        } ${disabled ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer'}`}
+      >
+        <span className="truncate text-left flex-1">
+          {selected ? selected.label : 'Select...'}
+        </span>
+        <span className="flex items-center gap-1.5 shrink-0">
+          {selected?.badge && (
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${badgeCls(selected.badgeTone)}`}>
+              {selected.badge}
+            </span>
+          )}
+          <ChevronDown size={14} className={`text-slate-400 transition-transform duration-150 ${open ? 'rotate-180 text-brand-600' : ''}`} />
+        </span>
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className={`absolute z-40 mt-1.5 min-w-full w-full sm:w-max sm:min-w-full max-w-[92vw] sm:max-w-sm rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 max-h-72 overflow-y-auto stylish-scrollbar ${
+            align === 'right' ? 'right-0' : 'left-0'
+          }`}
+        >
+          {options.map((opt) => {
+            const isActive = opt.value === value;
+            return (
+              <button
+                key={String(opt.value)}
+                type="button"
+                role="option"
+                aria-selected={isActive}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-xs flex items-start justify-between gap-2.5 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-brand-50/90 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 font-semibold'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate">{opt.label}</div>
+                  {opt.description && (
+                    <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-snug">
+                      {opt.description}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                  {opt.badge && (
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${badgeCls(opt.badgeTone)}`}>
+                      {opt.badge}
+                    </span>
+                  )}
+                  {isActive && <Check size={13} className="text-brand-600 dark:text-brand-400" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const CodeSnapshotBlock: React.FC<{
+  clusterId: string;
+  questionLabel: string;
+  lang: string;
+  code: string;
+  isCopied: boolean;
+  onCopy: () => void;
+}> = ({ questionLabel, lang, code, isCopied, onCopy }) => {
+  const [showFull, setShowFull] = useState(false);
+  const lines = useMemo(() => String(code || '').replace(/\r\n/g, '\n').split('\n'), [code]);
+  const isLong = lines.length > 35;
+  const visibleLines = !isLong || showFull ? lines : lines.slice(0, 35);
+
+  return (
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0b101b] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#111827] border-b border-slate-800">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-mono font-semibold text-slate-200">
+            Matched Source Snapshot • {questionLabel} ({lang})
+          </span>
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+            {lines.length} lines
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {isLong && (
+            <button
+              type="button"
+              onClick={() => setShowFull((prev) => !prev)}
+              className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer transition-colors"
+            >
+              {showFull ? 'Collapse Lines' : `Show Full Code (${lines.length} lines)`}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCopy}
+            className="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-200 hover:bg-slate-800 border border-slate-700/80 flex items-center gap-1 cursor-pointer transition-colors"
+          >
+            {isCopied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+            <span>{isCopied ? 'Copied' : 'Copy Code'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto stylish-scrollbar">
+        <div className="min-w-max py-3 px-2 font-mono text-[11.5px] leading-5">
+          {visibleLines.map((line, idx) => (
+            <div key={idx} className="flex hover:bg-slate-800/35 px-2 rounded-xs">
+              <span className="w-9 pr-3 text-right select-none text-slate-500 text-[10.5px] shrink-0">
+                {idx + 1}
+              </span>
+              <span className="text-slate-100 whitespace-pre">{line || ' '}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {isLong && !showFull && (
+        <div className="px-3.5 py-2 bg-[#111827] border-t border-slate-800 flex items-center justify-between text-[11px]">
+          <span className="text-slate-400 font-mono">
+            Showing lines 1–35 of {lines.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowFull(true)}
+            className="font-semibold text-brand-400 hover:text-brand-300 cursor-pointer"
+          >
+            Expand remaining {lines.length - 35} lines →
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const CodeSimilarityPage: React.FC = () => {
   const { user } = useAuth();
   const { notify } = useNotification();
@@ -195,9 +415,12 @@ export const CodeSimilarityPage: React.FC = () => {
   const [qIdx, setQIdx] = useState<number | null>(null);
   const [matchType, setMatchType] = useState<string>('ALL');
   const [minSimilarity, setMinSimilarity] = useState<number>(85);
+  const [onlyRepeated, setOnlyRepeated] = useState<boolean>(true);
+  const [reviewFilter, setReviewFilter] = useState<'ALL' | 'QUESTIONED'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedClusters, setExpandedClusters] = useState<Record<string, boolean>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const resultsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const [inspectTarget, setInspectTarget] = useState<CodeInspectTarget | null>(null);
   const [reviewTarget, setReviewTarget] = useState<ReviewModalTarget | null>(null);
@@ -227,7 +450,7 @@ export const CodeSimilarityPage: React.FC = () => {
         year,
         match_type: matchType,
         min_similarity: minSimilarity,
-        only_repeated: true,
+        only_repeated: onlyRepeated,
       };
       if (sessionId) params.session_id = sessionId;
       if (qIdx) params.q_idx = qIdx;
@@ -254,7 +477,7 @@ export const CodeSimilarityPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [sessionId, dept, year, qIdx, matchType, minSimilarity, searchQuery]);
+  }, [sessionId, dept, year, qIdx, matchType, minSimilarity, onlyRepeated, searchQuery]);
 
   useEffect(() => {
     if (sessionId && skipAutoFetchSessionRef.current === sessionId) {
@@ -302,7 +525,7 @@ export const CodeSimilarityPage: React.FC = () => {
         year,
         match_type: matchType,
         min_similarity: minSimilarity,
-        only_repeated: true,
+        only_repeated: onlyRepeated,
       };
       if (qIdx) params.q_idx = qIdx;
       if (searchQuery.trim()) params.search = searchQuery.trim();
@@ -414,8 +637,80 @@ export const CodeSimilarityPage: React.FC = () => {
   };
 
   const clusters = data?.clusters || [];
+  const visibleClusters = useMemo(() => {
+    if (reviewFilter !== 'QUESTIONED') return clusters;
+    return clusters.filter((c) =>
+      c.students.some((s) => s.review_status === 'QUESTION_RAISED' || s.review_status === 'CONFIRMED_COPY')
+    );
+  }, [clusters, reviewFilter]);
+
   const sessionsList = data?.sessions || [];
   const questions = data?.questions || [];
+
+  const sessionOptions = useMemo<DropdownOption<number>[]>(() => {
+    const sorted = [...sessionsList].sort((a, b) => {
+      const aHas = a.code_count > 0 ? 1 : 0;
+      const bHas = b.code_count > 0 ? 1 : 0;
+      if (bHas !== aHas) return bHas - aHas;
+      return b.id - a.id;
+    });
+    return sorted.map((s) => ({
+      value: s.id,
+      label: `${s.contest_name} (${s.session_date})`,
+      badge: s.code_count > 0 ? `${s.code_count} codes` : '0 codes',
+      badgeTone: s.code_count > 0 ? 'success' : 'muted',
+    }));
+  }, [sessionsList]);
+
+  const deptOptions = useMemo<DropdownOption<string>[]>(() => {
+    const opts: DropdownOption<string>[] = [];
+    if (!isHodLockedSingleDept) {
+      opts.push({ value: 'ALL', label: 'All Authorized Departments' });
+    }
+    for (const d of data?.available_departments || []) {
+      opts.push({ value: d, label: d, badgeTone: 'brand' });
+    }
+    return opts;
+  }, [data?.available_departments, isHodLockedSingleDept]);
+
+  const yearOptions = useMemo<DropdownOption<string>[]>(() => [
+    { value: 'ALL', label: 'All Years' },
+    ...(data?.available_years || ['II', 'III', 'IV']).map((y) => ({
+      value: y,
+      label: `${y} Year`,
+    })),
+  ], [data?.available_years]);
+
+  const sensitivityOptions = useMemo<DropdownOption<number>[]>(() => [
+    { value: 85, label: '85%+ Similar & Clones', badge: '85%+', badgeTone: 'brand', description: 'Catches exact copies, variable renames, and close structural edits' },
+    { value: 92, label: '92%+ Strict Match', badge: '92%+', badgeTone: 'brand', description: 'High-confidence near-identical logic & structure matches' },
+    { value: 97, label: '97%+ Clones & Exact Only', badge: '97%+', badgeTone: 'success', description: 'Identical syntax or variable-renamed structural clones' },
+    { value: 100, label: '100% Exact Syntax Only', badge: '100%', badgeTone: 'success', description: 'Strictly identical code after whitespace/comment stripping' },
+  ], []);
+
+  const scrollToResults = () => {
+    window.setTimeout(() => {
+      resultsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
+
+  const allClustersExpanded = useMemo(
+    () => visibleClusters.length > 0 && visibleClusters.every((c) => Boolean(expandedClusters[c.cluster_id])),
+    [visibleClusters, expandedClusters]
+  );
+
+  const handleToggleAllClusters = () => {
+    if (allClustersExpanded) {
+      setExpandedClusters(visibleClusters[0] ? { [visibleClusters[0].cluster_id]: true } : {});
+    } else {
+      const next: Record<string, boolean> = {};
+      visibleClusters.forEach((c) => {
+        next[c.cluster_id] = true;
+      });
+      setExpandedClusters(next);
+      scrollToResults();
+    }
+  };
 
   const scopeBadgeText = useMemo(() => {
     if (!data?.scope) return null;
@@ -484,25 +779,56 @@ export const CodeSimilarityPage: React.FC = () => {
         </div>
       </div>
 
-      {/* KPI Grid */}
+      {/* Interactive KPI Filter Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <Code2 size={13} className="text-slate-400" /> Verbatim Codes
+        <button
+          type="button"
+          onClick={() => {
+            setOnlyRepeated((prev) => !prev);
+            setReviewFilter('ALL');
+            scrollToResults();
+          }}
+          className={`text-left rounded-xl bg-white dark:bg-[#111827] border p-4 transition-all cursor-pointer ${
+            !onlyRepeated
+              ? 'border-brand-500 ring-2 ring-brand-500/20'
+              : 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
+            <span className="flex items-center gap-1.5"><Code2 size={13} className="text-brand-600 dark:text-brand-400" /> Verbatim Codes</span>
+            <span className="text-[10px] font-semibold text-brand-600 dark:text-brand-400">
+              {!onlyRepeated ? 'All Active' : 'View All'}
+            </span>
           </div>
           <div className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white mt-1">
             {stats.scoped_submissions}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            {stats.total_submissions !== stats.scoped_submissions
-              ? `${stats.total_submissions} institutional total`
-              : 'Verified contest solutions'}
+            {!onlyRepeated
+              ? 'Showing repeated + unique codes'
+              : stats.total_submissions !== stats.scoped_submissions
+                ? `${stats.total_submissions} institutional total`
+                : 'Click to include unique codes'}
           </div>
-        </div>
+        </button>
 
-        <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <Layers size={13} className="text-rose-500" /> Repeated Clusters
+        <button
+          type="button"
+          onClick={() => {
+            setOnlyRepeated(true);
+            setMatchType('ALL');
+            setReviewFilter('ALL');
+            scrollToResults();
+          }}
+          className={`text-left rounded-xl bg-white dark:bg-[#111827] border p-4 transition-all cursor-pointer ${
+            onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
+              ? 'border-rose-400 dark:border-rose-700 ring-2 ring-rose-500/15'
+              : 'border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
+            <span className="flex items-center gap-1.5"><Layers size={13} className="text-rose-500" /> Repeated Clusters</span>
+            <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">Focus</span>
           </div>
           <div className="text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-1">
             {stats.repeated_clusters}
@@ -510,108 +836,93 @@ export const CodeSimilarityPage: React.FC = () => {
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
             {stats.exact_copy_clusters} exact • {stats.structural_clone_clusters} cloned
           </div>
-        </div>
+        </button>
 
-        <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <Users size={13} className="text-brand-600 dark:text-brand-400" /> Matched Students
+        <button
+          type="button"
+          onClick={handleToggleAllClusters}
+          className={`text-left rounded-xl bg-white dark:bg-[#111827] border p-4 transition-all cursor-pointer ${
+            allClustersExpanded
+              ? 'border-brand-500 ring-2 ring-brand-500/20'
+              : 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
+            <span className="flex items-center gap-1.5"><Users size={13} className="text-brand-600 dark:text-brand-400" /> Matched Students</span>
+            <span className="text-[10px] font-semibold text-brand-600 dark:text-brand-400">
+              {allClustersExpanded ? 'Collapse' : 'Expand All'}
+            </span>
           </div>
           <div className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white mt-1">
             {stats.matched_students_count}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Students in repeated groups
+            {allClustersExpanded ? 'All groups expanded below' : 'Click to inspect all students'}
           </div>
-        </div>
+        </button>
 
-        <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-400" /> Questions Raised
+        <button
+          type="button"
+          onClick={() => {
+            setReviewFilter((prev) => (prev === 'QUESTIONED' ? 'ALL' : 'QUESTIONED'));
+            scrollToResults();
+          }}
+          className={`text-left rounded-xl bg-white dark:bg-[#111827] border p-4 transition-all cursor-pointer ${
+            reviewFilter === 'QUESTIONED'
+              ? 'border-amber-500 ring-2 ring-amber-500/20'
+              : 'border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
+            <span className="flex items-center gap-1.5"><MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-400" /> Questions Raised</span>
+            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+              {reviewFilter === 'QUESTIONED' ? 'Filtered' : 'Filter'}
+            </span>
           </div>
           <div className="text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400 mt-1">
             {stats.questions_raised_count}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Pending / confirmed viva flags
+            {reviewFilter === 'QUESTIONED' ? 'Click again to show all' : 'Click to filter flagged'}
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Filters Toolbar */}
       <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {/* Contest Session Selector */}
-          <div>
-            <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Contest Session &amp; Date
-            </label>
-            <select
-              value={sessionId || data?.session?.id || ''}
-              onChange={(e) => {
-                setSessionId(Number(e.target.value));
-                setExpandedClusters({});
-              }}
-              className="w-full h-10 px-3 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0e1422] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"
-            >
-              {sessionsList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.contest_name} ({s.session_date}) — {s.code_count} codes
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomFilterDropdown
+            label="Contest Session & Date"
+            value={sessionId || data?.session?.id || 0}
+            options={sessionOptions}
+            onChange={(val) => {
+              setSessionId(Number(val));
+              setExpandedClusters({});
+            }}
+          />
 
-          {/* Department Selector */}
-          <div>
-            <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Department
-            </label>
-            <select
-              value={dept}
-              disabled={isHodLockedSingleDept}
-              onChange={(e) => setDept(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0e1422] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:opacity-70"
-            >
-              {!isHodLockedSingleDept && <option value="ALL">All Authorized Departments</option>}
-              {(data?.available_departments || []).map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
-          </div>
+          <CustomFilterDropdown
+            label="Department"
+            value={dept}
+            options={deptOptions}
+            disabled={isHodLockedSingleDept}
+            onChange={(val) => setDept(String(val))}
+          />
 
-          {/* Year Selector */}
-          <div>
-            <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Academic Year
-            </label>
-            <select
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0e1422] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"
-            >
-              <option value="ALL">All Years</option>
-              {(data?.available_years || ['II', 'III', 'IV']).map((y) => (
-                <option key={y} value={y}>{y} Year</option>
-              ))}
-            </select>
-          </div>
+          <CustomFilterDropdown
+            label="Academic Year"
+            value={year}
+            options={yearOptions}
+            onChange={(val) => setYear(String(val))}
+          />
 
-          {/* Minimum Similarity Threshold */}
-          <div>
-            <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Match Sensitivity
-            </label>
-            <select
-              value={minSimilarity}
-              onChange={(e) => setMinSimilarity(Number(e.target.value))}
-              className="w-full h-10 px-3 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0e1422] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"
-            >
-              <option value={85}>85%+ Similar &amp; Clones</option>
-              <option value={92}>92%+ Strict Match</option>
-              <option value={97}>97%+ Clones &amp; Exact Only</option>
-              <option value={100}>100% Exact Syntax Only</option>
-            </select>
-          </div>
+          <CustomFilterDropdown
+            label="Match Sensitivity"
+            value={minSimilarity}
+            options={sensitivityOptions}
+            align="right"
+            onChange={(val) => setMinSimilarity(Number(val))}
+          />
         </div>
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pt-1 border-t border-slate-100 dark:border-slate-800">
@@ -689,6 +1000,7 @@ export const CodeSimilarityPage: React.FC = () => {
       </div>
 
       {/* Main Content */}
+      <div ref={resultsSectionRef}>
       {loading ? (
         <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-12 flex flex-col items-center justify-center gap-3">
           <div className="w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
@@ -701,21 +1013,23 @@ export const CodeSimilarityPage: React.FC = () => {
           <ShieldAlert size={20} className="shrink-0" />
           <span className="text-sm font-medium">{error}</span>
         </div>
-      ) : clusters.length === 0 ? (
+      ) : visibleClusters.length === 0 ? (
         <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
           <CheckCircle2 size={28} className="mx-auto text-emerald-500" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            No Repeated Code Clusters Found
+            {reviewFilter === 'QUESTIONED' ? 'No Questioned Submissions Found' : 'No Repeated Code Clusters Found'}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            {stats.scoped_submissions === 0
-              ? 'No verbatim submissions are cached for this contest & filter yet. Click "Fetch Contest Codes" to sync live code from LeetCode, or switch to another session.'
-              : 'No submissions exceeded your selected similarity threshold inside the active role/department/year filter.'}
+            {reviewFilter === 'QUESTIONED'
+              ? 'No clusters currently have raised viva questions or confirmed copy flags under these filters.'
+              : stats.scoped_submissions === 0
+                ? 'No verbatim submissions are cached for this contest & filter yet. Click "Fetch Contest Codes" to sync live code from LeetCode, or switch to another session.'
+                : 'No submissions exceeded your selected similarity threshold inside the active role/department/year filter.'}
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {clusters.map((cluster) => {
+          {visibleClusters.map((cluster) => {
             const isExpanded = Boolean(expandedClusters[cluster.cluster_id]);
             const matchMeta = MATCH_BADGE_META[cluster.match_type] || MATCH_BADGE_META.HIGH_SIMILARITY;
             const raisedCount = cluster.students.filter((s) => s.review_status === 'QUESTION_RAISED' || s.review_status === 'CONFIRMED_COPY').length;
@@ -963,25 +1277,15 @@ export const CodeSimilarityPage: React.FC = () => {
                       </table>
                     </div>
 
-                    {/* Representative Code Preview Box */}
-                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0b101b] overflow-hidden">
-                      <div className="flex items-center justify-between px-3.5 py-2 bg-[#111827] border-b border-slate-800">
-                        <span className="text-[11px] font-mono font-semibold text-slate-300">
-                          Matched Source Snapshot • {cluster.question_label} ({cluster.lang})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(`code-${cluster.cluster_id}`, cluster.canonical_code)}
-                          className="px-2 py-1 rounded-md text-[11px] font-semibold text-slate-300 hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
-                        >
-                          {copiedKey === `code-${cluster.cluster_id}` ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                          <span>{copiedKey === `code-${cluster.cluster_id}` ? 'Copied' : 'Copy Code'}</span>
-                        </button>
-                      </div>
-                      <pre className="p-3.5 text-[11.5px] leading-relaxed font-mono text-slate-200 overflow-x-auto max-h-60 stylish-scrollbar">
-                        <code>{cluster.canonical_code}</code>
-                      </pre>
-                    </div>
+                    {/* Representative Full-Height Unclipped Code View */}
+                    <CodeSnapshotBlock
+                      clusterId={cluster.cluster_id}
+                      questionLabel={cluster.question_label}
+                      lang={cluster.lang}
+                      code={cluster.canonical_code}
+                      isCopied={copiedKey === `code-${cluster.cluster_id}`}
+                      onCopy={() => handleCopy(`code-${cluster.cluster_id}`, cluster.canonical_code)}
+                    />
                   </div>
                 )}
               </div>
@@ -989,6 +1293,7 @@ export const CodeSimilarityPage: React.FC = () => {
           })}
         </div>
       )}
+      </div>
 
       {/* Side-by-Side Code Comparison Modal */}
       {inspectTarget && typeof document !== 'undefined' && createPortal(
