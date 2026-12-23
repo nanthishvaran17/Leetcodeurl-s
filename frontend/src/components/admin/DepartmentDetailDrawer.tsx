@@ -5,7 +5,7 @@ import {
   X, Building2, Users, Activity, TrendingUp, TrendingDown, Minus,
   AlertCircle, CheckCircle, Code, Mail, GraduationCap,
   ChevronDown, ChevronUp, Search, Trophy, Target, Copy, Check,
-  ExternalLink, AlertTriangle, Sparkles, ArrowUpDown
+  ExternalLink, AlertTriangle, ArrowUpDown
 } from 'lucide-react';
 import { SwipeHandle } from '../SwipeHandle';
 import { formatContestRating } from '../../utils/ratingUtils';
@@ -51,6 +51,16 @@ const resolveDepartmentHODEmail = (deptCode?: string, rawEmail?: string, _deptNa
 export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ department, onClose }) => {
   useEscapeKey(onClose, Boolean(department));
   useScrollLock(Boolean(department));
+
+  useEffect(() => {
+    if (!department) return;
+    document.body.classList.add('hide-mobile-bottom-nav');
+    window.dispatchEvent(new CustomEvent('hide_mobile_bottom_nav'));
+    return () => {
+      document.body.classList.remove('hide-mobile-bottom-nav');
+      window.dispatchEvent(new CustomEvent('show_mobile_bottom_nav'));
+    };
+  }, [Boolean(department)]);
   const [loading, setLoading] = useState(false);
   const [details, setDetails] = useState<DepartmentIntelligenceDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -230,6 +240,37 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
     return 'Critical';
   }, [details?.department?.health_status, department?.health_status, resolvedCompletion]);
 
+  const contestSummary = useMemo(() => {
+    let attended = 0;
+    let total = 0;
+    for (const s of staffList) {
+      const assigned = s.assigned_count || (s.students?.length ?? 0);
+      if (assigned > 0) {
+        total += assigned;
+        attended += s.sunday_contest_attended ?? (s.students?.filter(st => st.contest_attended).length ?? 0);
+      }
+    }
+    const pct = total > 0 ? Math.round((attended / total) * 1000) / 10 : null;
+    return {
+      attended,
+      total,
+      pct,
+      sessionName: details?.department?.sunday_contest_session_name || null,
+    };
+  }, [staffList, details?.department?.sunday_contest_session_name]);
+
+  const resolvedGrowthLabel = useMemo(() => {
+    const raw = (department?.growth_rate_pct || '').trim();
+    if (!raw || raw === '-' || raw === '—' || raw === 'N/A' || raw === '0%' || raw === '+0%') {
+      return { text: 'problems / student', isDelta: false, isPositive: false };
+    }
+    return {
+      text: raw,
+      isDelta: true,
+      isPositive: !raw.startsWith('-'),
+    };
+  }, [department?.growth_rate_pct]);
+
   if (!department || typeof document === 'undefined') return null;
 
   return createPortal(
@@ -238,191 +279,212 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
         role="dialog"
         aria-modal="true"
         data-drawer="department-detail"
-        className="fixed inset-0 z-[999999] flex items-end sm:items-stretch justify-center sm:justify-end p-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md overflow-hidden max-w-full w-full no-drawer-swipe touch-pan-y overscroll-x-none"
+        className="fixed inset-0 z-[999999] flex items-end sm:items-stretch justify-center sm:justify-end p-0 bg-slate-950/75 dark:bg-black/85 backdrop-blur-sm overflow-hidden max-w-full w-full no-drawer-swipe touch-pan-y overscroll-x-none"
         style={{ touchAction: 'pan-y', overscrollBehaviorX: 'none' }}
         onClick={(e) => e.target === e.currentTarget && onClose()}
       >
         <motion.div
           role="document"
-          initial={{ y: '100%', opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: '100%', opacity: 0 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="relative w-full max-w-full sm:max-w-2xl lg:max-w-3xl bg-white dark:bg-navy-950 h-[92vh] sm:h-full shadow-2xl flex flex-col sm:border-l border-slate-200 dark:border-navy-700 rounded-t-3xl sm:rounded-none overflow-x-hidden overflow-y-hidden no-drawer-swipe touch-pan-y overscroll-x-none"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 12 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+          className="relative w-full max-w-full sm:max-w-2xl lg:max-w-3xl bg-slate-50 dark:bg-[#090d16] h-[92dvh] sm:h-[100dvh] shadow-2xl flex flex-col sm:border-l border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-none overflow-hidden no-drawer-swipe touch-pan-y overscroll-x-none"
           style={{ touchAction: 'pan-y', overscrollBehaviorX: 'none' }}
         >
           {/* Header */}
-          <div className="relative p-3.5 sm:p-6 border-b border-indigo-200/50 dark:border-indigo-900/50 flex flex-col bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-navy-900 dark:via-navy-950 dark:to-indigo-950 overflow-hidden shrink-0 rounded-t-3xl sm:rounded-none">
-            {/* Mobile indicator */}
-            <SwipeHandle onClose={onClose} className="pt-1 pb-1 relative z-20" pillClassName="bg-indigo-300 dark:bg-indigo-700 hover:bg-indigo-400" />
+          <div className="bg-white dark:bg-[#0e1422] border-b border-slate-200 dark:border-slate-800 px-4 pt-2 pb-4 sm:px-6 sm:py-5 shrink-0">
+            {/* Mobile-only drag handle */}
+            <div className="sm:hidden pb-1.5">
+              <SwipeHandle onClose={onClose} className="pt-0.5 pb-0.5" pillClassName="bg-slate-300 dark:bg-slate-700" />
+            </div>
 
-            <div className="flex items-start justify-between w-full gap-2">
-              {/* Background elements */}
-              <div className="absolute -top-10 -right-10 w-40 h-40 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-10 left-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-
-              <div className="flex items-start gap-2.5 sm:gap-4 relative z-10 flex-1 min-w-0 pr-1">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
-                  <Building2 size={24} className="sm:hidden" />
-                  <Building2 size={28} className="hidden sm:block" />
+            <div className="flex items-start justify-between w-full gap-3">
+              <div className="flex items-start gap-3 sm:gap-3.5 flex-1 min-w-0">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+                  <Building2 size={21} className="sm:hidden" />
+                  <Building2 size={23} className="hidden sm:block" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg sm:text-2xl font-display font-black leading-tight break-words bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 to-purple-700 dark:from-indigo-300 dark:to-purple-300">
+                    <h2 className="text-base sm:text-xl font-bold leading-snug tracking-tight break-words text-slate-900 dark:text-white">
                       {department.department_name}
                     </h2>
-                    <span className="px-2.5 py-1 text-[10px] font-black font-mono rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/50 shadow-sm shrink-0">
+                    <span className="px-2 py-0.5 text-[11px] font-semibold font-mono rounded-md bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
                       {department.department_code}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider uppercase shadow-sm border ${resolvedHealthStatus === 'Excellent' ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' :
-                      resolvedHealthStatus === 'Healthy' ? 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800' :
-                        resolvedHealthStatus === 'Needs Attention' ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' :
-                          'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                  <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${resolvedHealthStatus === 'Excellent' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' :
+                      resolvedHealthStatus === 'Healthy' ? 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800' :
+                        resolvedHealthStatus === 'Needs Attention' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' :
+                          'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
                       }`}>
                       {resolvedHealthStatus}
                     </span>
-                    <span className="text-slate-600 dark:text-slate-300 font-bold text-xs flex items-center gap-1 bg-white/50 dark:bg-navy-900/50 px-2 py-0.5 rounded-full border border-slate-200 dark:border-navy-700 shrink-0">
-                      Rank <span className="text-indigo-600 dark:text-indigo-400 font-black">#{resolvedRank}</span>
+                    <span className="text-slate-600 dark:text-slate-300 font-medium text-xs inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 shrink-0">
+                      Rank <span className="text-brand-600 dark:text-brand-400 font-bold">#{resolvedRank}</span>
                       {resolvedTotalDepts ? ` of ${resolvedTotalDepts}` : ' Institutionally'}
                     </span>
                   </div>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={onClose}
-                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-white dark:hover:bg-navy-800 transition-all hover:shadow-sm border border-transparent hover:border-slate-200 relative z-10 shrink-0 touch-manipulation active:scale-90 cursor-pointer"
+                aria-label="Close department details"
+                title="Close"
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800/80 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 transition-colors shrink-0 touch-manipulation cursor-pointer"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 space-y-4 sm:space-y-6 stylish-scrollbar pb-32 sm:pb-8 max-w-full">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 space-y-4 sm:space-y-5 stylish-scrollbar pb-28 sm:pb-8 max-w-full">
             {/* KPI Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 shadow-sm">
-                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Users size={13} /> Total Roster
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Users size={13} className="text-slate-400" /> Total Roster
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white">
+                <div className="text-xl sm:text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
                   {resolvedStudentCount}
                 </div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 font-mono">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
                   {resolvedActiveCount} active
                 </div>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 shadow-sm">
-                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Activity size={13} /> Engagement
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <CheckCircle size={13} className="text-emerald-600 dark:text-emerald-400" /> Active Rate
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white">
-                  {resolvedEngagement}
+                <div className="text-xl sm:text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+                  {resolvedCompletion}%
                 </div>
-                <div className="w-full bg-slate-100 dark:bg-navy-950 rounded-full h-1.5 mt-2 overflow-hidden">
-                  <div className="bg-brand-500 h-1.5 rounded-full transition-all duration-500" style={{ width: `${resolvedEngagementPct}%` }} />
+                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 mt-2.5 overflow-hidden">
+                  <div
+                    className={`h-1.5 rounded-full transition-all duration-500 ${resolvedCompletion >= 85 ? 'bg-emerald-500' : resolvedCompletion >= 65 ? 'bg-brand-600' : 'bg-amber-500'}`}
+                    style={{ width: `${Math.min(100, resolvedCompletion)}%` }}
+                  />
                 </div>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 shadow-sm">
-                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Code size={13} /> Avg Solved
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Code size={13} className="text-slate-400" /> Avg Solved
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <div className="text-xl sm:text-2xl font-bold tabular-nums text-slate-900 dark:text-white flex items-center gap-1.5">
                   {resolvedAvgSolved}
                   {department.performance_trend === '↑' && <TrendingUp size={15} className="text-emerald-500" />}
                   {department.performance_trend === '↓' && <TrendingDown size={15} className="text-rose-500" />}
-                  {department.performance_trend === '→' && <Minus size={15} className="text-slate-400" />}
+                  {department.performance_trend === '→' && <Minus size={14} className="text-slate-400" />}
                 </div>
-                <div className="text-[11px] text-emerald-600 font-bold mt-0.5">
-                  {department.growth_rate_pct || 'per student'}
+                <div className={`text-[11px] mt-1 font-medium ${resolvedGrowthLabel.isDelta
+                  ? (resolvedGrowthLabel.isPositive ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold')
+                  : 'text-slate-500 dark:text-slate-400'
+                  }`}>
+                  {resolvedGrowthLabel.text}
                 </div>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 shadow-sm">
-                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <CheckCircle size={13} /> Active Rate
+              <div
+                className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800"
+                title={contestSummary.sessionName ? `Latest: ${contestSummary.sessionName}` : 'Department Sunday Contest Turnout'}
+              >
+                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  {contestSummary.pct !== null ? (
+                    <><Trophy size={13} className="text-brand-600 dark:text-brand-400" /> Contest Turnout</>
+                  ) : (
+                    <><Activity size={13} className="text-brand-600 dark:text-brand-400" /> Engagement</>
+                  )}
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white">
-                  {resolvedCompletion}%
+                <div className="text-xl sm:text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+                  {contestSummary.pct !== null ? `${contestSummary.pct}%` : resolvedEngagement}
                 </div>
-                <div className="w-full bg-slate-100 dark:bg-navy-950 rounded-full h-1.5 mt-2 overflow-hidden">
-                  <div className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, resolvedCompletion)}%` }} />
-                </div>
+                {contestSummary.pct !== null ? (
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono truncate">
+                    {contestSummary.attended}/{contestSummary.total} attended
+                  </div>
+                ) : (
+                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 mt-2.5 overflow-hidden">
+                    <div className="bg-brand-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${resolvedEngagementPct}%` }} />
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* HOD Leadership Executive Card */}
+            {/* HOD Leadership Card */}
             {details?.hod && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-purple-500/10 border border-blue-500/25 dark:border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black shadow-md shrink-0">
-                    <GraduationCap size={22} />
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800/60 text-brand-600 dark:text-brand-300 flex items-center justify-center shrink-0">
+                    <GraduationCap size={20} />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/60">
                         Head of Department
                       </span>
-                      <span className="text-xs font-mono text-slate-700 dark:text-slate-300">
+                      <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                         {department.department_code}
                       </span>
                     </div>
-                    <h3 className="text-base font-black text-slate-900 dark:text-white mt-0.5">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-1 truncate">
                       {resolveDepartmentHODName(department.department_code, details.hod.name, department.department_name)}
                     </h3>
-                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1 mt-0.5 break-all">
-                      <Mail size={12} className="text-indigo-600 dark:text-indigo-400 shrink-0" /> {resolveDepartmentHODEmail(department.department_code, details?.hod?.email, department.department_name)}
+                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mt-0.5 break-all">
+                      <Mail size={12} className="text-slate-400 shrink-0" />
+                      {resolveDepartmentHODEmail(department.department_code, details?.hod?.email, department.department_name)}
                     </p>
                   </div>
                 </div>
-                <div className="text-left sm:text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200/60 dark:border-navy-800">
-                  <span className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">
+                <div className="text-left sm:text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2.5 sm:pt-0 border-slate-100 dark:border-slate-800 shrink-0">
+                  <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     Mentorship Team
                   </span>
-                  <span className="font-mono font-black text-sm text-indigo-600 dark:text-indigo-400">
-                    {staffList.length} Faculty Mentors
+                  <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
+                    <span className="text-brand-600 dark:text-brand-400">{staffList.length}</span> Faculty Mentors
                   </span>
                 </div>
               </div>
             )}
 
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 dark:border-navy-800 pb-2 overflow-x-auto no-scrollbar max-w-full">
+            <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/75 dark:bg-[#111827] border border-slate-200 dark:border-slate-800 w-full sm:w-fit max-w-full">
               <button
                 type="button"
                 onClick={() => setActiveTab('staff')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'staff'
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap border min-w-0 ${activeTab === 'staff'
+                  ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-white border-slate-200/90 dark:border-slate-700 shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
                   }`}
               >
-                <Users size={14} />
-                <span>Faculty Mentors ({staffList.length})</span>
+                <Users size={13} className={`shrink-0 ${activeTab === 'staff' ? 'text-brand-600 dark:text-brand-400' : ''}`} />
+                <span className="truncate"><span className="sm:hidden">Mentors</span><span className="hidden sm:inline">Faculty Mentors</span> ({staffList.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('top')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'top'
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap border min-w-0 ${activeTab === 'top'
+                  ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-white border-slate-200/90 dark:border-slate-700 shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
                   }`}
               >
-                <TrendingUp size={14} />
-                <span>Top Solvers ({details?.top_performers?.length || 0})</span>
+                <TrendingUp size={13} className={`shrink-0 ${activeTab === 'top' ? 'text-brand-600 dark:text-brand-400' : ''}`} />
+                <span className="truncate"><span className="sm:hidden">Top</span><span className="hidden sm:inline">Top Solvers</span> ({details?.top_performers?.length || 0})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('risk')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'risk'
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap border min-w-0 ${activeTab === 'risk'
+                  ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-white border-slate-200/90 dark:border-slate-700 shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
                   }`}
               >
-                <AlertCircle size={14} />
-                <span>At-Risk ({details?.at_risk_students?.length || 0})</span>
+                <AlertCircle size={13} className={`shrink-0 ${activeTab === 'risk' ? 'text-brand-600 dark:text-brand-400' : ''}`} />
+                <span className="truncate">At-Risk ({details?.at_risk_students?.length || 0})</span>
               </button>
             </div>
 
@@ -431,7 +493,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                 <div className="w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
               </div>
             ) : error ? (
-              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-3">
+              <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 flex items-center gap-3">
                 <AlertCircle size={20} />
                 <span className="font-medium text-sm">{error}</span>
               </div>
@@ -448,8 +510,8 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                           type="text"
                           value={staffSearch}
                           onChange={(e) => setStaffSearch(e.target.value)}
-                          placeholder="Search name or reg no..."
-                          className="w-full pl-9 pr-8 py-2 rounded-xl text-xs bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                          placeholder="Search mentor or student name, reg no..."
+                          className="w-full pl-9 pr-8 py-2 rounded-xl text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
                         />
                         {staffSearch && (
                           <button
@@ -457,12 +519,13 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                             onClick={() => setStaffSearch('')}
                             className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                             title="Clear search"
+                            aria-label="Clear search"
                           >
                             <X size={13} />
                           </button>
                         )}
                       </div>
-                      <span className="text-[11px] font-bold text-slate-500 shrink-0 font-mono">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 font-mono">
                         {filteredStaff.length === staffList.length
                           ? `${staffList.length} Staff`
                           : `${filteredStaff.length}/${staffList.length}`}
@@ -470,14 +533,14 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                     </div>
 
                     {/* Quick Filter & Sort Toolbar */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 max-w-full py-0.5">
                         <button
                           type="button"
                           onClick={() => setStaffFilter('all')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border ${staffFilter === 'all'
-                              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
-                              : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-200 dark:hover:bg-navy-800'
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer shrink-0 border ${staffFilter === 'all'
+                              ? 'bg-brand-600 text-white border-brand-600'
+                              : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                         >
                           All ({staffCounts.all})
@@ -485,37 +548,37 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                         <button
                           type="button"
                           onClick={() => setStaffFilter('followup')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border flex items-center gap-1 ${staffFilter === 'followup'
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer shrink-0 border flex items-center gap-1 ${staffFilter === 'followup'
                               ? 'bg-amber-600 text-white border-amber-600'
-                              : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60 hover:bg-amber-100'
+                              : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                         >
-                          <AlertTriangle size={11} />
+                          <AlertTriangle size={11} className={staffFilter === 'followup' ? 'text-white' : 'text-amber-600 dark:text-amber-400'} />
                           <span>Needs Follow-Up ({staffCounts.followup})</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setStaffFilter('star')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border flex items-center gap-1 ${staffFilter === 'star'
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer shrink-0 border flex items-center gap-1 ${staffFilter === 'star'
                               ? 'bg-emerald-600 text-white border-emerald-600'
-                              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100'
+                              : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                         >
-                          <Sparkles size={11} />
+                          <CheckCircle size={11} className={staffFilter === 'star' ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'} />
                           <span>100% Active ({staffCounts.star})</span>
                         </button>
                       </div>
 
-                      {/* Mobile-Friendly Sort Buttons */}
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
-                        <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1 shrink-0 pr-0.5">
+                      {/* Unified Sort Controls */}
+                      <div className="flex flex-wrap items-center gap-1.5 max-w-full py-0.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1 shrink-0 pr-0.5">
                           <ArrowUpDown size={11} />
                           <span>Sort</span>
                         </span>
                         {(
                           [
                             { id: 'assigned', label: 'Most Mentees' },
-                            { id: 'attention', label: 'Needs Follow-Up' },
+                            { id: 'attention', label: 'Follow-Up' },
                             { id: 'avg_solved', label: 'Avg Solved' },
                             { id: 'contest', label: 'Contest' },
                           ] as const
@@ -524,9 +587,9 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                             key={opt.id}
                             type="button"
                             onClick={() => setStaffSort(opt.id)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border touch-manipulation active:scale-95 ${staffSort === opt.id
-                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs shadow-indigo-500/20'
-                                : 'bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800'
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer shrink-0 border touch-manipulation ${staffSort === opt.id
+                                ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
+                                : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                               }`}
                           >
                             {opt.label}
@@ -564,14 +627,14 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                     </h3>
 
                     {details.top_performers.length === 0 ? (
-                      <div className="p-6 text-center border-2 border-dashed border-slate-200 dark:border-navy-700 rounded-2xl text-slate-500 text-sm">
+                      <div className="p-6 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-slate-500 text-sm">
                         No top performer data available.
                       </div>
                     ) : (
-                      <div className="bg-white dark:bg-navy-800 rounded-2xl border border-slate-200 dark:border-navy-700 overflow-hidden w-full max-w-full">
+                      <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden w-full max-w-full">
                         <table className="w-full text-left border-collapse table-fixed">
                           <thead>
-                            <tr className="bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-700 text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                            <tr className="bg-slate-50 dark:bg-[#0e1422] border-b border-slate-200 dark:border-slate-800 text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                               <th className="py-2.5 px-2 sm:px-3 w-12 sm:w-14 text-center">Rank</th>
                               <th className="py-2.5 px-2 sm:px-3 min-w-0">Student</th>
                               <th className="py-2.5 px-2 sm:px-3 text-right w-20 sm:w-32">
@@ -621,7 +684,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                     </h3>
 
                     {details.at_risk_students.length === 0 ? (
-                      <div className="p-6 text-center border-2 border-dashed border-slate-200 dark:border-navy-700 rounded-2xl text-slate-500 text-sm">
+                      <div className="p-6 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-slate-500 text-sm">
                         No high-risk students detected.
                       </div>
                     ) : (
@@ -629,7 +692,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                         {/* Mobile Cards View (Zero Horizontal Scroll) */}
                         <div className="sm:hidden space-y-2.5">
                           {details.at_risk_students.map(r => (
-                            <div key={r.student_id} className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-navy-900/90 border border-slate-200 dark:border-navy-700 space-y-2 transition-all active:scale-[0.98] touch-manipulation">
+                            <div key={r.student_id} className="p-3.5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-2">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                                   <div className="font-bold text-xs text-slate-900 dark:text-white break-words leading-snug">
@@ -639,17 +702,17 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                                     {r.register_number}
                                   </div>
                                 </div>
-                                <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shrink-0 ${r.risk_level === 'CRITICAL' ? 'bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800' : 'bg-orange-100 text-orange-800 border border-orange-200 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800'
+                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider shrink-0 ${r.risk_level === 'CRITICAL' ? 'bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800' : 'bg-orange-100 text-orange-800 border border-orange-200 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800'
                                   }`}>
                                   {r.risk_level}
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-100 dark:border-navy-800/80">
+                              <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-100 dark:border-slate-800">
                                 <span className="text-[11px] text-slate-500">Solved:</span>
-                                <span className="font-mono font-black text-slate-800 dark:text-slate-200">{r.total_solved}</span>
+                                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{r.total_solved}</span>
                               </div>
                               {r.explanation && (
-                                <p className="text-[11px] text-slate-600 dark:text-slate-400 bg-white dark:bg-navy-950 p-2.5 rounded-xl border border-slate-100 dark:border-navy-800/80 leading-relaxed">
+                                <p className="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#0e1422] p-2.5 rounded-lg border border-slate-200/70 dark:border-slate-800 leading-relaxed">
                                   {r.explanation}
                                 </p>
                               )}
@@ -658,10 +721,10 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                         </div>
 
                         {/* Desktop / Tablet Table (Full Width) */}
-                        <div className="hidden sm:block bg-white dark:bg-navy-800 rounded-2xl border border-slate-200 dark:border-navy-700 overflow-hidden">
+                        <div className="hidden sm:block bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
                           <table className="w-full text-left border-collapse">
                             <thead>
-                              <tr className="bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-700 text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                              <tr className="bg-slate-50 dark:bg-[#0e1422] border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                                 <th className="p-3">Student</th>
                                 <th className="p-3">Risk Level</th>
                                 <th className="p-3 text-center">Problems Solved</th>
@@ -743,12 +806,12 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
   const roleBadge = useMemo(() => {
     const r = (staff.role || '').trim().toLowerCase();
     if (r.includes('placement')) {
-      return { label: 'PLC', cls: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-300 border-cyan-200 dark:border-cyan-500/30' };
+      return { label: 'PLC', cls: 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 border-sky-200 dark:border-sky-800/60' };
     }
     if ((r.includes('hod') || r.includes('head of department')) && !r.includes('faculty') && !r.includes('staff')) {
-      return { label: 'HOD', cls: 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300 border-purple-200 dark:border-purple-500/30' };
+      return { label: 'HOD', cls: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800/60' };
     }
-    return { label: 'FAC', cls: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30' };
+    return { label: 'FAC', cls: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' };
   }, [staff.role]);
 
   const effectiveStudentQuery = menteeSearch.trim() || (
@@ -824,58 +887,59 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
         : 'text-rose-600 dark:text-rose-400';
 
   const contestBarColor =
-    contestTurnout >= 80 ? 'bg-indigo-500' : contestTurnout >= 50 ? 'bg-blue-500' : contestTurnout > 0 ? 'bg-amber-500' : 'bg-slate-300 dark:bg-navy-700';
+    contestTurnout >= 80 ? 'bg-brand-600' : contestTurnout >= 50 ? 'bg-brand-500' : contestTurnout > 0 ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700';
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900/90 shadow-xs hover:shadow-md transition overflow-hidden">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-slate-300 dark:hover:border-slate-700 transition-colors overflow-hidden">
       {/* Staff Summary Header */}
       <div
         onClick={onToggle}
-        className="p-3.5 sm:p-4 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-navy-800/40 transition space-y-3"
+        className="p-3.5 sm:p-4 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors space-y-3"
       >
         {/* Top Identity & Status Badges */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-black text-sm shrink-0 ${isStarMentor
+            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-sm shrink-0 ${isStarMentor
                 ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-                : 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400'
+                : 'bg-brand-50 dark:bg-brand-950/60 border-brand-200 dark:border-brand-800/60 text-brand-700 dark:text-brand-300'
               }`}>
               {staff.name.slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h4 className="font-display font-black text-sm text-slate-900 dark:text-white break-words max-w-full">
+                <h4 className="font-bold text-sm text-slate-900 dark:text-white break-words max-w-full">
                   {staff.name}
                 </h4>
-                <span className={`px-1.5 py-0.5 rounded-md font-mono text-[9px] font-black border shrink-0 ${roleBadge.cls}`}>
+                <span className={`px-1.5 py-0.5 rounded-md font-mono text-[9.5px] font-semibold border shrink-0 ${roleBadge.cls}`}>
                   {roleBadge.label}
                 </span>
               </div>
-              <p className="text-xs font-medium text-slate-700 dark:text-slate-300 font-mono break-all mt-0.5">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-400 font-mono break-all mt-0.5">
                 {staff.email || `@${staff.username}`}
               </p>
 
-              {/* Inline Mentor Status Pills (never stretches full-width on mobile) */}
+              {/* Inline Mentor Status Pills */}
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
                 {assigned === 0 ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                     Unallocated
                   </span>
                 ) : isStarMentor ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                    ★ Star Mentor
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <CheckCircle size={10} />
+                    100% Active
                   </span>
                 ) : null}
 
                 {inactiveCount > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                     <AlertTriangle size={10} />
                     {inactiveCount} Zero-Solved
                   </span>
                 )}
 
                 {atRiskCount > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                     {atRiskCount} At-Risk
                   </span>
                 )}
@@ -888,67 +952,67 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
           </div>
         </div>
 
-        {/* 4-Card Actionable Telemetry Grid (Replaces vague "DONE" metric) */}
+        {/* 4-Card Actionable Telemetry Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {/* 1. Mentees & Avg */}
-          <div className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-navy-950/60 border border-slate-200/70 dark:border-navy-800">
-            <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+          <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0e1422] border border-slate-200/70 dark:border-slate-800">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
               <span>Mentees</span>
               <Users size={11} className="text-slate-400" />
             </div>
-            <div className="text-sm font-black font-mono text-slate-900 dark:text-white mt-0.5">
+            <div className="text-sm font-bold font-mono text-slate-900 dark:text-white mt-0.5">
               {assigned}
             </div>
-            <div className="text-[10px] font-mono font-semibold text-slate-500 mt-0.5">
+            <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
               Avg {staff.avg_solved} / std
             </div>
           </div>
 
           {/* 2. Active Solvers */}
-          <div className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-navy-950/60 border border-slate-200/70 dark:border-navy-800">
-            <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-              <span>Active Solvers</span>
-              <span className={`font-mono font-black ${activeTextColor}`}>{activeRate}%</span>
+          <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0e1422] border border-slate-200/70 dark:border-slate-800">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <span>Active</span>
+              <span className={`font-mono font-bold ${activeTextColor}`}>{activeRate}%</span>
             </div>
-            <div className="text-sm font-black font-mono text-slate-900 dark:text-white mt-0.5">
-              {activeCount}<span className="text-[11px] font-semibold text-slate-400">/{assigned}</span>
+            <div className="text-sm font-bold font-mono text-slate-900 dark:text-white mt-0.5">
+              {activeCount}<span className="text-[11px] font-normal text-slate-400">/{assigned}</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-navy-900 rounded-full h-1.5 mt-1.5 overflow-hidden">
+            <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 mt-1.5 overflow-hidden">
               <div className={`${activeBarColor} h-1.5 rounded-full transition-all duration-300`} style={{ width: `${Math.min(100, activeRate)}%` }} />
             </div>
           </div>
 
           {/* 3. Sunday Contest */}
           <div
-            className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-navy-950/60 border border-slate-200/70 dark:border-navy-800"
+            className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0e1422] border border-slate-200/70 dark:border-slate-800"
             title={staff.sunday_contest_session_name ? `Latest session: ${staff.sunday_contest_session_name}` : 'Latest Sunday Contest turnout'}
           >
-            <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-              <span className="flex items-center gap-1"><Trophy size={10} className="text-indigo-500" />Contest</span>
-              <span className="font-mono font-black text-indigo-600 dark:text-indigo-400">{contestTurnout}%</span>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <span className="flex items-center gap-1"><Trophy size={10} className="text-brand-600 dark:text-brand-400" />Contest</span>
+              <span className="font-mono font-bold text-brand-600 dark:text-brand-400">{contestTurnout}%</span>
             </div>
-            <div className="text-sm font-black font-mono text-slate-900 dark:text-white mt-0.5">
+            <div className="text-sm font-bold font-mono text-slate-900 dark:text-white mt-0.5">
               {assigned > 0 ? (
                 <>
-                  {contestAttended}<span className="text-[11px] font-semibold text-slate-400">/{assigned}</span>
+                  {contestAttended}<span className="text-[11px] font-normal text-slate-400">/{assigned}</span>
                 </>
               ) : '—'}
             </div>
-            <div className="w-full bg-slate-200 dark:bg-navy-900 rounded-full h-1.5 mt-1.5 overflow-hidden">
+            <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 mt-1.5 overflow-hidden">
               <div className={`${contestBarColor} h-1.5 rounded-full transition-all duration-300`} style={{ width: `${Math.min(100, contestTurnout)}%` }} />
             </div>
           </div>
 
           {/* 4. 10+ Target & Total Solved */}
-          <div className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-navy-950/60 border border-slate-200/70 dark:border-navy-800">
-            <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-              <span className="flex items-center gap-1"><Target size={10} className="text-brand-500" />10+ Goal</span>
-              <span className="font-mono font-black text-brand-600 dark:text-brand-400">{targetRate}%</span>
+          <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0e1422] border border-slate-200/70 dark:border-slate-800">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <span className="flex items-center gap-1"><Target size={10} className="text-brand-600 dark:text-brand-400" />10+ Goal</span>
+              <span className="font-mono font-bold text-brand-600 dark:text-brand-400">{targetRate}%</span>
             </div>
-            <div className="text-sm font-black font-mono text-slate-900 dark:text-white mt-0.5">
-              {targetCount}<span className="text-[11px] font-semibold text-slate-400">/{assigned}</span>
+            <div className="text-sm font-bold font-mono text-slate-900 dark:text-white mt-0.5">
+              {targetCount}<span className="text-[11px] font-normal text-slate-400">/{assigned}</span>
             </div>
-            <div className="text-[10px] font-mono font-semibold text-slate-500 mt-0.5 truncate">
+            <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 truncate">
               {staff.total_solved.toLocaleString()} total solved
             </div>
           </div>
@@ -956,7 +1020,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
 
         {/* Footer Action Bar */}
         <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
-          <span className="font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+          <span className="font-semibold text-brand-600 dark:text-brand-400 flex items-center gap-1">
             <GraduationCap size={13} />
             {isExpanded ? `Hide ${students.length} Mentees` : `Inspect ${assigned} Mentees`}
           </span>
@@ -966,7 +1030,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
               <button
                 type="button"
                 onClick={() => handleCopy('card-followup', buildFollowUpText(followUpCandidates, 'Follow-Up List'))}
-                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10.5px] font-extrabold flex items-center gap-1 transition cursor-pointer active:scale-95"
+                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10.5px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                 title="Copy 0-solved, contest-absent & at-risk mentees for WhatsApp/Email follow-up"
               >
                 {copiedId === 'card-followup' ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
@@ -979,11 +1043,11 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
 
       {/* Expanded Assigned Students List */}
       {isExpanded && (
-        <div className="p-3.5 sm:p-4 bg-slate-50/90 dark:bg-navy-950/80 border-t border-slate-200/70 dark:border-navy-800 space-y-3">
+        <div className="p-3.5 sm:p-4 bg-slate-50 dark:bg-[#0e1422] border-t border-slate-200 dark:border-slate-800 space-y-3">
           {/* Header & Copy Filtered */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h5 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <GraduationCap size={14} className="text-indigo-500" />
+            <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <GraduationCap size={14} className="text-brand-600 dark:text-brand-400" />
               Assigned Mentees ({filteredMentees.length}{filteredMentees.length !== students.length ? ` of ${students.length}` : ''})
             </h5>
             <div className="flex items-center gap-2">
@@ -991,7 +1055,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCopy('roster-filtered', buildFollowUpText(filteredMentees, menteeFilter === 'all' ? 'Mentee Roster' : 'Filtered Mentees'))}
-                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-700 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition"
+                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#111827] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   {copiedId === 'roster-filtered' ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
                   <span>{copiedId === 'roster-filtered' ? 'Copied!' : 'Copy List'}</span>
@@ -1001,7 +1065,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
           </div>
 
           {students.length === 0 ? (
-            <div className="p-4 text-center text-xs text-slate-400 font-bold">
+            <div className="p-4 text-center text-xs text-slate-400 font-semibold">
               No student records linked to this faculty mentor yet.
             </div>
           ) : (
@@ -1011,9 +1075,9 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setMenteeFilter('all')}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'all'
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-700'
+                  className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold border cursor-pointer transition-colors ${menteeFilter === 'all'
+                      ? 'bg-brand-600 text-white border-brand-600'
+                      : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                 >
                   All ({students.length})
@@ -1021,9 +1085,9 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setMenteeFilter('zero')}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'zero'
+                  className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold border cursor-pointer transition-colors ${menteeFilter === 'zero'
                       ? 'bg-rose-600 text-white border-rose-600'
-                      : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+                      : 'bg-white dark:bg-[#111827] text-rose-700 dark:text-rose-300 border-slate-200 dark:border-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30'
                     }`}
                 >
                   0 Solved ({inactiveCount})
@@ -1031,9 +1095,9 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setMenteeFilter('missed_contest')}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'missed_contest'
+                  className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold border cursor-pointer transition-colors ${menteeFilter === 'missed_contest'
                       ? 'bg-amber-600 text-white border-amber-600'
-                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+                      : 'bg-white dark:bg-[#111827] text-amber-800 dark:text-amber-300 border-slate-200 dark:border-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/30'
                     }`}
                 >
                   Missed Contest ({missedContestCount})
@@ -1042,9 +1106,9 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setMenteeFilter('at_risk')}
-                    className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'at_risk'
+                    className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold border cursor-pointer transition-colors ${menteeFilter === 'at_risk'
                         ? 'bg-red-600 text-white border-red-600'
-                        : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60'
+                        : 'bg-white dark:bg-[#111827] text-red-700 dark:text-red-300 border-slate-200 dark:border-slate-800 hover:bg-red-50 dark:hover:bg-red-950/30'
                       }`}
                   >
                     At-Risk ({atRiskCount})
@@ -1053,9 +1117,9 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setMenteeFilter('target_10')}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'target_10'
+                  className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold border cursor-pointer transition-colors ${menteeFilter === 'target_10'
                       ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                      : 'bg-white dark:bg-[#111827] text-emerald-700 dark:text-emerald-300 border-slate-200 dark:border-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
                     }`}
                 >
                   10+ Solved ({targetCount})
@@ -1071,7 +1135,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                     value={menteeSearch}
                     onChange={(e) => setMenteeSearch(e.target.value)}
                     placeholder="Search name, reg no, handle..."
-                    className="w-full pl-8 pr-8 py-2 min-h-[38px] rounded-xl text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full pl-8 pr-8 py-2 min-h-[38px] rounded-lg text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
                   />
                   {menteeSearch && (
                     <button
@@ -1086,7 +1150,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1 shrink-0">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1 shrink-0">
                     <ArrowUpDown size={10} />
                     <span>Sort</span>
                   </span>
@@ -1102,9 +1166,9 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => setMenteeSort(opt.id)}
-                      className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition cursor-pointer shrink-0 border touch-manipulation active:scale-95 ${menteeSort === opt.id
-                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
-                          : 'bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800'
+                      className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold transition-colors cursor-pointer shrink-0 border touch-manipulation ${menteeSort === opt.id
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
+                          : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                     >
                       {opt.label}
@@ -1114,7 +1178,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
               </div>
 
               {filteredMentees.length === 0 ? (
-                <div className="p-4 text-center text-xs text-slate-400 font-bold bg-white dark:bg-navy-900 rounded-xl border border-slate-200 dark:border-navy-800">
+                <div className="p-4 text-center text-xs text-slate-400 font-semibold bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800">
                   No mentees match the selected filter.
                 </div>
               ) : (
@@ -1127,9 +1191,9 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                       return (
                         <div
                           key={st.id}
-                          className={`p-3 rounded-xl border bg-white dark:bg-navy-900 space-y-2 ${isZero
-                              ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50/30 dark:bg-rose-950/10'
-                              : 'border-slate-200 dark:border-navy-800'
+                          className={`p-3 rounded-xl border bg-white dark:bg-[#111827] space-y-2 ${isZero
+                              ? 'border-rose-200 dark:border-rose-900/60'
+                              : 'border-slate-200 dark:border-slate-800'
                             }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -1137,7 +1201,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-bold text-xs text-slate-900 dark:text-white break-words leading-snug">{st.name}</span>
                                 {isHighRisk && (
-                                  <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                  <span className="px-1.5 py-0.5 rounded text-[8.5px] font-bold uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                                     {st.risk_level}
                                   </span>
                                 )}
@@ -1146,13 +1210,15 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleCopy(`reg-${st.id}`, st.reg_no)}
-                                  className="hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 cursor-pointer"
+                                  className="hover:text-brand-600 dark:hover:text-brand-400 flex items-center gap-1 cursor-pointer"
                                   title="Tap to copy register number"
                                 >
                                   <span>{st.reg_no}</span>
                                   {copiedId === `reg-${st.id}` && <Check size={10} className="text-emerald-500" />}
                                 </button>
-                                <span className="font-semibold">{st.year_level} Year</span>
+                                <span className="font-semibold">
+                                  {st.year_level && !st.year_level.toLowerCase().includes('year') ? `${st.year_level} Year` : st.year_level}
+                                </span>
                               </div>
                             </div>
                             {st.leetcode_username && (
@@ -1160,7 +1226,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                 href={`https://leetcode.com/u/${encodeURIComponent(st.leetcode_username)}/`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 shrink-0"
+                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 shrink-0"
                                 title={`Open LeetCode profile @${st.leetcode_username}`}
                               >
                                 <ExternalLink size={12} />
@@ -1168,34 +1234,34 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                             )}
                           </div>
 
-                          <div className="grid grid-cols-3 gap-1.5 text-center pt-1 border-t border-slate-100 dark:border-navy-800/80">
-                            <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-navy-950/60">
-                              <div className="text-[8.5px] font-bold uppercase text-slate-600 dark:text-slate-300">Solved</div>
-                              <div className={`text-xs font-black font-mono ${isZero ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-brand-400'}`}>
+                          <div className="grid grid-cols-3 gap-1.5 text-center pt-1 border-t border-slate-100 dark:border-slate-800">
+                            <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-[#0e1422]">
+                              <div className="text-[8.5px] font-semibold uppercase text-slate-500 dark:text-slate-400">Solved</div>
+                              <div className={`text-xs font-bold font-mono ${isZero ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-brand-400'}`}>
                                 {st.total_solved}
                               </div>
-                              <div className="text-[8.5px] font-mono text-slate-600 dark:text-slate-300">
+                              <div className="text-[8.5px] font-mono text-slate-500 dark:text-slate-400">
                                 {st.easy_solved ?? 0}E/{st.medium_solved ?? 0}M/{st.hard_solved ?? 0}H
                               </div>
                             </div>
 
-                            <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-navy-950/60">
-                              <div className="text-[8.5px] font-bold uppercase text-slate-600 dark:text-slate-300">Contest</div>
+                            <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-[#0e1422]">
+                              <div className="text-[8.5px] font-semibold uppercase text-slate-500 dark:text-slate-400">Contest</div>
                               <div className="mt-0.5">
                                 {st.contest_attended ? (
-                                  <span className="inline-block px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 text-[9.5px] font-black font-mono">
+                                  <span className="inline-block px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 text-[9.5px] font-bold font-mono">
                                     {typeof st.contest_solved === 'number' ? `${st.contest_solved}/4` : 'Attended'}
                                   </span>
                                 ) : (
-                                  <span className="inline-block px-1.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-navy-800 text-slate-700 dark:text-slate-300 text-[9px] font-bold">
+                                  <span className="inline-block px-1.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[9px] font-semibold">
                                     Absent
                                   </span>
                                 )}
                               </div>
                             </div>
 
-                            <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-navy-950/60">
-                              <div className="text-[8.5px] font-bold uppercase text-slate-600 dark:text-slate-300">Rating</div>
+                            <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-[#0e1422]">
+                              <div className="text-[8.5px] font-semibold uppercase text-slate-500 dark:text-slate-400">Rating</div>
                               <div className="text-xs font-bold font-mono text-slate-700 dark:text-slate-300 mt-0.5">
                                 {formatContestRating(st.contest_rating, '—')}
                               </div>
@@ -1207,10 +1273,10 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                   </div>
 
                   {/* Desktop Table View */}
-                  <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-900 overflow-hidden w-full max-w-full shadow-2xs max-h-[380px] overflow-y-auto">
+                  <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] overflow-hidden w-full max-w-full shadow-2xs max-h-[380px] overflow-y-auto">
                     <table className="w-full text-left border-collapse text-xs table-fixed">
                       <thead className="sticky top-0 z-10">
-                        <tr className="bg-slate-100 dark:bg-navy-950 text-[10px] font-black uppercase text-slate-500 border-b border-slate-200 dark:border-navy-800">
+                        <tr className="bg-slate-100 dark:bg-[#0e1422] text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
                           <th className="py-2 px-3 w-[38%]">Student</th>
                           <th className="py-2 px-2 text-center w-[12%]">Year</th>
                           <th className="py-2 px-2 text-right w-[18%]">Solved</th>
@@ -1218,23 +1284,23 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                           <th className="py-2 px-3 text-right w-[14%]">Rating</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-navy-800">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {filteredMentees.map((st) => {
                           const isZero = (st.total_solved || 0) === 0;
                           const isHighRisk = st.risk_level === 'HIGH' || st.risk_level === 'CRITICAL';
                           return (
                             <tr
                               key={st.id}
-                              className={`hover:bg-slate-50 dark:hover:bg-navy-800/50 transition-colors ${isZero ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''
+                              className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${isZero ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''
                                 }`}
                             >
                               <td className="py-2 px-3 min-w-0">
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                  <span className="font-bold text-slate-900 dark:text-white break-words leading-snug" title={st.name}>
+                                  <span className="font-semibold text-slate-900 dark:text-white break-words leading-snug" title={st.name}>
                                     {st.name}
                                   </span>
                                   {isHighRisk && (
-                                    <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
+                                    <span className="px-1.5 py-0.5 rounded text-[8.5px] font-bold uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
                                       {st.risk_level}
                                     </span>
                                   )}
@@ -1243,7 +1309,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                       href={`https://leetcode.com/u/${encodeURIComponent(st.leetcode_username)}/`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-slate-400 hover:text-indigo-600 shrink-0"
+                                      className="text-slate-400 hover:text-brand-600 shrink-0"
                                       title={`Open @${st.leetcode_username} on LeetCode`}
                                     >
                                       <ExternalLink size={11} />
@@ -1253,18 +1319,18 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleCopy(`tbl-reg-${st.id}`, st.reg_no)}
-                                  className="text-[10px] text-slate-500 hover:text-indigo-600 font-mono break-all flex items-center gap-1 cursor-pointer"
+                                  className="text-[10px] text-slate-500 hover:text-brand-600 font-mono break-all flex items-center gap-1 cursor-pointer"
                                   title="Click to copy register number"
                                 >
                                   <span>{st.reg_no}</span>
                                   {copiedId === `tbl-reg-${st.id}` && <Check size={10} className="text-emerald-500" />}
                                 </button>
                               </td>
-                              <td className="py-2 px-2 text-center font-bold text-slate-600 dark:text-slate-400 font-mono text-xs">
+                              <td className="py-2 px-2 text-center font-semibold text-slate-600 dark:text-slate-400 font-mono text-xs">
                                 {st.year_level}
                               </td>
                               <td className="py-2 px-2 text-right">
-                                <div className={`font-black font-mono text-sm ${isZero ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-brand-400'}`}>
+                                <div className={`font-bold font-mono text-sm ${isZero ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-brand-400'}`}>
                                   {st.total_solved}
                                 </div>
                                 <div className="text-[9px] font-mono text-slate-400">
@@ -1273,11 +1339,11 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                               </td>
                               <td className="py-2 px-2 text-center">
                                 {st.contest_attended ? (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 text-[10px] font-black font-mono border border-emerald-200 dark:border-emerald-800">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 text-[10px] font-bold font-mono border border-emerald-200 dark:border-emerald-800">
                                     {typeof st.contest_solved === 'number' ? `${st.contest_solved}/4` : 'Attended'}
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-500 dark:text-slate-400 text-[10px] font-bold">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-semibold">
                                     Absent
                                   </span>
                                 )}
