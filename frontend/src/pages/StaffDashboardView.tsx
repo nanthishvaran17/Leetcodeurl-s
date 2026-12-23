@@ -11,6 +11,7 @@ import { useNotification } from '../context/NotificationContext';
 import { LiveContestPanel } from '../components/contest/LiveContestPanel';
 import { SwipeHandle } from '../components/SwipeHandle';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { safeDeptLabel } from '../utils/safeRender';
 
 export const StaffDashboardView: React.FC = () => {
   const { user } = useAuth();
@@ -481,7 +482,7 @@ export const StaffDashboardView: React.FC = () => {
     const rows = studentsToExport.map((s: any) => [
       `"${s.reg_no || ''}"`,
       `"${(s.name || '').replace(/"/g, '""')}"`,
-      `"${s.department || '—'}"`,
+      `"${safeDeptLabel(s.department, '—')}"`,
       `"${(s.year_level || '').replace(/year/gi, '').trim() || '—'}"`,
       `"${s.username || ''}"`,
       `"${s.status_label || (s.status_code === 'AT_RISK' ? 'At Risk' : (s.total_solved || 0) >= 100 ? 'Excellent' : 'Improving')}"`,
@@ -510,7 +511,7 @@ export const StaffDashboardView: React.FC = () => {
   const handleCopySummary = () => {
     const dateStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     const textToCopy = `*FACULTY MENTORING ROSTER REPORT* (${dateStr})
-Mentor: ${user?.name || 'Faculty Mentor'} (${user?.department || '—'})
+Mentor: ${user?.name || 'Faculty Mentor'} (${safeDeptLabel(user?.department, '—')})
 ────────────────────────
 Total Assigned: ${totalAssignedCount} Students
 Target Achieved (100+): ${completedCount}
@@ -902,7 +903,7 @@ NEC LeetCode Intelligence Portal`;
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">Reg: {st.reg_no}</span> - <span className="font-bold text-slate-900 dark:text-white">{st.department || 'CSE'}</span> ({(st.year_level || '').replace(/year/gi, '').trim() || 'III'} Year)
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">Reg: {st.reg_no}</span> - <span className="font-bold text-slate-900 dark:text-white">{safeDeptLabel(st.department, 'CSE')}</span> ({(st.year_level || '').replace(/year/gi, '').trim() || 'III'} Year)
                   </p>
                   <div className="space-y-1.5 pt-1 min-h-[44px]">
                     {st.priority_reasons && st.priority_reasons.length > 0 ? (
@@ -1792,7 +1793,7 @@ NEC LeetCode Intelligence Portal`;
                         {st.reg_no}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
-                        <span className="font-extrabold text-slate-900 dark:text-white">{st.department || '—'}</span>{' '}
+                        <span className="font-extrabold text-slate-900 dark:text-white">{safeDeptLabel(st.department, '—')}</span>{' '}
                         {cleanYr && (
                           <span className="font-bold text-slate-700 dark:text-slate-300 text-[11px]">
                             ({cleanYr} Year)

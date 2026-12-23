@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useFilters } from '../context/FilterContext';
+import { safeDisplayText } from '../utils/safeRender';
 
 export type Timeframe = 'this_week' | 'last_week' | 'this_month' | 'last_month' | '30d' | '90d' | 'academic_year';
 export type ViewMetricMode = 'all' | 'problems' | 'students';
@@ -445,7 +446,7 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
               className="absolute inset-0 flex flex-col items-center justify-center z-10 bg-slate-50/50 dark:bg-navy-900/30 rounded-2xl border-2 border-dashed border-rose-300 dark:border-rose-900/50 p-6 text-center"
             >
               <AlertCircle className="w-8 h-8 text-rose-500 mb-2" />
-              <p className="text-sm font-extrabold text-slate-800 dark:text-slate-200">{error}</p>
+              <p className="text-sm font-extrabold text-slate-800 dark:text-slate-200">{safeDisplayText(error, 'Unable to load performance telemetry data.')}</p>
               <p className="text-xs text-slate-400 max-w-sm mt-1 mb-4">
                 Unable to retrieve real-time performance trajectory from the backend service.
               </p>

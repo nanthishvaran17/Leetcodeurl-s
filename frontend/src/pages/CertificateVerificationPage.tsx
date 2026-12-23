@@ -26,7 +26,11 @@ import {
   Trophy,
   Flame,
   Zap,
-  Code
+  Code,
+  Clock,
+  Hash,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import api from '../services/api';
 import { useTheme } from '../context/ThemeContext';
@@ -63,7 +67,10 @@ interface CertificateVerificationData {
   problems_solved?: string;
   contest_score?: string;
   contest_rank?: string;
+  global_rank?: string;
   contest_rating?: string | number;
+  contest_duration?: string;
+  finish_time?: string;
   q1_score?: number;
   q2_score?: number;
   q3_score?: number;
@@ -71,6 +78,64 @@ interface CertificateVerificationData {
   integrity_status?: string;
   sha_hash?: string;
   source_engine?: string;
+  student?: {
+    id?: number;
+    reg_no?: string;
+    name?: string;
+    department?: string;
+    departmentName?: string;
+    year?: string;
+    batch?: string;
+    leetcodeUsername?: string;
+    profileUrl?: string;
+  };
+  contest?: {
+    id?: number;
+    sessionId?: number;
+    contestId?: string;
+    name?: string;
+    date?: string;
+    status?: string;
+  };
+  participation?: {
+    status?: string;
+    solved?: number;
+    totalProblems?: number;
+    score?: number;
+    rank?: string;
+    globalRank?: string;
+    rating?: string;
+    duration?: string;
+    finishTime?: string;
+  };
+  questions?: Array<{
+    q_num: number;
+    name: string;
+    title?: string;
+    status: string;
+    points: number;
+    max_points: number;
+    solved: boolean;
+    lang?: string | null;
+    submission_id?: string | null;
+    runtime?: string | null;
+    memory?: string | null;
+    code?: string | null;
+  }>;
+  solved_questions_detail?: Array<{
+    q_num: number;
+    name: string;
+    title?: string;
+    status: string;
+    points: number;
+    max_points: number;
+    solved: boolean;
+    lang?: string | null;
+    submission_id?: string | null;
+    runtime?: string | null;
+    memory?: string | null;
+    code?: string | null;
+  }>;
   // Institutional ID Card specific fields
   role?: string;
   designation?: string;
@@ -129,7 +194,11 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
   const [loading, setLoading] = useState<boolean>(Boolean(initialId));
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<boolean>(false);
+  const [downloadingQ, setDownloadingQ] = useState<number | null>(null);
+  const [downloadSuccessMsg, setDownloadSuccessMsg] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [expandedCodeQ, setExpandedCodeQ] = useState<number | null>(null);
+  const [copiedCodeQ, setCopiedCodeQ] = useState<number | null>(null);
 
   useEffect(() => {
     setData(null);
@@ -310,20 +379,30 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
   const studentUsername = data?.leetcode_username || searchParams.get('user') || '';
   const studentLcUrl = data?.leetcode_url || (studentUsername ? `https://leetcode.com/u/${studentUsername}/` : 'https://leetcode.com/');
 
-  const handleDownloadPdf = async () => {
+  const handleDownloadPdf = async (qNumFilter?: number) => {
     if (!verificationId) return;
-    setDownloading(true);
+    if (qNumFilter) {
+      setDownloadingQ(qNumFilter);
+    } else {
+      setDownloading(true);
+    }
     setDownloadError(null);
+    setDownloadSuccessMsg(null);
 
-    const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
-    const regParam = searchParams.get('reg') || searchParams.get('reg_no') || data?.register_no || '';
-    const contestParam = searchParams.get('contest') || '';
-    const nameParam = searchParams.get('name') || data?.student_name || '';
+    const urlSearch = getSearchParams();
+    const regParam = urlSearch.get('reg') || urlSearch.get('reg_no') || data?.register_no || data?.student?.reg_no || '';
+    const contestParam = urlSearch.get('contest') || '';
+    const sessionParam = urlSearch.get('session_id') || (data?.contest?.sessionId ? String(data.contest.sessionId) : '');
+    const studentIdParam = data?.student?.id ? String(data.student.id) : '';
+    const nameParam = urlSearch.get('name') || data?.student_name || data?.student?.name || '';
 
     const queryParams = new URLSearchParams();
     if (regParam) queryParams.set('reg', regParam);
+    if (studentIdParam) queryParams.set('student_id', studentIdParam);
+    if (sessionParam) queryParams.set('session_id', sessionParam);
     if (contestParam) queryParams.set('contest', contestParam);
     if (nameParam) queryParams.set('name', nameParam);
+    if (qNumFilter) queryParams.set('questions', String(qNumFilter));
     const queryStr = queryParams.toString() ? `?${queryParams.toString()}` : '';
 
     try {
@@ -332,9 +411,10 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
         : `/certificates/${encodeURIComponent(verificationId)}/download-pdf${queryStr}`;
 
       const cleanStudentName = (data?.student_name || 'Student').replace(/[^A-Za-z0-9_]+/g, '_').toUpperCase();
+      const qTag = qNumFilter ? `_Q${qNumFilter}` : '';
       const filename = isForensicDoc
-        ? `${cleanStudentName}_${data?.register_no || ''}_Forensic_Audit_Report.pdf`
-        : `${cleanStudentName}_${data?.register_no || ''}_Certificate.pdf`;
+        ? `${cleanStudentName}_${regParam || ''}${qTag}_Forensic_Audit_Report.pdf`
+        : `${cleanStudentName}_${regParam || ''}_Certificate.pdf`;
 
       const dlResult = await downloadManager.download({
         endpoint: downloadEndpoint,
@@ -343,45 +423,60 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
       });
 
       if (!dlResult.success) {
-        setDownloadError(dlResult.error || "Unable to download certificate PDF. Please verify your connection or try again.");
+        setDownloadError(dlResult.error || "Unable to download PDF report. Please check your connection and try again.");
+      } else {
+        setDownloadSuccessMsg(qNumFilter ? `Q${qNumFilter} PDF downloaded.` : 'Official Forensic PDF downloaded.');
+        setTimeout(() => setDownloadSuccessMsg(null), 4000);
       }
     } catch (err: any) {
       console.error("Certificate PDF Download error:", err);
-      setDownloadError("Unable to download certificate PDF. Please verify your connection or try again.");
+      setDownloadError("Unable to download PDF report. Please check your connection and try again.");
     } finally {
-      setDownloading(false);
+      if (qNumFilter) {
+        setDownloadingQ(null);
+      } else {
+        setDownloading(false);
+      }
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090C12] text-slate-800 dark:text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-white font-sans transition-colors duration-200">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090C12] text-slate-800 dark:text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-white font-sans transition-colors duration-200 overflow-x-clip">
 
       {/* Top Navbar */}
-      <header className="relative z-10 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-8 py-3.5 flex items-center justify-between max-w-6xl mx-auto w-full transition-colors">
-        <div className="flex items-center space-x-3">
+      <header className="relative z-10 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3.5 sm:px-8 py-3 flex items-center justify-between gap-2 max-w-6xl mx-auto w-full transition-colors pt-safe-top">
+        <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="/nandha_emblem.png"
             alt="Nandha Engineering College Logo"
-            className="w-10 h-10 object-contain"
+            className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0"
             onError={(e) => {
               (e.target as HTMLElement).style.display = 'none';
             }}
           />
-          <div>
-            <h1 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white uppercase">
+          <div className="min-w-0">
+            <h1 className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white uppercase truncate">
               Nandha Engineering College
             </h1>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Institutional Credential Verification Gateway
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+              Credential Verification Gateway
             </p>
           </div>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <img
+            src="/nec_25_logo.png"
+            alt="25 Years Silver Jubilee"
+            className="hidden xs:block sm:block w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
+            onError={(e) => {
+              (e.target as HTMLElement).style.display = 'none';
+            }}
+          />
           <button
             type="button"
             onClick={toggleTheme}
-            className="h-9 w-9 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
             title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             aria-label="Toggle Theme"
           >
@@ -390,9 +485,9 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
           <a
             href="#/"
-            className="h-9 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white flex items-center space-x-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
+            className="h-8 sm:h-9 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 px-2.5 sm:px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors whitespace-nowrap"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Home</span>
           </a>
         </div>
@@ -988,148 +1083,356 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
           )}
 
           {/* 1E. VERIFIED FORENSIC AUDIT REPORT STATE */}
-          {!loading && data && data.status === 'VERIFIED' && isForensicDoc && (
-            <div className="rounded-xl bg-white dark:bg-slate-900 border border-brand-500/40 p-6 sm:p-10 space-y-6">
+          {!loading && data && data.status === 'VERIFIED' && isForensicDoc && (() => {
+            const pStatus = data.participation_status || data.participation?.status || 'PUBLIC_ATTENDED';
+            const rankDisp = data.contest_rank || data.participation?.rank || '—';
+            const globalRankDisp = data.global_rank || data.participation?.globalRank || '—';
+            const ratingDisp = data.contest_rating ?? data.participation?.rating ?? '—';
+            const durationDisp = data.contest_duration || data.participation?.duration || '—';
+            const finishDisp = data.finish_time || data.participation?.finishTime || '—';
+            const deptDisp = data.department || data.student?.department || data.department_name || '';
+            const yearDisp = data.year_level || data.student?.year || '';
+            const lcUser = data.leetcode_username || data.student?.leetcodeUsername || '';
+            const lcProfile = data.leetcode_url || data.student?.profileUrl || (lcUser ? `https://leetcode.com/u/${lcUser}/` : '');
+            const qList = (data.questions && data.questions.length > 0)
+              ? data.questions
+              : [
+                  { q_num: 1, name: 'Q1', title: 'Question 1', status: (data.q1_score || 0) > 0 ? 'Accepted' : 'Not Solved', points: (data.q1_score || 0) > 1 ? data.q1_score! : ((data.q1_score || 0) > 0 ? 3 : 0), max_points: 3, solved: (data.q1_score || 0) > 0 },
+                  { q_num: 2, name: 'Q2', title: 'Question 2', status: (data.q2_score || 0) > 0 ? 'Accepted' : 'Not Solved', points: (data.q2_score || 0) > 1 ? data.q2_score! : ((data.q2_score || 0) > 0 ? 4 : 0), max_points: 4, solved: (data.q2_score || 0) > 0 },
+                  { q_num: 3, name: 'Q3', title: 'Question 3', status: (data.q3_score || 0) > 0 ? 'Accepted' : 'Not Solved', points: (data.q3_score || 0) > 1 ? data.q3_score! : ((data.q3_score || 0) > 0 ? 5 : 0), max_points: 5, solved: (data.q3_score || 0) > 0 },
+                  { q_num: 4, name: 'Q4', title: 'Question 4', status: (data.q4_score || 0) > 0 ? 'Accepted' : 'Not Solved', points: (data.q4_score || 0) > 1 ? data.q4_score! : ((data.q4_score || 0) > 0 ? 6 : 0), max_points: 6, solved: (data.q4_score || 0) > 0 },
+                ];
+            const solvedItems = (data.solved_questions_detail && data.solved_questions_detail.length > 0)
+              ? data.solved_questions_detail
+              : qList.filter((q) => q.solved);
 
-              <div className="text-center space-y-2.5">
-                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-500/30 text-xs font-bold uppercase tracking-wider">
-                  <ShieldCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                  <span>Forensic Contest Audit Verified</span>
-                </div>
-                
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  Official Contest Forensic Verification Report
-                </h2>
-                
-                <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  Audited contest performance record for institutional verification.
-                </p>
-              </div>
-
-              <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-6">
-                
-                <div className="border-b border-slate-200 dark:border-slate-800 pb-4 text-center">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Contest Candidate</span>
-                  <h3 className="text-2xl font-bold text-slate-900 dark:text-white tracking-wide mt-0.5">
-                    {data.student_name}
-                  </h3>
-                  <div className="flex items-center justify-center space-x-2 mt-1">
-                    <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
-                      Reg No: {data.register_no}
+            return (
+              <div className="rounded-2xl bg-white dark:bg-[#11151E] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                {/* Top Institutional Status Strip */}
+                <div className="px-4 sm:px-7 py-4 bg-gradient-to-r from-slate-900 via-[#0F172A] to-slate-900 text-white border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-4 h-4" />
                     </span>
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-300 block">
+                        Forensic Contest Audit Verified
+                      </span>
+                      <h2 className="text-sm sm:text-base font-bold tracking-tight text-white truncate">
+                        Official Contest Forensic Verification Report
+                      </h2>
+                    </div>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
-                      <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Contest Name</span>
-                    </span>
-                    <strong className="text-slate-900 dark:text-slate-200 block font-semibold leading-snug">
-                      {data.contest_name}
-                    </strong>
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
-                      <Calendar className="w-3.5 h-3.5 text-brand-500" />
-                      <span>Contest Date</span>
-                    </span>
-                    <strong className="text-slate-900 dark:text-slate-200 block font-mono">
-                      {data.contest_date}
-                    </strong>
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
-                      <Zap className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Problems Solved</span>
-                    </span>
-                    <strong className="text-emerald-700 dark:text-emerald-400 block font-bold font-mono">
-                      {data.problems_solved || '0/4'}
-                    </strong>
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
-                      <Award className="w-3.5 h-3.5 text-brand-500" />
-                      <span>Contest Score</span>
-                    </span>
-                    <strong className="text-brand-700 dark:text-brand-400 block font-bold font-mono">
-                      {data.contest_score || '0'} Points
-                    </strong>
-                  </div>
+                  <span className={`self-start sm:self-auto px-2.5 py-1 rounded-md text-[10.5px] font-bold uppercase tracking-wider border ${
+                    data.integrity_status === 'FAILED'
+                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                  }`}>
+                    {data.integrity_status === 'FAILED' ? 'Integrity Mismatch' : 'Authentic & Sealed'}
+                  </span>
                 </div>
 
-                {/* Score Breakdown */}
-                <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Question Breakdown
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                    {([['Q1', data.q1_score], ['Q2', data.q2_score], ['Q3', data.q3_score], ['Q4', data.q4_score]] as const).map(([label, pts]) => (
-                      <div key={label} className="flex justify-between items-center p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                        <span className="text-slate-600 dark:text-slate-400">{label}</span>
-                        <span className={(pts || 0) > 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400"}>
-                          {(pts || 0) > 0 ? `${pts} Pts` : '0 Pts'}
+                <div className="p-4 sm:p-7 space-y-5">
+                  {/* Candidate Profile Header */}
+                  <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-[#0B0E14] border border-slate-200/90 dark:border-slate-800/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="space-y-1.5 min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 block">
+                        Contest Candidate
+                      </span>
+                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+                        {data.student_name}
+                      </h3>
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                        <span className="font-mono font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                          {data.register_no}
                         </span>
+                        {deptDisp && (
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                            {deptDisp}
+                          </span>
+                        )}
+                        {yearDisp && (
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                            {yearDisp} Year
+                          </span>
+                        )}
+                        {lcUser && lcProfile && (
+                          <a
+                            href={lcProfile}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-mono font-semibold text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-500/15 px-2 py-0.5 rounded-md border border-brand-200 dark:border-brand-500/30 hover:opacity-90"
+                          >
+                            <span>@{lcUser}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                </div>
+                    </div>
 
-              </div>
-
-              {/* Cryptographic Trace & SHA-256 Audit Trail */}
-              <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs font-mono">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div>
-                    <span className="text-slate-500 text-xs block">FORENSIC TRACE ID</span>
-                    <strong className="text-brand-600 dark:text-brand-400 text-sm font-bold">{data.verification_id}</strong>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${data.integrity_status === 'FAILED' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'}`}>
-                      {data.integrity_status === 'FAILED' ? 'INTEGRITY MISMATCH' : 'AUTHENTIC & SEALED'}
+                    <span className={`self-start sm:self-center px-2.5 py-1 rounded-lg text-[10.5px] font-bold uppercase tracking-wider border shrink-0 ${
+                      pStatus.includes('PUBLIC') || pStatus === 'ATTENDED'
+                        ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                        : pStatus.includes('VIRTUAL')
+                          ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    }`}>
+                      {pStatus.replace(/_/g, ' ')}
                     </span>
                   </div>
-                </div>
 
-                {data.sha_hash && (
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 break-all">
-                    <span>SHA-256: </span>
-                    <code className="text-brand-700 dark:text-brand-400 font-mono font-semibold">{data.sha_hash}</code>
+                  {/* 6-Metric Contest Telemetry Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                    <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-[#0B0E14] border border-slate-200/80 dark:border-slate-800/80">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Trophy className="w-3 h-3 text-amber-500 shrink-0" />
+                        <span>Contest</span>
+                      </span>
+                      <strong className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block mt-1 truncate">
+                        {data.contest_name}
+                      </strong>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-[#0B0E14] border border-slate-200/80 dark:border-slate-800/80">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Calendar className="w-3 h-3 text-brand-500 shrink-0" />
+                        <span>Contest Date</span>
+                      </span>
+                      <strong className="text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white block mt-1">
+                        {data.contest_date}
+                      </strong>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-[#0B0E14] border border-slate-200/80 dark:border-slate-800/80">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Zap className="w-3 h-3 text-emerald-500 shrink-0" />
+                        <span>Solved</span>
+                      </span>
+                      <strong className="text-xs sm:text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 block mt-1">
+                        {data.problems_solved || '0 / 4 Problems'}
+                      </strong>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-[#0B0E14] border border-slate-200/80 dark:border-slate-800/80">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Award className="w-3 h-3 text-brand-500 shrink-0" />
+                        <span>Score</span>
+                      </span>
+                      <strong className="text-xs sm:text-sm font-mono font-bold text-brand-700 dark:text-brand-400 block mt-1">
+                        {data.contest_score || '0'} Points
+                      </strong>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-[#0B0E14] border border-slate-200/80 dark:border-slate-800/80">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Hash className="w-3 h-3 text-indigo-500 shrink-0" />
+                        <span>Rank &amp; Rating</span>
+                      </span>
+                      <strong className="text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white block mt-1 truncate">
+                        {rankDisp} {ratingDisp && ratingDisp !== '—' ? `• ${ratingDisp}` : ''}
+                      </strong>
+                      {globalRankDisp && globalRankDisp !== '—' && globalRankDisp !== rankDisp && (
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block">
+                          Profile: {globalRankDisp}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-[#0B0E14] border border-slate-200/80 dark:border-slate-800/80">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-teal-500 shrink-0" />
+                        <span>Duration</span>
+                      </span>
+                      <strong className="text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white block mt-1 truncate">
+                        {durationDisp}
+                      </strong>
+                      {finishDisp && finishDisp !== '—' && (
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block">
+                          Finish: {finishDisp}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
 
-              {/* Actions */}
-              <div className="flex flex-col items-center justify-center space-y-2 pt-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  disabled={downloading}
-                  className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg flex items-center space-x-2 transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  {downloading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      <span>Generating Forensic Report...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-4 h-4" />
-                      <span>Download Official Forensic Audit Report</span>
-                    </>
-                  )}
-                </button>
-                {downloadError && (
-                  <p className="text-xs text-rose-500 font-medium">{downloadError}</p>
-                )}
-              </div>
+                  {/* Verified Solved Questions Breakdown & Direct Single-Question PDF / Code View */}
+                  <div className="rounded-xl bg-slate-50/80 dark:bg-[#0B0E14] border border-slate-200/90 dark:border-slate-800/90 p-3.5 sm:p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                        Verified Question Breakdown
+                      </span>
+                      <span className="text-[10.5px] font-mono font-semibold text-slate-500 dark:text-slate-400">
+                        {solvedItems.length} / 4 Solved
+                      </span>
+                    </div>
 
-            </div>
-          )}
+                    <div className="space-y-2">
+                      {(solvedItems.length > 0 ? solvedItems : qList).map((q) => {
+                        const isQExpanded = expandedCodeQ === q.q_num;
+                        const hasCode = Boolean(q.code && String(q.code).trim().length > 0);
+                        return (
+                          <div
+                            key={q.q_num}
+                            className={`rounded-xl border transition-colors ${
+                              q.solved
+                                ? 'bg-white dark:bg-[#141923] border-emerald-200 dark:border-emerald-500/30'
+                                : 'bg-white/60 dark:bg-slate-900/50 border-slate-200/80 dark:border-slate-800'
+                            }`}
+                          >
+                            <div className="p-2.5 sm:p-3 flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className={`w-7 h-7 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 ${
+                                  q.solved
+                                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                                }`}>
+                                  Q{q.q_num}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                    {q.title || `Question ${q.q_num}`}
+                                  </p>
+                                  <div className="flex items-center gap-1.5 flex-wrap text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+                                    <span className={q.solved ? 'text-emerald-600 dark:text-emerald-400 font-bold' : ''}>
+                                      {q.points} / {q.max_points} Pts
+                                    </span>
+                                    {q.lang && q.lang !== 'Not Recorded' && (
+                                      <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold uppercase text-[9.5px]">
+                                        {q.lang}
+                                      </span>
+                                    )}
+                                    {q.submission_id && (
+                                      <span>#{q.submission_id}</span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {q.solved && (
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {hasCode && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandedCodeQ(isQExpanded ? null : q.q_num)}
+                                      className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Code className="w-3 h-3" />
+                                      <span>Code</span>
+                                      {isQExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={downloadingQ === q.q_num}
+                                    onClick={() => handleDownloadPdf(q.q_num)}
+                                    className="px-2 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                    title={`Download Q${q.q_num} PDF`}
+                                  >
+                                    {downloadingQ === q.q_num ? (
+                                      <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                    ) : (
+                                      <Download className="w-3 h-3" />
+                                    )}
+                                    <span>PDF</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                            {isQExpanded && hasCode && (
+                              <div className="border-t border-slate-200 dark:border-slate-800 p-2.5 sm:p-3 bg-[#0d1117] rounded-b-xl space-y-2">
+                                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                                  <span className="text-emerald-400 font-bold uppercase">
+                                    Verbatim Code • Q{q.q_num} ({q.lang || 'Code'})
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard?.writeText(q.code || '');
+                                      setCopiedCodeQ(q.q_num);
+                                      setTimeout(() => setCopiedCodeQ(null), 1800);
+                                    }}
+                                    className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    {copiedCodeQ === q.q_num ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                                    <span>{copiedCodeQ === q.q_num ? 'Copied' : 'Copy'}</span>
+                                  </button>
+                                </div>
+                                <pre className="text-[11px] font-mono text-slate-100 leading-relaxed whitespace-pre-wrap break-words max-h-64 overflow-y-auto custom-scrollbar">
+                                  <code>{q.code}</code>
+                                </pre>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Cryptographic Trace & SHA-256 Audit Trail */}
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-slate-100/90 dark:bg-[#0B0E14] border border-slate-200 dark:border-slate-800 space-y-2 text-xs font-mono">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="min-w-0">
+                        <span className="text-slate-500 text-[10px] font-bold uppercase tracking-wider block">
+                          Forensic Trace ID
+                        </span>
+                        <strong className="text-brand-600 dark:text-brand-400 text-xs sm:text-sm font-bold break-all">
+                          {data.verification_id}
+                        </strong>
+                      </div>
+                      {data.sha_hash && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyHash(data.sha_hash!)}
+                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer hover:bg-slate-50 shrink-0"
+                        >
+                          {copiedHash ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                          <span>{copiedHash ? 'Copied' : 'Copy Hash'}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {data.sha_hash && (
+                      <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 break-all">
+                        <span className="font-bold">SHA-256: </span>
+                        <code className="text-brand-700 dark:text-brand-400 font-mono font-semibold">{data.sha_hash}</code>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Mobile-Ready Actions */}
+                  <div className="flex flex-col items-center justify-center space-y-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadPdf()}
+                      disabled={downloading}
+                      className="w-full sm:w-auto h-11 px-6 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                    >
+                      {downloading ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          <span>Generating Forensic PDF...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-4 h-4 shrink-0" />
+                          <span>Download Official Forensic Audit Report (PDF)</span>
+                        </>
+                      )}
+                    </button>
+                    {downloadSuccessMsg && (
+                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{downloadSuccessMsg}</span>
+                      </p>
+                    )}
+                    {downloadError && (
+                      <p className="text-xs text-rose-500 font-medium text-center">{downloadError}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* 1B. VERIFIED CERTIFICATE OF EXCELLENCE STATE */}
           {!loading && data && data.status === 'VERIFIED' && !isStudentPass && !isStaffIdCard && !isForensicDoc && (
@@ -1228,7 +1531,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
               <div className="flex flex-col items-center justify-center space-y-2 pt-2">
                 <button
                   type="button"
-                  onClick={handleDownloadPdf}
+                  onClick={() => handleDownloadPdf()}
                   disabled={downloading}
                   className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg flex items-center space-x-2 transition-colors cursor-pointer disabled:opacity-60"
                 >

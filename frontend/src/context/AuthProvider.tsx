@@ -10,6 +10,7 @@ import { clearAdminOtpVerification } from '../utils/adminOtpAuth';
 import { studentLiveStore } from '../stores/studentLiveStore';
 import { setSavedTimeZonePreference, USER_TIMEZONE_STORAGE_KEY } from '../utils/timezone';
 import { normalizeRoleKey } from '../utils/roleAccess';
+import { safeDisplayText } from '../utils/safeRender';
 
 // AuthContext and useAuth are defined in authContextDef.ts — import from there.
 // This file only exports AuthProvider to satisfy Vite Fast Refresh (components-only exports).
@@ -545,7 +546,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const authInstance = getOrInitAuth();
             await firebaseSignOut(authInstance);
           } catch (_) {}
-          const errMsg = err.response?.data?.detail || err.message || 'Google sign-in could not be completed. Please try again.';
+          const errMsg = safeDisplayText(err.response?.data?.detail || err.message, 'Google sign-in could not be completed. Please try again.');
           setAuthError(errMsg);
           setAuthState('AUTH_ERROR');
         }
@@ -780,7 +781,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthState('AUTH_UNAUTHENTICATED');
       return res.data;
     } catch (err: any) {
-      const msg = err.response?.data?.detail || err.message || 'Failed to send OTP code.';
+      const msg = safeDisplayText(err.response?.data?.detail || err.message, 'Failed to send OTP code.');
       setAuthError(msg);
       setAuthState('AUTH_ERROR');
       throw err;
@@ -796,7 +797,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       login(res.data.access_token, res.data.user);
       return res.data;
     } catch (err: any) {
-      const msg = err.response?.data?.detail || err.message || 'Invalid verification code.';
+      const msg = safeDisplayText(err.response?.data?.detail || err.message, 'Invalid verification code.');
       setAuthError(msg);
       setAuthState('AUTH_ERROR');
       throw err;

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { getStudentDigitalProfile, DigitalCodingProfile } from '../services/intelligenceService';
 import { deriveYearLevelFromRegNo } from '../utils/filterUtils';
+import { safeDeptLabel } from '../utils/safeRender';
 
 interface StudentCodingProfileViewProps {
   studentId: number;
@@ -89,7 +90,7 @@ export const StudentCodingProfileView: React.FC<StudentCodingProfileViewProps> =
                 {profile.reg_no}
               </p>
               <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                {profile.department} - {deriveYearLevelFromRegNo(profile.reg_no, profile.year_level)} Year
+                {safeDeptLabel(profile.department, '—')} - {deriveYearLevelFromRegNo(profile.reg_no, profile.year_level)} Year
               </p>
             </div>
           </div>

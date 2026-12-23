@@ -5,6 +5,7 @@ import { X, ExternalLink, RefreshCw, FileText, Award, Target, Brain, ArrowLeft, 
 import { StudentEditOverlay } from './StudentEditOverlay';
 import { formatContestRating } from '../utils/ratingUtils';
 import { SwipeHandle } from './SwipeHandle';
+import { safeDeptLabel } from '../utils/safeRender';
 import {
   ResponsiveContainer,
   PieChart,
@@ -606,7 +607,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                   {/* Line 2: Department, Batch, Section, Cutoff */}
                   <div className="text-[11px] sm:text-xs text-slate-300 font-medium flex items-center gap-1.5 flex-wrap leading-tight sm:leading-snug min-w-0">
                     {(() => {
-                      const dept = st.department || st.dept_code || initialStudent?.department?.name || initialStudent?.department?.code || initialStudent?.dept;
+                      const dept = safeDeptLabel(st.department || st.dept_code || initialStudent?.department || initialStudent?.dept);
                       const rawBatch = st.batch || st.year_level || initialStudent?.batch || initialStudent?.year_level;
                       const batchStr = rawBatch ? (String(rawBatch).includes('Year') ? String(rawBatch) : `${rawBatch} Year`) : '';
                       const secStr = hasValidSection

@@ -18,6 +18,7 @@ import {
 import { simulateWhatIfScenario, askAIDepartmentQuery } from '../services/intelligenceService';
 import { CustomDropdown } from '../components/CustomDropdown';
 const AnalyticsDashboard = React.lazy(() => import('../components/analytics/AnalyticsDashboard').then(m => ({ default: m.AnalyticsDashboard })));
+import { safeDeptLabel, safeDisplayText } from '../utils/safeRender';
 const PerformanceChart = React.lazy(() => import('../components/PerformanceChart').then(m => ({ default: m.PerformanceChart })));
 import { useKeyboardContext } from '../context/KeyboardContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
@@ -1259,7 +1260,7 @@ const ReportHubModal: React.FC<{
                           <tr key={st.reg_no} className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors">
                             <td className="py-2.5 px-3 font-black text-amber-700 dark:text-amber-300 font-sans">{st.reg_no}</td>
                             <td className="py-2.5 px-3 font-bold text-slate-950 dark:text-white">{st.name}</td>
-                            <td className="py-2.5 px-3 font-semibold">{st.department}</td>
+                            <td className="py-2.5 px-3 font-semibold">{safeDeptLabel(st.department, '—')}</td>
                             <td className="py-2.5 px-3 text-brand-600 dark:text-brand-400 font-extrabold">{st.assigned_mentor}</td>
                           </tr>
                         ))}
@@ -2023,7 +2024,7 @@ export const HODCommandCenter: React.FC = () => {
         <div role="alert" className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
             <AlertTriangle size={16} className="shrink-0" />
-            <span>{error}</span>
+            <span>{safeDisplayText(error, 'Unable to connect to analytics database.')}</span>
           </div>
           <button
             type="button"
@@ -2689,7 +2690,7 @@ export const HODCommandCenter: React.FC = () => {
         {/* Compact Brief */}
         {brief && (
           <div className="pt-2 text-xs text-slate-700 dark:text-slate-400 border-t border-slate-100 dark:border-navy-800 space-y-1">
-            <div><strong>Top Action:</strong> {brief.action}</div>
+            <div><strong>Top Action:</strong> {safeDisplayText(brief.action)}</div>
           </div>
         )}
       </Card>

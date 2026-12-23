@@ -5,6 +5,7 @@ import { AnimatedWelcomeHeading } from '../components/AnimatedWelcomeHeading';
 import { StudentData } from '../components/LeaderboardTable';
 import { formatContestRating } from '../utils/ratingUtils';
 import api, { clearApiCache } from '../services/api';
+import { safeDeptLabel, safeDisplayText } from '../utils/safeRender';
 
 export const StudentDashboardView: React.FC = () => {
   const { user } = useAuth();
@@ -112,7 +113,7 @@ export const StudentDashboardView: React.FC = () => {
               />
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium pb-0.5">Track your LeetCode progress, contests, and learning activity.</p>
               <p className="text-xs text-slate-600 dark:text-slate-300 font-mono font-semibold truncate">
-                {user?.registerNo ? `Reg No: ${user.registerNo}` : user?.email} · {user?.department || 'Department'} {user?.year ? `· ${user.year} Year` : ''}
+                {user?.registerNo ? `Reg No: ${user.registerNo}` : user?.email} · {safeDeptLabel(user?.department, 'Department')} {user?.year ? `· ${user.year} Year` : ''}
               </p>
             </div>
           </div>
@@ -147,7 +148,7 @@ export const StudentDashboardView: React.FC = () => {
               <span>Retry</span>
             </button>
           </div>
-          <p className="leading-relaxed">{error}</p>
+          <p className="leading-relaxed">{safeDisplayText(error, 'Unable to load student profile.')}</p>
           <p className="text-xs text-slate-600 dark:text-slate-400">
             If your Google account email is not matched with your student record, please contact your department admin.
           </p>
@@ -284,7 +285,7 @@ export const StudentDashboardView: React.FC = () => {
                     key={idx}
                     className="px-3 py-1 rounded-lg bg-brand-500/10 border border-brand-500/25 text-brand-700 dark:text-brand-300 text-xs font-bold"
                   >
-                    {badge}
+                    {safeDisplayText(badge, 'Achievement')}
                   </span>
                 ))}
               </div>

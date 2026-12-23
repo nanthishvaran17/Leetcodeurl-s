@@ -9,6 +9,7 @@ import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { SwipeHandle } from '../components/SwipeHandle';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { safeDeptLabel, safeDisplayText } from '../utils/safeRender';
 
 const formatYear = (yr: any) => {
   if (!yr) return '—';
@@ -463,8 +464,8 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
                         </p>
                       </div>
                     </div>
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-black border shrink-0 whitespace-nowrap shadow-2xs ${getDeptBadgeStyle(st.department)}`}>
-                      <span>{st.department}</span>
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-black border shrink-0 whitespace-nowrap shadow-2xs ${getDeptBadgeStyle(safeDeptLabel(st.department))}`}>
+                      <span>{safeDeptLabel(st.department, '—')}</span>
                       <span className="font-bold opacity-80">-  {formatYear(st.year || st.year_level)}</span>
                     </span>
                   </div>
@@ -568,7 +569,7 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
               ) : error ? (
                 <tr>
                   <td colSpan={11} className="p-8 text-center text-rose-600 dark:text-rose-400 font-extrabold whitespace-nowrap">
-                    {error}
+                    {safeDisplayText(error, 'Unable to load post-9:30 solvers.')}
                   </td>
                 </tr>
               ) : filteredStudents.length === 0 ? (
@@ -603,8 +604,8 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
                       {st.register_number || st.reg_no}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border whitespace-nowrap ${getDeptBadgeStyle(st.department)}`}>
-                        <span>{st.department}</span>
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border whitespace-nowrap ${getDeptBadgeStyle(safeDeptLabel(st.department))}`}>
+                        <span>{safeDeptLabel(st.department, '—')}</span>
                         <span className="font-bold text-xs opacity-90">-  {formatYear(st.year || st.year_level)}</span>
                       </span>
                     </td>
@@ -676,8 +677,8 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
                   <span className="text-xs text-slate-500 dark:text-slate-400 font-mono font-bold">
                     Reg: {selectedStudent.register_number || selectedStudent.reg_no}
                   </span>
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-black border ${getDeptBadgeStyle(selectedStudent.department)}`}>
-                    {selectedStudent.department} - {formatYear(selectedStudent.year || selectedStudent.year_level)}
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-black border ${getDeptBadgeStyle(safeDeptLabel(selectedStudent.department))}`}>
+                    {safeDeptLabel(selectedStudent.department, '—')} - {formatYear(selectedStudent.year || selectedStudent.year_level)}
                   </span>
                 </div>
               </div>

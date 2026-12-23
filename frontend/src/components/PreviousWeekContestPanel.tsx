@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useDebounce } from '../hooks/useDebounce';
 import { triggerHaptic } from '../utils/haptics';
 import { ModernSearchInput } from './ui/ModernSearchInput';
+import { safeDisplayText } from '../utils/safeRender';
 import { 
   ShieldCheck, 
   RefreshCw, 
@@ -1492,7 +1493,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
       {error && (
         <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+          <span>{safeDisplayText(error, 'Unable to load contest telemetry.')}</span>
         </div>
       )}
 

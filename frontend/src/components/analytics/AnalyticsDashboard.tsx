@@ -5,6 +5,7 @@ import { DifficultyDistributionChart } from './DifficultyDistributionChart';
 import { ComparisonBarChart } from './ComparisonBarChart';
 import api from '../../services/api';
 import { Loader2 } from 'lucide-react';
+import { safeDisplayText } from '../../utils/safeRender';
 
 export const AnalyticsDashboard: React.FC = () => {
   const [period, setPeriod] = useState<AnalyticsPeriod>('30d');
@@ -43,7 +44,7 @@ export const AnalyticsDashboard: React.FC = () => {
 
       {data?.error ? (
         <div className="flex items-center justify-center h-64 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-2xl border border-red-200 dark:border-red-800 mt-8 mb-8">
-          <p>{data.error}</p>
+          <p>{safeDisplayText(data.error, 'Unable to load analytics data.')}</p>
         </div>
       ) : (
         <div className="space-y-8 mt-8">

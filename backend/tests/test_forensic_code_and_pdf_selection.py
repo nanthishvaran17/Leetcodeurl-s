@@ -223,6 +223,17 @@ def test_session_scoped_code_and_pdf_selection():
             assert b"AMRUTHA M" in pdf_all.content
             assert b"732224CC002" in pdf_all.content
             assert b"Weekly Contest 533 Forensic Audit Report" in pdf_all.content
+
+            # Verify public /verify/{trace_id} returns actual 3/4/5/6 points (never binary 1) + duration + rank
+            v_res = client.get(f"/api/certificates/verify/CERT-{student.reg_no}-S{s2.id}-FORENSIC")
+            assert v_res.status_code == 200
+            v_data = v_res.json()
+            assert v_data["q1_score"] == 3
+            assert v_data["q2_score"] == 4
+            assert v_data["q3_score"] == 0
+            assert v_data["contest_duration"] == "30m 45s"
+            assert v_data["contest_rank"] == "#32"
+            assert len(v_data["solved_questions_detail"]) == 2
     finally:
         app.dependency_overrides.pop(get_db, None)
         db.close()

@@ -113,6 +113,11 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
     }
   }, [isOpen, value, values, isMulti, selectableOptions]);
 
+  const matchTriggerWidth = Boolean(menuWidthClass && /\b(w-full|min-w-full)\b/.test(menuWidthClass));
+  const safeMenuWidthClass = menuWidthClass
+    ? menuWidthClass.replace(/\b(w-full|min-w-full)\b/g, '').trim()
+    : '';
+
   const desktopMinWidth = React.useMemo(() => {
     const hasRichOptions = selectableOptions.some(
       (opt) => Boolean(opt.badge && !opt.hidePill) || Boolean(opt.sublabel) || opt.label.length > 22
@@ -163,7 +168,9 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         width = Math.min(viewportWidth - 24, Math.max(rect.width, 280));
         left = Math.max(12, Math.round((viewportWidth - width) / 2));
       } else {
-        width = Math.min(viewportWidth - 24, Math.max(rect.width, desktopMinWidth));
+        width = matchTriggerWidth
+          ? Math.min(viewportWidth - 24, Math.max(rect.width, 200))
+          : Math.min(viewportWidth - 24, Math.max(rect.width, desktopMinWidth));
         if (align === 'right') {
           left = rect.right - width;
         }
@@ -184,7 +191,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         setCoords(newCoords);
       }
     }
-  }, [selectableOptions.length, desktopMinWidth, align, forceDirection]);
+  }, [selectableOptions.length, desktopMinWidth, matchTriggerWidth, align, forceDirection]);
 
   const handleSelect = (optionValue: string) => {
     if (isMulti) {
@@ -414,11 +421,12 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                 top: `${coords.top}px`,
                 left: `${coords.left}px`,
                 width: `${coords.width}px`,
+                maxWidth: 'calc(100vw - 24px)',
                 maxHeight: coords.maxHeight ? `${coords.maxHeight}px` : '320px',
                 transformOrigin: coords.transformOrigin || 'top',
-                zIndex: 99999999
+                zIndex: 100000000
               }}
-              className={`overflow-y-auto overflow-x-hidden rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-2 space-y-1 focus:outline-none scrollbar-thin ${menuWidthClass || ''}`}
+              className={`overflow-y-auto overflow-x-hidden rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-2 space-y-1 focus:outline-none scrollbar-thin ${safeMenuWidthClass}`}
             >
               {selectableOptions.map((opt, idx) => {
                 const isSelected = isOptionSelected(opt.value);

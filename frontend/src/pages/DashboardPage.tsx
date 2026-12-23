@@ -32,6 +32,7 @@ import { studentLiveStore } from '../stores/studentLiveStore';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { isGlobalAccessRole } from '../services/auth/authTypes';
 import { normalizeDepartment } from '../utils/filterUtils';
+import { safeDeptLabel, safeDisplayText } from '../utils/safeRender';
 
 interface DashboardPageProps {
   onSelectStudent: (student: StudentData) => void;
@@ -238,12 +239,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       // Ensure avg_solved reflects weekly contest scale (0.0 - 4.0 questions solved)
       const avgSolvedFormatted = Math.min(4.0, Math.round(rawAvg * 10) / 10);
 
-      const topStudentName = ds?.topStudent?.name || ds?.topStudent?.student_name || dept.top_student_name || dept.top_performer?.name || '—';
+      const topStudentName = safeDisplayText(ds?.topStudent?.name ?? ds?.topStudent?.student_name ?? dept.top_student_name ?? dept.top_performer?.name, '—');
       const topStudentId = ds?.topStudent?.id || dept.top_student_id || dept.top_performer?.id || null;
       const topStudentSolved = Number(ds?.topStudent?.stats?.total_solved ?? ds?.topStudent?.total_solved ?? dept.top_performer?.total_solved ?? 0);
 
       return {
         ...dept,
+        department_code: safeDeptLabel(dept.department_code ?? dept.code ?? codeKey, codeKey),
+        department_name: safeDisplayText(dept.department_name ?? dept.name ?? codeKey, codeKey),
         total_students: totalStudents,
         active_students: activeStudents,
         active_count: activeStudents,
@@ -875,27 +878,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-200 dark:hover:bg-white/[0.12] transition-colors cursor-pointer shrink-0"
                 aria-label="Select Weekly Contest session"
               >
-                <span className="truncate max-w-[68px] sm:max-w-[96px]">
-                  {activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : 'Latest Contest'}
-                </span>
-                <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
-              </button>
-            </div>
-
-            <div className="flex items-baseline justify-center gap-1.5">
-              <span className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
-                {fmtCount(actualContestSolvers)}
-              </span>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-                {activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : 'Contest'}
-              </span>
-            </div>
+              <span className="truncate">{safeDisplayText(activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : '', 'Latest Contest')}</span>
+              <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+            </button>
           </div>
 
-          <div className="pt-2.5 mt-3 w-full border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-center flex-wrap gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <span className="truncate">
-              {activeContestSession?.sessionDate ? `Sun ${activeContestSession.sessionDate}` : 'Sunday Contest'}
+          <div className="flex items-baseline justify-center gap-1.5">
+            <span className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
+              {fmtCount(actualContestSolvers)}
             </span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+              {safeDisplayText(activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : '', 'Contest')}
+            </span>
+          </div>
+        </div>
+
+        <div className="pt-2.5 mt-3 w-full border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-center flex-wrap gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span className="truncate">
+            {activeContestSession?.sessionDate ? `Sun ${safeDisplayText(activeContestSession.sessionDate)}` : 'Sunday Contest'}
+          </span>
             <span className="inline-flex items-center gap-0.5 font-semibold text-brand-600 dark:text-brand-400 shrink-0">
               <span>Solvers</span>
               <ArrowRight className="w-3 h-3" />

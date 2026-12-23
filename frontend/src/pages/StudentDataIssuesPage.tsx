@@ -3,6 +3,7 @@ import { downloadManager } from '../services/download/downloadManager';
 import { formatContestRating, getValidContestRating } from '../utils/ratingUtils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { safeDeptLabel } from '../utils/safeRender';
 import {
   AlertOctagon,
   CheckCircle2,
@@ -1003,20 +1004,23 @@ export const StudentDataIssuesPage: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  deptBreakdown.map((row, idx) => (
+                  deptBreakdown.map((row, idx) => {
+                    const rowDeptLabel = safeDeptLabel(row.department, '—');
+                    return (
                     <tr
                       key={idx}
-                      onClick={() => { if (!isSingleDeptScoped) setSelectedDept(row.department); }}
+                      onClick={() => { if (!isSingleDeptScoped) setSelectedDept(rowDeptLabel); }}
                       className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer"
                     >
-                      <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={row.department}>{row.department}</td>
+                      <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={rowDeptLabel}>{rowDeptLabel}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-[10.5px] sm:text-xs">{row.total}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-rose-600 dark:text-rose-400 text-[10.5px] sm:text-xs">{row.sync_failed}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-purple-600 dark:text-purple-400 text-[10.5px] sm:text-xs">{row.missing_username}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-sky-600 dark:text-sky-400 text-[10.5px] sm:text-xs">{row.not_started}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-emerald-600 dark:text-emerald-400 text-[10.5px] sm:text-xs">{row.healthy}</td>
                     </tr>
-                  ))
+                  );
+                  })
                 )}
               </tbody>
             </table>

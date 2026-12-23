@@ -65,13 +65,14 @@ export const resolveFastestBackendOrigin = (): Promise<string> => {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
-      const res = await fetch(`${origin}/health`, {
+      const res = await fetch(`${origin}/api/public/stats`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
         cache: 'no-store',
         signal: controller?.signal,
       });
-      if (res.ok) return origin;
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.toLowerCase().includes('application/json')) return origin;
       throw new Error(`HTTP ${res.status}`);
     } finally {
       if (timer) clearTimeout(timer);

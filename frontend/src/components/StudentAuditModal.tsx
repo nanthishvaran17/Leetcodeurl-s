@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatContestRating } from '../utils/ratingUtils';
+import { safeDeptLabel, safeDisplayText } from '../utils/safeRender';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -224,7 +225,7 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                 {stInfo.department && (
                   <>
                     <span className="text-slate-300 font-sans font-medium">
-                      {stInfo.department}
+                      {safeDeptLabel(stInfo.department)}
                       {stInfo.year_level ? ` (${stInfo.year_level})` : ''}
                     </span>
                   </>
@@ -297,7 +298,7 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
                 <h4 className="text-xs font-bold">Failed to Load Audit History</h4>
-                <p className="text-xs mt-1 break-words">{error}</p>
+                <p className="text-xs mt-1 break-words">{safeDisplayText(error, 'Unable to load audit ledger.')}</p>
                 <button
                   type="button"
                   onClick={fetchAuditData}

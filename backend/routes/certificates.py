@@ -626,7 +626,10 @@ def verify_certificate_public(
         if doc_type == "FORENSIC_VERIFICATION_REPORT":
             from backend.services.forensic_audit_engine import build_normalized_forensic_report
             sess_id_target = None
-            if cert.contest_id:
+            m_sess = re.search(r'-S(\d+)(?:-|$)', str(cert.verification_id or raw_id), re.IGNORECASE)
+            if m_sess:
+                sess_id_target = int(m_sess.group(1))
+            if not sess_id_target and cert.contest_id:
                 clean_c = str(cert.contest_id).replace("weekly-contest-", "").strip()
                 if clean_c.isdigit():
                     sess_id_target = int(clean_c)
@@ -639,6 +642,8 @@ def verify_certificate_public(
                     trace_id=str(cert.verification_id),
                     student_id=int(getattr(cert, "student_id")) if cert.student_id is not None else None
                 )
+                qs_list = norm_report.get("questions") or []
+                q_pts = {int(q.get("q_num", 0)): int(q.get("points", 0)) for q in qs_list if isinstance(q, dict)}
                 resp_content = {
                     "verified": True,
                     "status": "VERIFIED",
@@ -650,6 +655,9 @@ def verify_certificate_public(
                     "register_no": norm_report["student"]["registerNumber"],
                     "department": norm_report["student"]["department"],
                     "department_name": norm_report["student"]["departmentName"],
+                    "year_level": norm_report["student"]["year"],
+                    "leetcode_username": norm_report["student"].get("leetcodeUsername"),
+                    "leetcode_url": norm_report["student"].get("profileUrl"),
                     "program": cert.program or f"B.E. {norm_report['student']['departmentName']}",
                     "recognition": cert.recognition or f"Official Contest Forensic Verification: {norm_report['contest']['name']}",
                     "issue_date": norm_report["contest"]["date"],
@@ -664,11 +672,14 @@ def verify_certificate_public(
                     "problems_solved": f"{norm_report['participation']['solved']} / {norm_report['participation']['totalProblems']} Problems",
                     "contest_score": str(norm_report["participation"]["score"]),
                     "contest_rank": str(norm_report["participation"]["rank"]),
+                    "global_rank": str(norm_report["participation"].get("globalRank") or "—"),
                     "contest_rating": str(norm_report["participation"]["rating"]),
-                    "q1_score": norm_report["result"]["q1"],
-                    "q2_score": norm_report["result"]["q2"],
-                    "q3_score": norm_report["result"]["q3"],
-                    "q4_score": norm_report["result"]["q4"],
+                    "contest_duration": str(norm_report["participation"].get("duration") or "—"),
+                    "finish_time": str(norm_report["participation"].get("finishTime") or "—"),
+                    "q1_score": q_pts.get(1, 3 if norm_report["result"]["q1"] else 0),
+                    "q2_score": q_pts.get(2, 4 if norm_report["result"]["q2"] else 0),
+                    "q3_score": q_pts.get(3, 5 if norm_report["result"]["q3"] else 0),
+                    "q4_score": q_pts.get(4, 6 if norm_report["result"]["q4"] else 0),
                     "integrity_status": "VERIFIED",
                     "canonical_hash_match": True,
                     "sha_hash": norm_report["verification"]["checksum"],
@@ -678,6 +689,7 @@ def verify_certificate_public(
                     "contest": norm_report["contest"],
                     "participation": norm_report["participation"],
                     "questions": norm_report["questions"],
+                    "solved_questions_detail": norm_report.get("solved_questions_detail") or [],
                     "verification": norm_report["verification"],
                     "result": norm_report["result"]
                 }
@@ -987,6 +999,10 @@ def download_forensic_contest_pdf(
         raise HTTPException(status_code=404, detail="Student record not found for the requested forensic report.")
 
     session_id_val = int(session_id) if (isinstance(session_id, int) and session_id > 0) else None
+    if not session_id_val and raw_id:
+        m_sess_dl = re.search(r'-S(\d+)(?:-|$)', raw_id, re.IGNORECASE)
+        if m_sess_dl:
+            session_id_val = int(m_sess_dl.group(1))
     if not session_id_val and contest and isinstance(contest, str):
         clean_c = contest.replace("weekly-contest-", "").strip()
         if clean_c.isdigit():

@@ -10,6 +10,7 @@ import { Department } from '../context/DepartmentContext';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
 import { GlobalModalBackdrop } from './GlobalModalBackdrop';
 import { SwipeHandle } from './SwipeHandle';
+import { safeDeptLabel } from '../utils/safeRender';
 
 export interface BatchDeleteModalProps {
   isOpen: boolean;
@@ -755,7 +756,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
                           {/* Dept / Year / Campus Badges */}
                           <div className="text-right shrink-0 flex items-center gap-1.5">
                             <span className="px-2 py-0.5 rounded text-[10px] font-black bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                              {st.department}
+                              {safeDeptLabel(st.department, '—')}
                             </span>
                             <span className="px-2 py-0.5 rounded text-[10px] font-black bg-slate-100 text-slate-700 dark:bg-navy-800 dark:text-slate-300">
                               Yr {st.year_level}

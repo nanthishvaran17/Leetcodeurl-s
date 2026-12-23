@@ -7,6 +7,7 @@ import api from '../services/api';
 import { triggerHaptic } from '../utils/haptics';
 import { formatContestRating } from '../utils/ratingUtils';
 import { useTypewriterPlaceholder } from '../hooks/useTypewriterPlaceholder';
+import { safeDeptLabel, safeDisplayText } from '../utils/safeRender';
 
 interface LiveStudentMonitorProps {
   /** Optional: pre-fill the search field and auto-trigger a sync */
@@ -123,7 +124,7 @@ export const LiveStudentMonitor: React.FC<LiveStudentMonitorProps> = ({ initialI
         <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center justify-between animate-fade-in mb-6">
           <span className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-500" />
-            <span>{error}</span>
+            <span>{safeDisplayText(error, 'Failed to fetch live diagnostics.')}</span>
           </span>
           <button onClick={() => setError(null)} className="text-slate-400 hover:text-white"><XCircle className="w-4 h-4" /></button>
         </div>
@@ -145,7 +146,7 @@ export const LiveStudentMonitor: React.FC<LiveStudentMonitorProps> = ({ initialI
                     <span className="text-xs font-mono text-slate-400 font-bold">({student.reg_no})</span>
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    {student.department} - {student.year} - Username:{' '}
+                    {safeDeptLabel(student.department, '—')} - {student.year} - Username:{' '}
                     <a href={student.profile_url} target="_blank" rel="noreferrer" className="text-brand-500 underline hover:text-brand-400 font-bold">{student.username}</a>
                   </p>
                 </div>
