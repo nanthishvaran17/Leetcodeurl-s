@@ -576,12 +576,12 @@ export const ComparePage: React.FC = () => {
           </div>
 
           {/* Mode Switcher Buttons */}
-          <div className="w-full sm:w-auto grid grid-cols-2 gap-1 p-1 bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 shrink-0 self-stretch sm:self-auto shadow-lg sm:min-w-[330px]">
+          <div className="w-full sm:w-auto grid grid-cols-2 gap-1 p-1 bg-white/[0.06] rounded-2xl border border-white/10 shrink-0 self-stretch sm:self-auto sm:min-w-[330px]">
             <button
               onClick={() => setCompareMode('STUDENT')}
-              className={`min-h-[42px] min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'STUDENT'
-                ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
-                : 'text-white/85 hover:text-white hover:bg-white/10'
+              className={`min-h-[42px] min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'STUDENT'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
                 }`}
             >
               <User className="w-3.5 h-3.5 shrink-0" />
@@ -590,9 +590,9 @@ export const ComparePage: React.FC = () => {
 
             <button
               onClick={() => setCompareMode('GROUP')}
-              className={`min-h-[42px] min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'GROUP'
-                ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
-                : 'text-white/85 hover:text-white hover:bg-white/10'
+              className={`min-h-[42px] min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'GROUP'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
                 }`}
             >
               <Building2 className="w-3.5 h-3.5 shrink-0" />
@@ -603,10 +603,10 @@ export const ComparePage: React.FC = () => {
       </div>
 
       {/* Unified Scope: Cohort Filter Bar (Applies to both Student vs Student and Group & Batch) */}
-      <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 relative z-20">
-        <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100 dark:border-navy-800">
-          <h3 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
-            <Filter className="w-4 h-4 text-brand-500" />
+      <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] shadow-sm space-y-4 relative z-20">
+        <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
+          <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
+            <Filter className="w-4 h-4 text-blue-500" />
             <span>Scope: Cohort Filter</span>
           </h3>
           <div className="flex items-center gap-2.5 flex-wrap">
@@ -614,13 +614,13 @@ export const ComparePage: React.FC = () => {
               <button
                 type="button"
                 onClick={resetCohortFilters}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-500/10 hover:bg-brand-500/20 text-brand-600 dark:text-brand-300 text-[11px] font-black transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span>Reset Filters</span>
               </button>
             )}
-            <span className="text-[11px] font-bold text-slate-500 font-mono">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 font-mono">
               {loading && allStudents.length === 0
                 ? 'Loading candidates...'
                 : compareMode === 'STUDENT'
@@ -946,11 +946,11 @@ export const ComparePage: React.FC = () => {
 
             {/* Select Student B */}
             <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#16191F] space-y-3">
-              <div className="flex items-center justify-between text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+              <div className="flex items-center justify-between text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
                   Select Fighter 2 (Student B)
                 </span>
-                <span className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/25 font-black text-[10px]">
+                <span className="bg-teal-500/10 text-teal-600 dark:text-teal-300 px-2.5 py-0.5 rounded-full border border-teal-500/20 font-bold text-[10px]">
                   FIGHTER B
                 </span>
               </div>
@@ -1188,68 +1188,66 @@ export const ComparePage: React.FC = () => {
             <div className="space-y-5 sm:space-y-8">
 
               {/* Winner Banner */}
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/30 text-center space-y-1 shadow-sm">
-                <div className="flex items-center justify-center space-x-2 text-amber-600 dark:text-amber-400 font-extrabold text-xs sm:text-sm tracking-wide">
-                  <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 fill-amber-500 shrink-0" />
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] text-center shadow-sm">
+                <div className="flex items-center justify-center space-x-2 text-slate-900 dark:text-white font-bold text-xs sm:text-sm tracking-tight">
+                  <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
                   <span>
                     {battleResult?.winner === 'A'
-                      ? `${studentA.name} leads the matchup (+${battleResult.margin} Solved)`
+                      ? `${studentA.name} leads by +${battleResult.margin} Solved`
                       : battleResult?.winner === 'B'
-                        ? `${studentB.name} leads the matchup (+${battleResult.margin} Solved)`
+                        ? `${studentB.name} leads by +${battleResult.margin} Solved`
                         : 'Equal Total Solved Count'}
                   </span>
                 </div>
               </div>
 
-              {/* Mobile View: High-Contrast Head-to-Head Combat Matrix (< lg) */}
+              {/* Mobile View: Clean Matte Head-to-Head Comparison (< lg) */}
               <div className="block lg:hidden space-y-4">
                 {/* Compact Matchup Bar */}
-                <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-md space-y-3">
+                <div className="p-3.5 rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] shadow-sm space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     {/* Student A Mini Pill */}
-                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-all ${battleResult?.winner === 'A'
-                      ? 'bg-amber-500/10 border border-amber-500/30'
-                      : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
+                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-colors ${battleResult?.winner === 'A'
+                      ? 'bg-slate-50 dark:bg-[#1C2029] border border-slate-300 dark:border-white/20'
+                      : 'bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]'
                       }`}>
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${battleResult?.winner === 'A' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-brand-600'
-                        }`}>
+                      <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xs text-white shrink-0">
                         {studentA.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{studentA.name}</p>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentA.college_rank || '—'} | {studentA.department?.code}</span>
+                        <p className="font-bold text-xs text-slate-900 dark:text-white truncate">{studentA.name}</p>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono block truncate">#{studentA.college_rank || '—'} · {studentA.department?.code}</span>
                       </div>
                     </div>
 
                     {/* VS Emblem */}
-                    <div className="shrink-0 w-7 h-7 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center text-amber-400 font-black text-[11px] italic shadow-sm">
+                    <div className="shrink-0 w-7 h-7 rounded-full bg-slate-100 dark:bg-[#1C2029] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 font-bold text-[10px]">
                       VS
                     </div>
 
                     {/* Student B Mini Pill */}
-                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-all ${battleResult?.winner === 'B'
-                      ? 'bg-amber-500/10 border border-amber-500/30'
-                      : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
+                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-colors ${battleResult?.winner === 'B'
+                      ? 'bg-slate-50 dark:bg-[#1C2029] border border-slate-300 dark:border-white/20'
+                      : 'bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]'
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
-                        <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{studentB.name}</p>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentB.college_rank || '—'} | {studentB.department?.code}</span>
+                        <p className="font-bold text-xs text-slate-900 dark:text-white truncate">{studentB.name}</p>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono block truncate">#{studentB.college_rank || '—'} · {studentB.department?.code}</span>
                       </div>
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${battleResult?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-indigo-600'
-                        }`}>
+                      <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center font-bold text-xs text-white shrink-0">
                         {studentB.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
                     </div>
                   </div>
 
                   {/* Segmented View Switcher */}
-                  <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100 dark:border-white/5">
+                  <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100 dark:border-white/[0.06]">
                     <button
                       type="button"
                       onClick={() => setMobileStudentTab('MATRIX')}
-                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'MATRIX'
-                        ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer truncate ${mobileStudentTab === 'MATRIX'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                        : 'bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       Side-by-Side
@@ -1257,9 +1255,9 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileStudentTab('FIGHTER_A')}
-                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_A'
-                        ? 'bg-brand-600 text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_A'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       {studentA.name.split(' ')[0]} Card
@@ -1267,9 +1265,9 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileStudentTab('FIGHTER_B')}
-                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_B'
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_B'
+                        ? 'bg-teal-600 text-white'
+                        : 'bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       {studentB.name.split(' ')[0]} Card
@@ -1277,52 +1275,58 @@ export const ComparePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Mobile Tab 1: High-Density Side-by-Side Comparison Matrix */}
+                {/* Mobile Tab 1: Clean Side-by-Side Comparison Matrix */}
                 {mobileStudentTab === 'MATRIX' && (
-                  <div className="p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-lg space-y-3">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/5 text-[10px] uppercase font-black tracking-wider text-slate-400">
-                      <span className="text-brand-600 dark:text-brand-400 truncate max-w-[40%] font-bold">{studentA.name.split(' ')[0]}</span>
+                  <div className="p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] shadow-sm space-y-2.5">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-white/[0.06] text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1.5 text-slate-800 dark:text-slate-200 truncate max-w-[38%]">
+                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                        <span className="truncate">{studentA.name.split(' ')[0]}</span>
+                      </span>
                       <span>METRIC BREAKDOWN</span>
-                      <span className="text-indigo-600 dark:text-indigo-400 truncate max-w-[40%] text-right font-bold">{studentB.name.split(' ')[0]}</span>
+                      <span className="inline-flex items-center justify-end gap-1.5 text-slate-800 dark:text-slate-200 truncate max-w-[38%]">
+                        <span className="truncate">{studentB.name.split(' ')[0]}</span>
+                        <span className="w-2 h-2 rounded-full bg-teal-500 shrink-0" />
+                      </span>
                     </div>
 
                     {/* Metric 1: Total Solved */}
-                    <div className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 space-y-1.5">
+                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className={`font-mono font-black text-sm ${(studentA.stats?.total_solved || 0) >= (studentB.stats?.total_solved || 0) ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-slate-700 dark:text-slate-300'}`}>
+                        <span className={`font-mono text-sm ${(studentA.stats?.total_solved || 0) >= (studentB.stats?.total_solved || 0) ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
                           {studentA.stats?.total_solved || 0}
                         </span>
-                        <span className="text-[10px] font-extrabold uppercase text-slate-500">Total Solved</span>
-                        <span className={`font-mono font-black text-sm ${(studentB.stats?.total_solved || 0) >= (studentA.stats?.total_solved || 0) ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-slate-700 dark:text-slate-300'}`}>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Solved</span>
+                        <span className={`font-mono text-sm ${(studentB.stats?.total_solved || 0) >= (studentA.stats?.total_solved || 0) ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
                           {studentB.stats?.total_solved || 0}
                         </span>
                       </div>
-                      <div className="flex h-2 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800">
-                        <div style={{ width: `${((studentA.stats?.total_solved || 0) / Math.max((studentA.stats?.total_solved || 0) + (studentB.stats?.total_solved || 0), 1)) * 100}%` }} className="bg-brand-500" />
-                        <div style={{ width: `${((studentB.stats?.total_solved || 0) / Math.max((studentA.stats?.total_solved || 0) + (studentB.stats?.total_solved || 0), 1)) * 100}%` }} className="bg-indigo-500" />
+                      <div className="flex h-2 gap-0.5 rounded-full overflow-hidden bg-slate-200 dark:bg-white/[0.06]">
+                        <div style={{ width: `${((studentA.stats?.total_solved || 0) / Math.max((studentA.stats?.total_solved || 0) + (studentB.stats?.total_solved || 0), 1)) * 100}%` }} className="bg-blue-500 rounded-l-full" />
+                        <div style={{ width: `${((studentB.stats?.total_solved || 0) / Math.max((studentA.stats?.total_solved || 0) + (studentB.stats?.total_solved || 0), 1)) * 100}%` }} className="bg-teal-500 rounded-r-full" />
                       </div>
                     </div>
 
                     {/* Metric 2: Contest Rating & Global Rank */}
-                    <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
-                      <span className="text-brand-600 dark:text-brand-400 font-mono font-black">
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
+                      <span className="text-slate-900 dark:text-white font-mono font-bold">
                         {formatContestRating(studentA.stats?.contest_rating, 'Unrated', (studentA.stats as any)?.attended_contests_count)}
                       </span>
-                      <span className="text-[10px] uppercase font-bold text-slate-400">Contest Rating</span>
-                      <span className="text-indigo-600 dark:text-indigo-400 font-mono font-black">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">Contest Rating</span>
+                      <span className="text-slate-900 dark:text-white font-mono font-bold">
                         {formatContestRating(studentB.stats?.contest_rating, 'Unrated', (studentB.stats as any)?.attended_contests_count)}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
-                      <span className="text-brand-600 dark:text-brand-400 font-mono font-black">
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
+                      <span className="text-slate-900 dark:text-white font-mono font-bold">
                         {(() => {
                           const gr = peerTopicsMap[Number(studentA.id)]?.global_rank ?? (studentA as any).global_rank ?? studentA.stats?.contest_global_ranking ?? studentA.stats?.public_profile_ranking;
                           return gr && Number(gr) > 0 ? `#${Number(gr).toLocaleString()}` : 'Unranked';
                         })()}
                       </span>
-                      <span className="text-[10px] uppercase font-bold text-slate-400">LeetCode Rank</span>
-                      <span className="text-indigo-600 dark:text-indigo-400 font-mono font-black">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">LeetCode Rank</span>
+                      <span className="text-slate-900 dark:text-white font-mono font-bold">
                         {(() => {
                           const gr = peerTopicsMap[Number(studentB.id)]?.global_rank ?? (studentB as any).global_rank ?? studentB.stats?.contest_global_ranking ?? studentB.stats?.public_profile_ranking;
                           return gr && Number(gr) > 0 ? `#${Number(gr).toLocaleString()}` : 'Unranked';
@@ -1332,55 +1336,43 @@ export const ComparePage: React.FC = () => {
 
                     {/* Metric 3: Easy / Medium / Hard Breakdown */}
                     <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                      {/* Easy */}
-                      <div className="p-2 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-500/20">
-                        <p className="text-[9px] uppercase font-bold text-emerald-600 dark:text-emerald-400">Easy</p>
-                        <div className="flex items-center justify-between font-mono font-black text-xs mt-0.5">
-                          <span className="text-brand-600 dark:text-brand-400">{studentA.stats?.easy_solved || 0}</span>
-                          <span className="text-slate-300 dark:text-slate-600 text-[10px]">vs</span>
-                          <span className="text-indigo-600 dark:text-indigo-400">{studentB.stats?.easy_solved || 0}</span>
+                      {[
+                        { label: 'Easy', dot: 'bg-emerald-500', a: studentA.stats?.easy_solved || 0, b: studentB.stats?.easy_solved || 0 },
+                        { label: 'Medium', dot: 'bg-amber-500', a: studentA.stats?.medium_solved || 0, b: studentB.stats?.medium_solved || 0 },
+                        { label: 'Hard', dot: 'bg-rose-500', a: studentA.stats?.hard_solved || 0, b: studentB.stats?.hard_solved || 0 },
+                      ].map((tier) => (
+                        <div key={tier.label} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                          <p className="inline-flex items-center justify-center gap-1 text-[9px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
+                            <span className={`w-1.5 h-1.5 rounded-full ${tier.dot}`} />
+                            <span>{tier.label}</span>
+                          </p>
+                          <div className="flex items-center justify-between font-mono text-xs mt-1">
+                            <span className={tier.a >= tier.b ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}>{tier.a}</span>
+                            <span className="text-slate-400 dark:text-slate-600 text-[10px]">/</span>
+                            <span className={tier.b >= tier.a ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}>{tier.b}</span>
+                          </div>
                         </div>
-                      </div>
-
-                      {/* Medium */}
-                      <div className="p-2 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-500/20">
-                        <p className="text-[9px] uppercase font-bold text-amber-600 dark:text-amber-400">Medium</p>
-                        <div className="flex items-center justify-between font-mono font-black text-xs mt-0.5">
-                          <span className="text-brand-600 dark:text-brand-400">{studentA.stats?.medium_solved || 0}</span>
-                          <span className="text-slate-300 dark:text-slate-600 text-[10px]">vs</span>
-                          <span className="text-indigo-600 dark:text-indigo-400">{studentB.stats?.medium_solved || 0}</span>
-                        </div>
-                      </div>
-
-                      {/* Hard */}
-                      <div className="p-2 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-500/20">
-                        <p className="text-[9px] uppercase font-bold text-rose-600 dark:text-rose-400">Hard</p>
-                        <div className="flex items-center justify-between font-mono font-black text-xs mt-0.5">
-                          <span className="text-brand-600 dark:text-brand-400">{studentA.stats?.hard_solved || 0}</span>
-                          <span className="text-slate-300 dark:text-slate-600 text-[10px]">vs</span>
-                          <span className="text-indigo-600 dark:text-indigo-400">{studentB.stats?.hard_solved || 0}</span>
-                        </div>
-                      </div>
+                      ))}
                     </div>
 
                     {/* Metric 4: College Rank */}
-                    <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
-                      <span className="px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-300 font-mono font-black text-[11px]">
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
+                      <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 font-mono font-bold text-[11px]">
                         #{studentA.college_rank || '—'}
                       </span>
-                      <span className="text-[10px] uppercase font-bold text-slate-400">College Rank</span>
-                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-mono font-black text-[11px]">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">College Rank</span>
+                      <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 font-mono font-bold text-[11px]">
                         #{studentB.college_rank || '—'}
                       </span>
                     </div>
 
                     {/* Metric 5: Weekly Solved Progress */}
-                    <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
-                      <span className="text-purple-600 dark:text-purple-400 font-mono font-black">
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
+                      <span className="text-slate-900 dark:text-white font-mono font-bold">
                         +{studentA.weekly_progress || 0}
                       </span>
-                      <span className="text-[10px] uppercase font-bold text-slate-400">Weekly Progress</span>
-                      <span className="text-purple-600 dark:text-purple-400 font-mono font-black">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">Weekly Progress</span>
+                      <span className="text-slate-900 dark:text-white font-mono font-bold">
                         +{studentB.weekly_progress || 0}
                       </span>
                     </div>
@@ -1389,55 +1381,62 @@ export const ComparePage: React.FC = () => {
 
                 {/* Mobile Tab 2: Fighter A Card */}
                 {mobileStudentTab === 'FIGHTER_A' && (
-                  <div className={`relative z-10 p-1 rounded-3xl transition-all duration-300 ${battleResult?.winner === 'A'
-                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
-                    : 'bg-gradient-to-b from-brand-500/40 via-indigo-500/40 to-slate-800'
+                  <div className={`bg-white dark:bg-[#16191F] rounded-2xl sm:rounded-3xl border p-5 flex flex-col space-y-5 shadow-sm ${battleResult?.winner === 'A'
+                    ? 'border-amber-500/40 ring-1 ring-amber-500/20'
+                    : 'border-slate-200 dark:border-white/[0.08]'
                     }`}>
-                    <div className="bg-white dark:bg-[#0f111a] rounded-[22px] p-5 flex flex-col space-y-6">
-                      <div className="flex items-center justify-between">
-                        <span className={`px-3 py-1 rounded-full text-xs font-black shadow-sm ${battleResult?.winner === 'A' ? 'bg-amber-500 text-white' : 'bg-brand-600 text-white'}`}>
-                          Rank #{studentA.college_rank || '—'}
-                        </span>
-                        <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10">
-                          {studentA.department?.code} - {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
-                        </span>
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-600 text-white">
+                        Rank #{studentA.college_rank || '—'}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-300 font-mono font-semibold text-xs border border-slate-200 dark:border-white/[0.08]">
+                        {studentA.department?.code} · {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
+                      </span>
+                    </div>
 
-                      <div className="text-center space-y-3">
-                        <div className={`w-20 h-20 mx-auto rounded-full text-white font-black text-2xl flex items-center justify-center shadow-lg border-2 ${battleResult?.winner === 'A' ? 'bg-gradient-to-tr from-amber-500 to-orange-500 border-amber-300' : 'bg-gradient-to-tr from-brand-600 to-brand-700 border-white/20'}`}>
-                          {studentA.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                        </div>
-                        <div>
-                          <h3 className="font-black text-lg text-slate-900 dark:text-white break-words max-w-[260px] mx-auto">
-                            {studentA.name}
-                          </h3>
-                          <p className="text-xs text-brand-600 dark:text-brand-400 font-mono font-bold mt-0.5">
-                            {studentA.reg_no}
-                          </p>
-                        </div>
+                    <div className="text-center space-y-2.5">
+                      <div className="w-20 h-20 mx-auto rounded-full bg-blue-600 text-white font-bold text-2xl flex items-center justify-center border-2 border-white/15">
+                        {studentA.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
-
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 text-center">
-                        <p className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">Total Problems Solved</p>
-                        <h4 className="text-3xl font-black text-slate-900 dark:text-white mt-1">
-                          {studentA.stats?.total_solved || 0}
-                        </h4>
+                      <div>
+                        <h3 className="font-bold text-lg text-slate-900 dark:text-white break-words max-w-[260px] mx-auto">
+                          {studentA.name}
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-mono font-semibold mt-0.5">
+                          {studentA.reg_no}
+                        </p>
                       </div>
+                    </div>
 
-                      {/* Difficulty Stats Breakdown */}
-                      <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-2xs">
-                          <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Easy</p>
-                          <p className="text-base font-black text-emerald-600 dark:text-emerald-400">{studentA.stats?.easy_solved || 0}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-2xs">
-                          <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Medium</p>
-                          <p className="text-base font-black text-amber-500">{studentA.stats?.medium_solved || 0}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-2xs">
-                          <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Hard</p>
-                          <p className="text-base font-black text-rose-500">{studentA.stats?.hard_solved || 0}</p>
-                        </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-center">
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Total Problems Solved</p>
+                      <h4 className="text-3xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                        {studentA.stats?.total_solved || 0}
+                      </h4>
+                    </div>
+
+                    {/* Difficulty Stats Breakdown */}
+                    <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>Easy</span>
+                        </p>
+                        <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5 font-mono">{studentA.stats?.easy_solved || 0}</p>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                          <span>Medium</span>
+                        </p>
+                        <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5 font-mono">{studentA.stats?.medium_solved || 0}</p>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                          <span>Hard</span>
+                        </p>
+                        <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5 font-mono">{studentA.stats?.hard_solved || 0}</p>
                       </div>
                     </div>
                   </div>
@@ -1445,55 +1444,62 @@ export const ComparePage: React.FC = () => {
 
                 {/* Mobile Tab 3: Fighter B Card */}
                 {mobileStudentTab === 'FIGHTER_B' && (
-                  <div className={`relative z-10 p-1 rounded-3xl transition-all duration-300 ${battleResult?.winner === 'B'
-                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
-                    : 'bg-gradient-to-b from-indigo-500/40 via-purple-500/40 to-slate-800'
+                  <div className={`bg-white dark:bg-[#16191F] rounded-2xl sm:rounded-3xl border p-5 flex flex-col space-y-5 shadow-sm ${battleResult?.winner === 'B'
+                    ? 'border-amber-500/40 ring-1 ring-amber-500/20'
+                    : 'border-slate-200 dark:border-white/[0.08]'
                     }`}>
-                    <div className="bg-white dark:bg-[#0f111a] rounded-[22px] p-5 flex flex-col space-y-6">
-                      <div className="flex items-center justify-between">
-                        <span className={`px-3 py-1 rounded-full text-xs font-black shadow-sm ${battleResult?.winner === 'B' ? 'bg-amber-500 text-white' : 'bg-indigo-600 text-white'}`}>
-                          Rank #{studentB.college_rank || '—'}
-                        </span>
-                        <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10">
-                          {studentB.department?.code} - {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
-                        </span>
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-teal-600 text-white">
+                        Rank #{studentB.college_rank || '—'}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-300 font-mono font-semibold text-xs border border-slate-200 dark:border-white/[0.08]">
+                        {studentB.department?.code} · {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
+                      </span>
+                    </div>
 
-                      <div className="text-center space-y-3">
-                        <div className={`w-20 h-20 mx-auto rounded-full text-white font-black text-2xl flex items-center justify-center border-2 ${battleResult?.winner === 'B' ? 'bg-amber-600 border-amber-300' : 'bg-brand-600 border-white/20'}`}>
-                          {studentB.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                        </div>
-                        <div>
-                          <h3 className="font-black text-lg text-slate-900 dark:text-white break-words max-w-[260px] mx-auto">
-                            {studentB.name}
-                          </h3>
-                          <p className="text-xs text-indigo-600 dark:text-indigo-400 font-mono font-bold mt-0.5">
-                            {studentB.reg_no}
-                          </p>
-                        </div>
+                    <div className="text-center space-y-2.5">
+                      <div className="w-20 h-20 mx-auto rounded-full bg-teal-600 text-white font-bold text-2xl flex items-center justify-center border-2 border-white/15">
+                        {studentB.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
-
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 text-center">
-                        <p className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">Total Problems Solved</p>
-                        <h4 className="text-3xl font-black text-slate-900 dark:text-white mt-1">
-                          {studentB.stats?.total_solved || 0}
-                        </h4>
+                      <div>
+                        <h3 className="font-bold text-lg text-slate-900 dark:text-white break-words max-w-[260px] mx-auto">
+                          {studentB.name}
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-mono font-semibold mt-0.5">
+                          {studentB.reg_no}
+                        </p>
                       </div>
+                    </div>
 
-                      {/* Difficulty Stats Breakdown */}
-                      <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-2xs">
-                          <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Easy</p>
-                          <p className="text-base font-black text-emerald-600 dark:text-emerald-400">{studentB.stats?.easy_solved || 0}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-2xs">
-                          <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Medium</p>
-                          <p className="text-base font-black text-amber-500">{studentB.stats?.medium_solved || 0}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-2xs">
-                          <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Hard</p>
-                          <p className="text-base font-black text-rose-500">{studentB.stats?.hard_solved || 0}</p>
-                        </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-center">
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Total Problems Solved</p>
+                      <h4 className="text-3xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                        {studentB.stats?.total_solved || 0}
+                      </h4>
+                    </div>
+
+                    {/* Difficulty Stats Breakdown */}
+                    <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>Easy</span>
+                        </p>
+                        <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5 font-mono">{studentB.stats?.easy_solved || 0}</p>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                          <span>Medium</span>
+                        </p>
+                        <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5 font-mono">{studentB.stats?.medium_solved || 0}</p>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                          <span>Hard</span>
+                        </p>
+                        <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5 font-mono">{studentB.stats?.hard_solved || 0}</p>
                       </div>
                     </div>
                   </div>
@@ -1503,41 +1509,31 @@ export const ComparePage: React.FC = () => {
               {/* Desktop Cards Comparison Grid (Hidden on Mobile) */}
               <div className="hidden lg:grid grid-cols-1 lg:grid-cols-7 gap-4 lg:gap-6 items-center relative">
 
-                {/* Background ambient glow behind VS */}
-                <div className="hidden lg:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand-500/10 blur-[100px] rounded-full pointer-events-none z-0" />
-
                 {/* Student A Card (3 cols) */}
-                <div className={`lg:col-span-3 relative z-10 p-1 rounded-3xl transition-all duration-500 ${battleResult?.winner === 'A'
-                  ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-[0_0_40px_-10px_rgba(251,191,36,0.3)]'
-                  : 'bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800'
+                <div className={`lg:col-span-3 relative z-10 h-full bg-white dark:bg-[#16191F] rounded-3xl border p-6 lg:p-8 flex flex-col justify-between space-y-8 shadow-sm ${battleResult?.winner === 'A'
+                  ? 'border-amber-500/40 ring-1 ring-amber-500/20'
+                  : 'border-slate-200 dark:border-white/[0.08]'
                   }`}>
-                  <div className="h-full bg-white dark:bg-[#0f111a] rounded-[22px] p-6 lg:p-8 flex flex-col justify-between space-y-8 relative overflow-hidden group">
-                    {/* Inner glowing orb */}
-                    {battleResult?.winner === 'A' && (
-                      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[200px] h-[200px] bg-amber-500/20 blur-[50px] rounded-full pointer-events-none" />
-                    )}
-
                     <div className="flex items-center justify-between relative z-10">
-                      <span className={`px-4 py-1.5 rounded-full text-xs font-black shadow-sm tracking-wide ${battleResult?.winner === 'A' ? 'bg-amber-500 text-white shadow-amber-500/30' : 'bg-brand-600 text-white'}`}>
+                      <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wide bg-blue-600 text-white">
                         Rank #{studentA.college_rank || '—'}
                       </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10 backdrop-blur-md">
-                        {studentA.department?.code} - {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
+                      <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-300 font-mono font-semibold text-xs border border-slate-200 dark:border-white/[0.08]">
+                        {studentA.department?.code} · {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
                       </span>
                     </div>
 
-                    <div className="text-center space-y-4 relative z-10">
-                      <div className="relative w-28 h-28 mx-auto">
-                        <div className={`absolute inset-0 rounded-full blur-md opacity-60 group-hover:opacity-100 transition-opacity duration-500 ${battleResult?.winner === 'A' ? 'bg-gradient-to-tr from-amber-400 to-orange-600 animate-pulse' : 'bg-gradient-to-tr from-brand-500 to-brand-700'}`} />
-                        <div className={`relative w-full h-full rounded-full text-white font-black text-4xl flex items-center justify-center shadow-xl border-4 ${battleResult?.winner === 'A' ? 'bg-gradient-to-tr from-amber-500 to-orange-500 border-amber-200 dark:border-amber-900' : 'bg-gradient-to-tr from-brand-600 to-brand-700 border-white dark:border-navy-800'}`}>
+                    <div className="text-center space-y-3.5 relative z-10">
+                      <div className="relative w-24 h-24 mx-auto">
+                        <div className="w-full h-full rounded-full bg-blue-600 text-white font-bold text-3xl flex items-center justify-center border-2 border-white/15">
                           {studentA.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                         </div>
                       </div>
                       <div>
-                        <h3 className="font-black text-xl text-slate-900 dark:text-white break-words max-w-[280px] mx-auto tracking-tight">
+                        <h3 className="font-bold text-xl text-slate-900 dark:text-white break-words max-w-[280px] mx-auto tracking-tight">
                           {studentA.name}
                         </h3>
-                        <p className="text-xs text-brand-600 dark:text-brand-400 font-mono font-bold mt-1">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-mono font-semibold mt-1">
                           {studentA.reg_no}
                         </p>
                       </div>
@@ -1546,19 +1542,18 @@ export const ComparePage: React.FC = () => {
                           href={`https://leetcode.com/u/${studentA.username}/`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center justify-center space-x-1.5 text-xs text-slate-500 hover:text-brand-500 transition-colors font-mono font-semibold bg-slate-50 dark:bg-white/5 px-3 py-1 rounded-full border border-slate-200 dark:border-white/10"
+                          className="inline-flex items-center justify-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-blue-500 transition-colors font-mono font-semibold bg-slate-50 dark:bg-[#1C2029] px-3 py-1 rounded-full border border-slate-200 dark:border-white/[0.08]"
                         >
                           <span>@{studentA.username}</span>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-amber-500" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                         </a>
                       )}
                     </div>
 
                     <div className="relative z-10">
-                      <div className="p-5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 text-center relative overflow-hidden group-hover:border-brand-500/30 transition-colors">
-                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-emerald-600 opacity-80" />
-                        <p className="text-xs text-slate-500 font-extrabold uppercase tracking-widest mt-1">Total Problems Solved</p>
-                        <h4 className="text-4xl font-black text-slate-900 dark:text-white mt-2 tracking-tight">
+                      <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-center">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest">Total Problems Solved</p>
+                        <h4 className="text-4xl font-black text-slate-900 dark:text-white mt-1.5 tracking-tight tabular-nums">
                           {studentA.stats?.total_solved || 0}
                         </h4>
                       </div>
@@ -1566,92 +1561,96 @@ export const ComparePage: React.FC = () => {
 
                     {/* Difficulty Stats Breakdown */}
                     <div className="grid grid-cols-3 gap-3 text-center text-xs relative z-10">
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm">
-                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Easy</p>
-                        <p className="text-lg font-black text-emerald-600 dark:text-emerald-400">{studentA.stats?.easy_solved || 0}</p>
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>Easy</span>
+                        </p>
+                        <p className="text-lg font-bold text-slate-900 dark:text-white font-mono">{studentA.stats?.easy_solved || 0}</p>
                       </div>
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm">
-                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Medium</p>
-                        <p className="text-lg font-black text-amber-500">{studentA.stats?.medium_solved || 0}</p>
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                          <span>Medium</span>
+                        </p>
+                        <p className="text-lg font-bold text-slate-900 dark:text-white font-mono">{studentA.stats?.medium_solved || 0}</p>
                       </div>
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm">
-                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Hard</p>
-                        <p className="text-lg font-black text-rose-500">{studentA.stats?.hard_solved || 0}</p>
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                          <span>Hard</span>
+                        </p>
+                        <p className="text-lg font-bold text-slate-900 dark:text-white font-mono">{studentA.stats?.hard_solved || 0}</p>
                       </div>
                     </div>
 
                     {/* Extended Metrics: Contest Rating & Global Rank */}
                     <div className="grid grid-cols-3 gap-2.5 text-center text-xs relative z-10">
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Contest Rating</p>
-                        <p className="text-base font-black mt-1 text-indigo-600 dark:text-indigo-400 flex justify-center items-center gap-1">
-                          <Award className="w-3.5 h-3.5 text-indigo-500" />
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Contest Rating</p>
+                        <p className="text-base font-bold mt-1 text-slate-900 dark:text-white font-mono flex justify-center items-center gap-1">
+                          <Award className="w-3.5 h-3.5 text-amber-500" />
                           {formatContestRating(studentA.stats?.contest_rating, 'Unrated', (studentA.stats as any)?.attended_contests_count)}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Global Rank</p>
-                        <p className="text-sm font-black mt-1 text-blue-600 dark:text-blue-400 font-mono truncate">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Global Rank</p>
+                        <p className="text-sm font-bold mt-1 text-slate-900 dark:text-white font-mono truncate">
                           {(() => {
                             const gr = peerTopicsMap[Number(studentA.id)]?.global_rank ?? (studentA as any).global_rank ?? studentA.stats?.contest_global_ranking ?? studentA.stats?.public_profile_ranking;
                             return gr && Number(gr) > 0 ? `#${Number(gr).toLocaleString()}` : 'Unranked';
                           })()}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Weekly Delta</p>
-                        <p className="text-base font-black mt-1 text-purple-600 dark:text-purple-400 flex justify-center items-center gap-1">
-                          <TrendingUp className="w-3.5 h-3.5" />
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Weekly Delta</p>
+                        <p className="text-base font-bold mt-1 text-slate-900 dark:text-white font-mono flex justify-center items-center gap-1">
+                          <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
                           +{studentA.weekly_progress || 0}
                         </p>
                       </div>
                     </div>
-                  </div>
                 </div>
 
                 {/* VS Center Emblem (1 col) */}
                 <div className="lg:col-span-1 flex flex-col items-center justify-center space-y-3 py-6 lg:py-0 relative z-20">
-                  <div className="relative group">
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#16191F] border-2 border-slate-700 flex items-center justify-center shadow-lg relative">
-                      <span className="text-white font-black text-2xl sm:text-3xl italic tracking-tighter">
-                        VS
-                      </span>
-                    </div>
+                  <div className="w-16 h-16 rounded-full bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/10 flex items-center justify-center shadow-sm">
+                    <span className="text-slate-700 dark:text-slate-200 font-black text-xl tracking-tight">
+                      VS
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-px bg-slate-300 dark:bg-slate-700" />
-                    <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-[0.2em]">Matchup</span>
-                    <div className="w-8 h-px bg-slate-300 dark:bg-slate-700" />
+                    <div className="w-8 h-px bg-slate-300 dark:bg-white/10" />
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-[0.2em]">Matchup</span>
+                    <div className="w-8 h-px bg-slate-300 dark:bg-white/10" />
                   </div>
                 </div>
 
                 {/* Student B Card (3 cols) */}
-                <div className={`lg:col-span-3 relative z-10 p-1 rounded-3xl transition-colors duration-300 ${battleResult?.winner === 'B'
-                  ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900'
-                  : 'bg-slate-200 dark:bg-[#242936]'
+                <div className={`lg:col-span-3 relative z-10 h-full bg-white dark:bg-[#16191F] rounded-3xl border p-6 lg:p-8 flex flex-col justify-between space-y-8 shadow-sm ${battleResult?.winner === 'B'
+                  ? 'border-amber-500/40 ring-1 ring-amber-500/20'
+                  : 'border-slate-200 dark:border-white/[0.08]'
                   }`}>
-                  <div className="h-full bg-white dark:bg-[#16191F] rounded-[22px] p-6 lg:p-8 flex flex-col justify-between space-y-8 relative overflow-hidden group">
-
                     <div className="flex items-center justify-between relative z-10">
-                      <span className={`px-4 py-1.5 rounded-full text-xs font-black tracking-wide ${battleResult?.winner === 'B' ? 'bg-amber-500 text-white' : 'bg-brand-600 text-white'}`}>
+                      <span className="px-3.5 py-1 rounded-full text-xs font-bold tracking-wide bg-teal-600 text-white">
                         Rank #{studentB.college_rank || '—'}
                       </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10">
-                        {studentB.department?.code} - {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
+                      <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-300 font-mono font-semibold text-xs border border-slate-200 dark:border-white/[0.08]">
+                        {studentB.department?.code} · {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
                       </span>
                     </div>
 
-                    <div className="text-center space-y-4 relative z-10">
-                      <div className="relative w-28 h-28 mx-auto">
-                        <div className={`relative w-full h-full rounded-full text-white font-black text-4xl flex items-center justify-center border-4 ${battleResult?.winner === 'B' ? 'bg-amber-600 border-amber-200 dark:border-amber-900' : 'bg-brand-600 border-white dark:border-[#242936]'}`}>
+                    <div className="text-center space-y-3.5 relative z-10">
+                      <div className="relative w-24 h-24 mx-auto">
+                        <div className="w-full h-full rounded-full bg-teal-600 text-white font-bold text-3xl flex items-center justify-center border-2 border-white/15">
                           {studentB.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                         </div>
                       </div>
                       <div>
-                        <h3 className="font-black text-xl text-slate-900 dark:text-white break-words max-w-[280px] mx-auto tracking-tight">
+                        <h3 className="font-bold text-xl text-slate-900 dark:text-white break-words max-w-[280px] mx-auto tracking-tight">
                           {studentB.name}
                         </h3>
-                        <p className="text-xs text-indigo-600 dark:text-indigo-400 font-mono font-bold mt-1">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-mono font-semibold mt-1">
                           {studentB.reg_no}
                         </p>
                       </div>
@@ -1660,19 +1659,18 @@ export const ComparePage: React.FC = () => {
                           href={`https://leetcode.com/u/${studentB.username}/`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center justify-center space-x-1.5 text-xs text-slate-500 hover:text-indigo-500 transition-colors font-mono font-semibold bg-slate-50 dark:bg-white/5 px-3 py-1 rounded-full border border-slate-200 dark:border-white/10"
+                          className="inline-flex items-center justify-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-teal-500 transition-colors font-mono font-semibold bg-slate-50 dark:bg-[#1C2029] px-3 py-1 rounded-full border border-slate-200 dark:border-white/[0.08]"
                         >
                           <span>@{studentB.username}</span>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-amber-500" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                         </a>
                       )}
                     </div>
 
                     <div className="relative z-10">
-                      <div className="p-5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 text-center relative overflow-hidden group-hover:border-indigo-500/30 transition-colors">
-                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-emerald-600 opacity-80" />
-                        <p className="text-xs text-slate-500 font-extrabold uppercase tracking-widest mt-1">Total Problems Solved</p>
-                        <h4 className="text-4xl font-black text-slate-900 dark:text-white mt-2 tracking-tight">
+                      <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-center">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest">Total Problems Solved</p>
+                        <h4 className="text-4xl font-black text-slate-900 dark:text-white mt-1.5 tracking-tight tabular-nums">
                           {studentB.stats?.total_solved || 0}
                         </h4>
                       </div>
@@ -1680,76 +1678,100 @@ export const ComparePage: React.FC = () => {
 
                     {/* Difficulty Stats Breakdown */}
                     <div className="grid grid-cols-3 gap-3 text-center text-xs relative z-10">
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm">
-                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Easy</p>
-                        <p className="text-lg font-black text-emerald-600 dark:text-emerald-400">{studentB.stats?.easy_solved || 0}</p>
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>Easy</span>
+                        </p>
+                        <p className="text-lg font-bold text-slate-900 dark:text-white font-mono">{studentB.stats?.easy_solved || 0}</p>
                       </div>
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm">
-                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Medium</p>
-                        <p className="text-lg font-black text-amber-500">{studentB.stats?.medium_solved || 0}</p>
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                          <span>Medium</span>
+                        </p>
+                        <p className="text-lg font-bold text-slate-900 dark:text-white font-mono">{studentB.stats?.medium_solved || 0}</p>
                       </div>
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm">
-                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Hard</p>
-                        <p className="text-lg font-black text-rose-500">{studentB.stats?.hard_solved || 0}</p>
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                          <span>Hard</span>
+                        </p>
+                        <p className="text-lg font-bold text-slate-900 dark:text-white font-mono">{studentB.stats?.hard_solved || 0}</p>
                       </div>
                     </div>
 
                     {/* Extended Metrics: Contest Rating & Global Rank */}
                     <div className="grid grid-cols-3 gap-2.5 text-center text-xs relative z-10">
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Contest Rating</p>
-                        <p className="text-base font-black mt-1 text-indigo-600 dark:text-indigo-400 flex justify-center items-center gap-1">
-                          <Award className="w-3.5 h-3.5 text-indigo-500" />
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Contest Rating</p>
+                        <p className="text-base font-bold mt-1 text-slate-900 dark:text-white font-mono flex justify-center items-center gap-1">
+                          <Award className="w-3.5 h-3.5 text-amber-500" />
                           {formatContestRating(studentB.stats?.contest_rating, 'Unrated', (studentB.stats as any)?.attended_contests_count)}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Global Rank</p>
-                        <p className="text-sm font-black mt-1 text-blue-600 dark:text-blue-400 font-mono truncate">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Global Rank</p>
+                        <p className="text-sm font-bold mt-1 text-slate-900 dark:text-white font-mono truncate">
                           {(() => {
                             const gr = peerTopicsMap[Number(studentB.id)]?.global_rank ?? (studentB as any).global_rank ?? studentB.stats?.contest_global_ranking ?? studentB.stats?.public_profile_ranking;
                             return gr && Number(gr) > 0 ? `#${Number(gr).toLocaleString()}` : 'Unranked';
                           })()}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Weekly Delta</p>
-                        <p className="text-base font-black mt-1 text-purple-600 dark:text-purple-400 flex justify-center items-center gap-1">
-                          <TrendingUp className="w-3.5 h-3.5" />
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Weekly Delta</p>
+                        <p className="text-base font-bold mt-1 text-slate-900 dark:text-white font-mono flex justify-center items-center gap-1">
+                          <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
                           +{studentB.weekly_progress || 0}
                         </p>
                       </div>
                     </div>
-                  </div>
                 </div>
 
               </div>
 
               {/* Side-by-Side Metric Comparison Bars */}
-              <div className="glass-card p-3 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-4 sm:space-y-5 shadow-xl">
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center space-x-2">
-                  <BarChart3 className="w-5 h-5 text-brand-500" />
-                  <span>Head-to-Head Metric Distribution</span>
-                </h3>
+              <div className="bg-white dark:bg-[#16191F] p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/[0.08] space-y-4 sm:space-y-5 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center space-x-2">
+                    <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500" />
+                    <span>Head-to-Head Metric Distribution</span>
+                  </h3>
+                  <div className="flex items-center gap-4 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                      <span className="truncate max-w-[120px]">{studentA.name}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-teal-500 shrink-0" />
+                      <span className="truncate max-w-[120px]">{studentB.name}</span>
+                    </span>
+                  </div>
+                </div>
 
-                <div className="space-y-4 text-xs font-bold">
+                <div className="space-y-4 text-xs">
 
                   {/* Total Solved Bar */}
                   <div className="space-y-1.5">
-                    <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                      <span>{studentA.name} ({studentA.stats?.total_solved || 0})</span>
-                      <span className="uppercase text-slate-400 font-extrabold text-[10px]">Total Solved</span>
-                      <span>{studentB.name} ({studentB.stats?.total_solved || 0})</span>
+                    <div className="flex justify-between gap-2">
+                      <span className={`font-mono ${(studentA.stats?.total_solved || 0) >= (studentB.stats?.total_solved || 0) ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
+                        {studentA.stats?.total_solved || 0}
+                      </span>
+                      <span className="uppercase text-slate-500 dark:text-slate-400 font-bold text-[10px] tracking-wider">Total Solved</span>
+                      <span className={`font-mono ${(studentB.stats?.total_solved || 0) >= (studentA.stats?.total_solved || 0) ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
+                        {studentB.stats?.total_solved || 0}
+                      </span>
                     </div>
-                    <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <div className="flex h-2.5 gap-0.5 rounded-full overflow-hidden bg-slate-100 dark:bg-white/[0.06]">
                       <div
                         style={{ width: `${((studentA.stats?.total_solved || 0) / Math.max((studentA.stats?.total_solved || 0) + (studentB.stats?.total_solved || 0), 1)) * 100}%` }}
-                        className="bg-brand-500"
-                      ></div>
+                        className="bg-blue-500 rounded-l-full"
+                      />
                       <div
                         style={{ width: `${((studentB.stats?.total_solved || 0) / Math.max((studentA.stats?.total_solved || 0) + (studentB.stats?.total_solved || 0), 1)) * 100}%` }}
-                        className="bg-indigo-500"
-                      ></div>
+                        className="bg-teal-500 rounded-r-full"
+                      />
                     </div>
                   </div>
 
@@ -1759,21 +1781,25 @@ export const ComparePage: React.FC = () => {
                     const ratB = getValidContestRating(studentB.stats?.contest_rating, (studentB.stats as any)?.attended_contests_count) ?? 0;
                     const sumRat = ratA + ratB;
                     return (
-                      <div className="space-y-1.5 pt-2">
-                        <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                          <span>Rating: {formatContestRating(studentA.stats?.contest_rating, 'Unrated', (studentA.stats as any)?.attended_contests_count)}</span>
-                          <span className="uppercase text-indigo-500 font-extrabold text-[10px]">Contest Rating</span>
-                          <span>Rating: {formatContestRating(studentB.stats?.contest_rating, 'Unrated', (studentB.stats as any)?.attended_contests_count)}</span>
+                      <div className="space-y-1.5 pt-1">
+                        <div className="flex justify-between gap-2">
+                          <span className={`font-mono ${ratA >= ratB ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
+                            {formatContestRating(studentA.stats?.contest_rating, 'Unrated', (studentA.stats as any)?.attended_contests_count)}
+                          </span>
+                          <span className="uppercase text-slate-500 dark:text-slate-400 font-bold text-[10px] tracking-wider">Contest Rating</span>
+                          <span className={`font-mono ${ratB >= ratA ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
+                            {formatContestRating(studentB.stats?.contest_rating, 'Unrated', (studentB.stats as any)?.attended_contests_count)}
+                          </span>
                         </div>
-                        <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <div className="flex h-2.5 gap-0.5 rounded-full overflow-hidden bg-slate-100 dark:bg-white/[0.06]">
                           <div
                             style={{ width: `${sumRat > 0 ? (ratA / sumRat) * 100 : 50}%` }}
-                            className="bg-amber-500"
-                          ></div>
+                            className="bg-blue-500 rounded-l-full"
+                          />
                           <div
                             style={{ width: `${sumRat > 0 ? (ratB / sumRat) * 100 : 50}%` }}
-                            className="bg-purple-500"
-                          ></div>
+                            className="bg-teal-500 rounded-r-full"
+                          />
                         </div>
                       </div>
                     );
@@ -1781,23 +1807,23 @@ export const ComparePage: React.FC = () => {
 
                   {/* Difficulty Tier Breakdown Bars (Easy / Medium / Hard) */}
                   {[
-                    { key: 'easy_solved' as const, label: 'Easy Solved', cA: 'bg-emerald-500', cB: 'bg-teal-500' },
-                    { key: 'medium_solved' as const, label: 'Medium Solved', cA: 'bg-amber-500', cB: 'bg-orange-500' },
-                    { key: 'hard_solved' as const, label: 'Hard Solved', cA: 'bg-rose-500', cB: 'bg-pink-600' },
+                    { key: 'easy_solved' as const, label: 'Easy Solved' },
+                    { key: 'medium_solved' as const, label: 'Medium Solved' },
+                    { key: 'hard_solved' as const, label: 'Hard Solved' },
                   ].map((tier) => {
                     const vA = studentA.stats?.[tier.key] || 0;
                     const vB = studentB.stats?.[tier.key] || 0;
                     const sumV = vA + vB;
                     return (
                       <div key={tier.key} className="space-y-1.5 pt-1">
-                        <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                          <span>{vA}</span>
-                          <span className="uppercase text-slate-400 font-extrabold text-[10px]">{tier.label}</span>
-                          <span>{vB}</span>
+                        <div className="flex justify-between gap-2">
+                          <span className={`font-mono ${vA >= vB ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>{vA}</span>
+                          <span className="uppercase text-slate-500 dark:text-slate-400 font-bold text-[10px] tracking-wider">{tier.label}</span>
+                          <span className={`font-mono ${vB >= vA ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>{vB}</span>
                         </div>
-                        <div className="flex h-2.5 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                          <div style={{ width: `${sumV > 0 ? (vA / sumV) * 100 : 50}%` }} className={tier.cA} />
-                          <div style={{ width: `${sumV > 0 ? (vB / sumV) * 100 : 50}%` }} className={tier.cB} />
+                        <div className="flex h-2.5 gap-0.5 rounded-full overflow-hidden bg-slate-100 dark:bg-white/[0.06]">
+                          <div style={{ width: `${sumV > 0 ? (vA / sumV) * 100 : 50}%` }} className="bg-blue-500 rounded-l-full" />
+                          <div style={{ width: `${sumV > 0 ? (vB / sumV) * 100 : 50}%` }} className="bg-teal-500 rounded-r-full" />
                         </div>
                       </div>
                     );
@@ -1819,22 +1845,22 @@ export const ComparePage: React.FC = () => {
                       .slice(0, 6);
                     if (merged.length === 0) return null;
                     return (
-                      <div className="pt-3 border-t border-slate-200/70 dark:border-white/10 space-y-2.5">
-                        <p className="uppercase text-slate-400 font-extrabold text-[10px] text-center tracking-wider">
+                      <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-2.5">
+                        <p className="uppercase text-slate-500 dark:text-slate-400 font-bold text-[10px] text-center tracking-wider">
                           Verified DSA Topic Proficiency
                         </p>
                         {merged.map((t) => {
                           const sSum = t.a + t.b;
                           return (
                             <div key={t.name} className="space-y-1">
-                              <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300">
-                                <span className="font-mono font-black text-brand-600 dark:text-brand-400">{t.a}</span>
-                                <span className="font-bold text-slate-700 dark:text-slate-200">{t.name}</span>
-                                <span className="font-mono font-black text-indigo-600 dark:text-indigo-400">{t.b}</span>
+                              <div className="flex justify-between text-[11px]">
+                                <span className={`font-mono ${t.a >= t.b ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>{t.a}</span>
+                                <span className="font-semibold text-slate-700 dark:text-slate-300">{t.name}</span>
+                                <span className={`font-mono ${t.b >= t.a ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>{t.b}</span>
                               </div>
-                              <div className="flex h-2 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                                <div style={{ width: `${sSum > 0 ? (t.a / sSum) * 100 : 50}%` }} className="bg-brand-500" />
-                                <div style={{ width: `${sSum > 0 ? (t.b / sSum) * 100 : 50}%` }} className="bg-indigo-500" />
+                              <div className="flex h-2 gap-0.5 rounded-full overflow-hidden bg-slate-100 dark:bg-white/[0.06]">
+                                <div style={{ width: `${sSum > 0 ? (t.a / sSum) * 100 : 50}%` }} className="bg-blue-500 rounded-l-full" />
+                                <div style={{ width: `${sSum > 0 ? (t.b / sSum) * 100 : 50}%` }} className="bg-teal-500 rounded-r-full" />
                               </div>
                             </div>
                           );
@@ -1894,14 +1920,14 @@ export const ComparePage: React.FC = () => {
               </div>
 
               {/* Sub-Dimension Tabs */}
-              <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-navy-950 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+              <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-[#1C2029] p-1.5 rounded-2xl border border-slate-200 dark:border-white/[0.08]">
 
                 <button
                   type="button"
                   onClick={() => handleDimensionChange('DEPT_YEAR')}
-                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer ${groupDimension === 'DEPT_YEAR'
-                    ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-600/25 ring-1 ring-brand-400/40'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${groupDimension === 'DEPT_YEAR'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.06]'
                     }`}
                 >
                   <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -1911,9 +1937,9 @@ export const ComparePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleDimensionChange('DEPT')}
-                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer ${groupDimension === 'DEPT'
-                    ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${groupDimension === 'DEPT'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.06]'
                     }`}
                 >
                   <Building2 className="w-3.5 h-3.5 shrink-0" />
@@ -1923,9 +1949,9 @@ export const ComparePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleDimensionChange('YEAR')}
-                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer ${groupDimension === 'YEAR'
-                    ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${groupDimension === 'YEAR'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.06]'
                     }`}
                 >
                   <GraduationCap className="w-3.5 h-3.5 shrink-0" />
@@ -1935,9 +1961,9 @@ export const ComparePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleDimensionChange('SECTION')}
-                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer ${groupDimension === 'SECTION'
-                    ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${groupDimension === 'SECTION'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.06]'
                     }`}
                 >
                   <School className="w-3.5 h-3.5 shrink-0" />
@@ -2035,68 +2061,66 @@ export const ComparePage: React.FC = () => {
           {groupAData && groupBData ? (
             <div className="space-y-5 sm:space-y-8">
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/30 text-center space-y-1 shadow-sm">
-                <div className="flex items-center justify-center space-x-2 text-amber-600 dark:text-amber-400 font-extrabold text-xs sm:text-sm tracking-wide">
-                  <Award className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-500 text-amber-500 shrink-0" />
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] text-center shadow-sm">
+                <div className="flex items-center justify-center space-x-2 text-slate-900 dark:text-white font-bold text-xs sm:text-sm tracking-tight">
+                  <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
                   <span>
                     {groupWinner?.winner === 'A'
-                      ? `${groupAData.label} Leads in Average Solved (+${groupWinner.margin} / student)`
+                      ? `${groupAData.label} leads by +${groupWinner.margin} avg / student`
                       : groupWinner?.winner === 'B'
-                        ? `${groupBData.label} Leads in Average Solved (+${groupWinner.margin} / student)`
+                        ? `${groupBData.label} leads by +${groupWinner.margin} avg / student`
                         : 'Equal Group Average Solved Performance'}
                   </span>
                 </div>
               </div>
 
-              {/* Mobile View: High-Contrast Group Matrix & Tabs (< lg) */}
+              {/* Mobile View: Clean Matte Group Matrix & Tabs (< lg) */}
               <div className="block lg:hidden space-y-4">
                 {/* Compact Matchup Bar */}
-                <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-md space-y-3">
+                <div className="p-3.5 rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] shadow-sm space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     {/* Group A Mini Pill */}
-                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-all ${groupWinner?.winner === 'A'
-                      ? 'bg-amber-500/10 border border-amber-500/30'
-                      : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
+                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-colors ${groupWinner?.winner === 'A'
+                      ? 'bg-slate-50 dark:bg-[#1C2029] border border-slate-300 dark:border-white/20'
+                      : 'bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]'
                       }`}>
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${groupWinner?.winner === 'A' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-brand-600'
-                        }`}>
+                      <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xs text-white shrink-0">
                         A
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{groupAData.label}</p>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">{groupAData.total_students} Students</span>
+                        <p className="font-bold text-xs text-slate-900 dark:text-white truncate">{groupAData.label}</p>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono block truncate">{groupAData.total_students} Students</span>
                       </div>
                     </div>
 
                     {/* VS Emblem */}
-                    <div className="shrink-0 w-7 h-7 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center text-amber-400 font-black text-[11px] italic shadow-sm">
+                    <div className="shrink-0 w-7 h-7 rounded-full bg-slate-100 dark:bg-[#1C2029] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 font-bold text-[10px]">
                       VS
                     </div>
 
                     {/* Group B Mini Pill */}
-                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-all ${groupWinner?.winner === 'B'
-                      ? 'bg-amber-500/10 border border-amber-500/30'
-                      : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
+                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-colors ${groupWinner?.winner === 'B'
+                      ? 'bg-slate-50 dark:bg-[#1C2029] border border-slate-300 dark:border-white/20'
+                      : 'bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]'
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
-                        <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{groupBData.label}</p>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">{groupBData.total_students} Students</span>
+                        <p className="font-bold text-xs text-slate-900 dark:text-white truncate">{groupBData.label}</p>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono block truncate">{groupBData.total_students} Students</span>
                       </div>
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${groupWinner?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-indigo-600'
-                        }`}>
+                      <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center font-bold text-xs text-white shrink-0">
                         B
                       </div>
                     </div>
                   </div>
 
                   {/* Segmented View Switcher */}
-                  <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100 dark:border-white/5">
+                  <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100 dark:border-white/[0.06]">
                     <button
                       type="button"
                       onClick={() => setMobileGroupTab('MATRIX')}
-                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'MATRIX'
-                        ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer truncate ${mobileGroupTab === 'MATRIX'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                        : 'bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       Side-by-Side
@@ -2104,9 +2128,9 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileGroupTab('GROUP_A')}
-                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'GROUP_A'
-                        ? 'bg-brand-600 text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer truncate ${mobileGroupTab === 'GROUP_A'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       {groupAData.label.length > 9 ? groupAData.label.slice(0, 8) + '…' : groupAData.label} Card
@@ -2114,9 +2138,9 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileGroupTab('GROUP_B')}
-                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'GROUP_B'
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer truncate ${mobileGroupTab === 'GROUP_B'
+                        ? 'bg-teal-600 text-white'
+                        : 'bg-slate-100 dark:bg-[#1C2029] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       {groupBData.label.length > 9 ? groupBData.label.slice(0, 8) + '…' : groupBData.label} Card
@@ -2124,93 +2148,99 @@ export const ComparePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Mobile Tab 1: High-Density Side-by-Side Group Comparison Matrix */}
+                {/* Mobile Tab 1: Clean Side-by-Side Group Comparison Matrix */}
                 {mobileGroupTab === 'MATRIX' && (
-                  <div className="p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-lg space-y-3">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/5 text-[10px] uppercase font-black tracking-wider text-slate-400">
-                      <span className="text-brand-600 dark:text-brand-400 truncate max-w-[40%] font-bold">{groupAData.label}</span>
+                  <div className="p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] shadow-sm space-y-2.5">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-white/[0.06] text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1.5 text-slate-800 dark:text-slate-200 truncate max-w-[38%]">
+                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                        <span className="truncate">{groupAData.label}</span>
+                      </span>
                       <span>GROUP METRICS</span>
-                      <span className="text-indigo-600 dark:text-indigo-400 truncate max-w-[40%] text-right font-bold">{groupBData.label}</span>
+                      <span className="inline-flex items-center justify-end gap-1.5 text-slate-800 dark:text-slate-200 truncate max-w-[38%]">
+                        <span className="truncate">{groupBData.label}</span>
+                        <span className="w-2 h-2 rounded-full bg-teal-500 shrink-0" />
+                      </span>
                     </div>
 
                     {/* Metric 1: Avg Solved / Student */}
-                    <div className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 space-y-1.5">
+                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className={`font-mono font-black text-sm ${groupAData.avg_solved >= groupBData.avg_solved ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-slate-700 dark:text-slate-300'}`}>
+                        <span className={`font-mono text-sm ${groupAData.avg_solved >= groupBData.avg_solved ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
                           {groupAData.avg_solved} <span className="text-[10px] font-medium text-slate-400">/stud</span>
                         </span>
-                        <span className="text-[10px] font-extrabold uppercase text-slate-500">Avg Solved</span>
-                        <span className={`font-mono font-black text-sm ${groupBData.avg_solved >= groupAData.avg_solved ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-slate-700 dark:text-slate-300'}`}>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avg Solved</span>
+                        <span className={`font-mono text-sm ${groupBData.avg_solved >= groupAData.avg_solved ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
                           {groupBData.avg_solved} <span className="text-[10px] font-medium text-slate-400">/stud</span>
                         </span>
                       </div>
-                      <div className="flex h-2 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800">
-                        <div style={{ width: `${(groupAData.avg_solved / Math.max(groupAData.avg_solved + groupBData.avg_solved, 1)) * 100}%` }} className="bg-brand-500" />
-                        <div style={{ width: `${(groupBData.avg_solved / Math.max(groupAData.avg_solved + groupBData.avg_solved, 1)) * 100}%` }} className="bg-indigo-500" />
+                      <div className="flex h-2 gap-0.5 rounded-full overflow-hidden bg-slate-200 dark:bg-white/[0.06]">
+                        <div style={{ width: `${(groupAData.avg_solved / Math.max(groupAData.avg_solved + groupBData.avg_solved, 1)) * 100}%` }} className="bg-blue-500 rounded-l-full" />
+                        <div style={{ width: `${(groupBData.avg_solved / Math.max(groupAData.avg_solved + groupBData.avg_solved, 1)) * 100}%` }} className="bg-teal-500 rounded-r-full" />
                       </div>
                     </div>
 
                     {/* Metric 2: Active Participation Rate */}
-                    <div className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 space-y-1.5">
+                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className={`font-mono font-black text-sm ${groupAData.participation_rate >= groupBData.participation_rate ? 'text-teal-600 dark:text-teal-400 font-extrabold' : 'text-slate-700 dark:text-slate-300'}`}>
+                        <span className={`font-mono text-sm ${groupAData.participation_rate >= groupBData.participation_rate ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
                           {groupAData.participation_rate}%
                         </span>
-                        <span className="text-[10px] font-extrabold uppercase text-slate-500">Participation</span>
-                        <span className={`font-mono font-black text-sm ${groupBData.participation_rate >= groupAData.participation_rate ? 'text-purple-600 dark:text-purple-400 font-extrabold' : 'text-slate-700 dark:text-slate-300'}`}>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Participation</span>
+                        <span className={`font-mono text-sm ${groupBData.participation_rate >= groupAData.participation_rate ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
                           {groupBData.participation_rate}%
                         </span>
                       </div>
-                      <div className="flex h-2 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800">
-                        <div style={{ width: `${(groupAData.participation_rate / Math.max(groupAData.participation_rate + groupBData.participation_rate, 1)) * 100}%` }} className="bg-teal-500" />
-                        <div style={{ width: `${(groupBData.participation_rate / Math.max(groupAData.participation_rate + groupBData.participation_rate, 1)) * 100}%` }} className="bg-purple-500" />
+                      <div className="flex h-2 gap-0.5 rounded-full overflow-hidden bg-slate-200 dark:bg-white/[0.06]">
+                        <div style={{ width: `${(groupAData.participation_rate / Math.max(groupAData.participation_rate + groupBData.participation_rate, 1)) * 100}%` }} className="bg-blue-500 rounded-l-full" />
+                        <div style={{ width: `${(groupBData.participation_rate / Math.max(groupAData.participation_rate + groupBData.participation_rate, 1)) * 100}%` }} className="bg-teal-500 rounded-r-full" />
                       </div>
                     </div>
 
                     {/* Metric 3: Total Students */}
-                    <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
-                      <span className="px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-300 font-mono font-black text-[11px]">
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
+                      <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 font-mono font-bold text-[11px]">
                         {groupAData.total_students}
                       </span>
-                      <span className="text-[10px] uppercase font-bold text-slate-400">Total Students</span>
-                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-mono font-black text-[11px]">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">Total Students</span>
+                      <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 font-mono font-bold text-[11px]">
                         {groupBData.total_students}
                       </span>
                     </div>
 
                     {/* Metric 4: Top Performer */}
-                    <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
-                      <span className="text-amber-600 dark:text-amber-400 font-bold truncate max-w-[40%] text-left">
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
+                      <span className="text-slate-900 dark:text-white font-semibold truncate max-w-[38%] text-left">
                         {groupAData.top_student_name}
                       </span>
-                      <span className="text-[10px] uppercase font-bold text-slate-400">Top Ranker</span>
-                      <span className="text-amber-600 dark:text-amber-400 font-bold truncate max-w-[40%] text-right">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">Top Ranker</span>
+                      <span className="text-slate-900 dark:text-white font-semibold truncate max-w-[38%] text-right">
                         {groupBData.top_student_name}
                       </span>
                     </div>
 
                     {/* Metric 5: Top 3 Head-to-Head Leaders */}
-                    <div className="pt-2 border-t border-slate-100 dark:border-white/5 space-y-2">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 text-center">Top 3 Head-to-Head Performers</p>
+                    <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] space-y-1.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Top 3 Head-to-Head Performers</p>
                       {[0, 1, 2].map((i) => {
                         const sA = groupAData.top_students[i];
                         const sB = groupBData.top_students[i];
                         if (!sA && !sB) return null;
                         return (
-                          <div key={i} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-navy-900/40 text-[11px]">
-                            <div className="flex items-center gap-1.5 truncate max-w-[45%]">
-                              <span className="w-4 h-4 rounded-full bg-brand-500/20 text-brand-600 dark:text-brand-400 font-black text-[9px] flex items-center justify-center shrink-0">
-                                #{i + 1}
+                          <div key={i} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/60 dark:border-white/[0.05] text-[11px]">
+                            <div className="flex items-center gap-1.5 min-w-0 max-w-[44%]">
+                              <span className="w-4 h-4 rounded-full bg-blue-600 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                                {i + 1}
                               </span>
-                              <span className="font-extrabold text-slate-900 dark:text-white truncate">{sA ? sA.name : '—'}</span>
-                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-black shrink-0">({sA?.stats?.total_solved || 0})</span>
+                              <span className="font-semibold text-slate-900 dark:text-white truncate">{sA ? sA.name : '—'}</span>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono shrink-0">({sA?.stats?.total_solved || 0})</span>
                             </div>
-                            <span className="text-[9px] font-bold text-slate-300 dark:text-slate-600">vs</span>
-                            <div className="flex items-center gap-1.5 justify-end truncate max-w-[45%]">
-                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-black shrink-0">({sB?.stats?.total_solved || 0})</span>
-                              <span className="font-extrabold text-slate-900 dark:text-white truncate text-right">{sB ? sB.name : '—'}</span>
-                              <span className="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-black text-[9px] flex items-center justify-center shrink-0">
-                                #{i + 1}
+                            <span className="text-[9px] font-semibold text-slate-400 dark:text-slate-600">/</span>
+                            <div className="flex items-center gap-1.5 justify-end min-w-0 max-w-[44%]">
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono shrink-0">({sB?.stats?.total_solved || 0})</span>
+                              <span className="font-semibold text-slate-900 dark:text-white truncate text-right">{sB ? sB.name : '—'}</span>
+                              <span className="w-4 h-4 rounded-full bg-teal-600 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                                {i + 1}
                               </span>
                             </div>
                           </div>
@@ -2222,136 +2252,132 @@ export const ComparePage: React.FC = () => {
 
                 {/* Mobile Tab 2: Group A Card */}
                 {mobileGroupTab === 'GROUP_A' && (
-                  <div className={`relative z-10 p-1 rounded-3xl transition-all duration-300 ${groupWinner?.winner === 'A'
-                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
-                    : 'bg-gradient-to-b from-brand-500/40 via-indigo-500/40 to-slate-800'
+                  <div className={`bg-white dark:bg-[#16191F] rounded-2xl sm:rounded-3xl border p-5 flex flex-col space-y-5 shadow-sm ${groupWinner?.winner === 'A'
+                    ? 'border-amber-500/40 ring-1 ring-amber-500/20'
+                    : 'border-slate-200 dark:border-white/[0.08]'
                     }`}>
-                    <div className="bg-white dark:bg-[#0f111a] rounded-[22px] p-5 flex flex-col space-y-5">
-                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-3">
                       <div className="min-w-0 pr-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-brand-500 text-white uppercase tracking-wider">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white uppercase tracking-wider">
                           GROUP A
                         </span>
-                        <h3 className="text-base font-black text-slate-900 dark:text-white mt-1 break-words">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1.5 break-words">
                           {groupAData.label}
                         </h3>
                       </div>
-                      <Building2 className="w-6 h-6 text-brand-500 shrink-0" />
+                      <Building2 className="w-5 h-5 text-blue-500 shrink-0" />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 text-center">
-                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Students</p>
                         <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{groupAData.total_students}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase">Avg Solved</p>
-                        <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">{groupAData.avg_solved}</p>
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Avg Solved</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{groupAData.avg_solved}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase">Active Rate</p>
-                        <p className="text-xl font-black text-indigo-600 dark:text-indigo-400 mt-0.5 tabular-nums">{groupAData.participation_rate}%</p>
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Active Rate</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{groupAData.participation_rate}%</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase">Top Ranker</p>
-                        <p className="text-xs font-black text-amber-600 dark:text-amber-400 mt-1 truncate">{groupAData.top_student_name}</p>
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Top Ranker</p>
+                        <p className="text-xs font-bold text-slate-900 dark:text-white mt-1.5 truncate">{groupAData.top_student_name}</p>
                       </div>
                     </div>
 
                     {/* Top 5 Performers in Group A */}
                     <div className="space-y-2.5 pt-1">
-                      <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-                        <Award className="w-3.5 h-3.5 text-brand-500" />
+                      <h4 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+                        <Award className="w-3.5 h-3.5 text-amber-500" />
                         <span>Top Performers in Group A</span>
                       </h4>
 
                       <div className="space-y-1.5">
                         {groupAData.top_students.map((s, idx) => (
-                          <div key={s.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
+                          <div key={s.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
                             <div className="flex items-center space-x-2.5 truncate">
-                              <span className="w-5 h-5 rounded-full bg-brand-500/20 text-brand-600 dark:text-brand-400 font-black text-[10px] flex items-center justify-center shrink-0">
-                                #{idx + 1}
+                              <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                                {idx + 1}
                               </span>
-                              <span className="text-slate-900 dark:text-white font-extrabold truncate">{s.name}</span>
+                              <span className="text-slate-900 dark:text-white font-semibold truncate">{s.name}</span>
                             </div>
-                            <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black shrink-0">
-                              {s.stats?.total_solved || 0} Solved
+                            <span className="text-slate-700 dark:text-slate-200 font-mono font-bold shrink-0">
+                              {s.stats?.total_solved || 0}
                             </span>
                           </div>
                         ))}
                       </div>
-                    </div>
                     </div>
                   </div>
                 )}
 
                 {/* Mobile Tab 3: Group B Card */}
                 {mobileGroupTab === 'GROUP_B' && (
-                  <div className={`relative z-10 p-1 rounded-3xl transition-all duration-300 ${groupWinner?.winner === 'B'
-                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
-                    : 'bg-gradient-to-b from-indigo-500/40 via-purple-500/40 to-slate-800'
+                  <div className={`bg-white dark:bg-[#16191F] rounded-2xl sm:rounded-3xl border p-5 flex flex-col space-y-5 shadow-sm ${groupWinner?.winner === 'B'
+                    ? 'border-amber-500/40 ring-1 ring-amber-500/20'
+                    : 'border-slate-200 dark:border-white/[0.08]'
                     }`}>
-                    <div className="bg-white dark:bg-[#0f111a] rounded-[22px] p-5 flex flex-col space-y-5">
-                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-3">
                       <div className="min-w-0 pr-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white uppercase tracking-wider">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-600 text-white uppercase tracking-wider">
                           GROUP B
                         </span>
-                        <h3 className="text-base font-black text-slate-900 dark:text-white mt-1 break-words">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1.5 break-words">
                           {groupBData.label}
                         </h3>
                       </div>
-                      <Building2 className="w-6 h-6 text-indigo-500 shrink-0" />
+                      <Building2 className="w-5 h-5 text-teal-500 shrink-0" />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 text-center">
-                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Students</p>
                         <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{groupBData.total_students}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase">Avg Solved</p>
-                        <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">{groupBData.avg_solved}</p>
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Avg Solved</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{groupBData.avg_solved}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-[10px] text-brand-600 dark:text-brand-400 font-bold uppercase">Active Rate</p>
-                        <p className="text-xl font-black text-brand-600 dark:text-brand-400 mt-0.5 tabular-nums">{groupBData.participation_rate}%</p>
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Active Rate</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{groupBData.participation_rate}%</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase">Top Ranker</p>
-                        <p className="text-xs font-black text-amber-600 dark:text-amber-400 mt-1 truncate">{groupBData.top_student_name}</p>
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Top Ranker</p>
+                        <p className="text-xs font-bold text-slate-900 dark:text-white mt-1.5 truncate">{groupBData.top_student_name}</p>
                       </div>
                     </div>
 
                     {/* Top 5 Performers in Group B */}
                     <div className="space-y-2.5 pt-1">
-                      <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-                        <Award className="w-3.5 h-3.5 text-indigo-500" />
+                      <h4 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+                        <Award className="w-3.5 h-3.5 text-amber-500" />
                         <span>Top Performers in Group B</span>
                       </h4>
 
                       <div className="space-y-1.5">
                         {groupBData.top_students.map((s, idx) => (
-                          <div key={s.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
+                          <div key={s.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
                             <div className="flex items-center space-x-2.5 truncate">
-                              <span className="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-black text-[10px] flex items-center justify-center shrink-0">
-                                #{idx + 1}
+                              <span className="w-5 h-5 rounded-full bg-teal-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                                {idx + 1}
                               </span>
-                              <span className="text-slate-900 dark:text-white font-extrabold truncate">{s.name}</span>
+                              <span className="text-slate-900 dark:text-white font-semibold truncate">{s.name}</span>
                             </div>
-                            <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black shrink-0">
-                              {s.stats?.total_solved || 0} Solved
+                            <span className="text-slate-700 dark:text-slate-200 font-mono font-bold shrink-0">
+                              {s.stats?.total_solved || 0}
                             </span>
                           </div>
                         ))}
                       </div>
-                    </div>
                     </div>
                   </div>
                 )}
@@ -2363,59 +2389,61 @@ export const ComparePage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
 
                   {/* Group A Card */}
-                  <div className={`glass-card p-3 sm:p-6 rounded-2xl sm:rounded-3xl border-2 space-y-4 sm:space-y-6 shadow-xl ${groupWinner?.winner === 'A' ? 'border-amber-400 shadow-amber-500/10' : 'border-brand-500/30'
+                  <div className={`bg-white dark:bg-[#16191F] p-5 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-5 shadow-sm ${groupWinner?.winner === 'A'
+                    ? 'border-amber-500/40 ring-1 ring-amber-500/20'
+                    : 'border-slate-200 dark:border-white/[0.08]'
                     }`}>
-                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-4">
                       <div>
-                        <span className="px-3 py-1 rounded-full text-[10px] font-black bg-brand-500 text-white uppercase tracking-wider">
+                        <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-blue-600 text-white uppercase tracking-wider">
                           GROUP A
                         </span>
-                        <h3 className="text-lg font-black text-slate-900 dark:text-white mt-1">
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1.5">
                           {groupAData.label}
                         </h3>
                       </div>
-                      <Building2 className="w-7 h-7 text-brand-500" />
+                      <Building2 className="w-6 h-6 text-blue-500" />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 text-center">
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
                         <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Total Students</p>
                         <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{groupAData.total_students}</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">Avg Solved / Student</p>
-                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{groupAData.avg_solved}</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Avg Solved / Student</p>
+                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{groupAData.avg_solved}</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">Active Participation</p>
-                        <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">{groupAData.participation_rate}%</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Active Participation</p>
+                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{groupAData.participation_rate}%</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-xs text-amber-600 dark:text-amber-400 font-bold">Top Ranker</p>
-                        <p className="text-sm font-black text-amber-600 dark:text-amber-400 mt-1 truncate">{groupAData.top_student_name}</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Top Ranker</p>
+                        <p className="text-sm font-bold text-slate-900 dark:text-white mt-1.5 truncate">{groupAData.top_student_name}</p>
                       </div>
                     </div>
 
                     {/* Top 5 Performers in Group A */}
                     <div className="space-y-3 pt-2">
-                      <h4 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-                        <Award className="w-4 h-4 text-brand-500" />
+                      <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+                        <Award className="w-4 h-4 text-amber-500" />
                         <span>Top Performers in Group A</span>
                       </h4>
 
                       <div className="space-y-2">
                         {groupAData.top_students.map((s, idx) => (
-                          <div key={s.id} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border text-xs font-bold">
+                          <div key={s.id} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
                             <div className="flex items-center space-x-3">
-                              <span className="w-6 h-6 rounded-full bg-brand-500/20 text-brand-600 dark:text-brand-400 font-black text-[10px] flex items-center justify-center">
-                                #{idx + 1}
+                              <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center">
+                                {idx + 1}
                               </span>
-                              <span className="text-slate-900 dark:text-white font-extrabold">{s.name}</span>
+                              <span className="text-slate-900 dark:text-white font-semibold">{s.name}</span>
                             </div>
-                            <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black">
+                            <span className="text-slate-700 dark:text-slate-200 font-mono font-bold">
                               {s.stats?.total_solved || 0} Solved
                             </span>
                           </div>
@@ -2425,59 +2453,61 @@ export const ComparePage: React.FC = () => {
                   </div>
 
                   {/* Group B Card */}
-                  <div className={`glass-card p-3 sm:p-6 rounded-2xl sm:rounded-3xl border-2 space-y-4 sm:space-y-6 shadow-xl ${groupWinner?.winner === 'B' ? 'border-amber-400 shadow-amber-500/10' : 'border-indigo-500/30'
+                  <div className={`bg-white dark:bg-[#16191F] p-5 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-5 shadow-sm ${groupWinner?.winner === 'B'
+                    ? 'border-amber-500/40 ring-1 ring-amber-500/20'
+                    : 'border-slate-200 dark:border-white/[0.08]'
                     }`}>
-                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-4">
                       <div>
-                        <span className="px-3 py-1 rounded-full text-[10px] font-black bg-indigo-600 text-white uppercase tracking-wider">
+                        <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-teal-600 text-white uppercase tracking-wider">
                           GROUP B
                         </span>
-                        <h3 className="text-lg font-black text-slate-900 dark:text-white mt-1">
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1.5">
                           {groupBData.label}
                         </h3>
                       </div>
-                      <Building2 className="w-7 h-7 text-indigo-500" />
+                      <Building2 className="w-6 h-6 text-teal-500" />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 text-center">
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
                         <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Total Students</p>
                         <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{groupBData.total_students}</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">Avg Solved / Student</p>
-                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{groupBData.avg_solved}</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Avg Solved / Student</p>
+                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{groupBData.avg_solved}</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-xs text-brand-600 dark:text-brand-400 font-bold">Active Participation</p>
-                        <p className="text-2xl font-black text-brand-600 dark:text-brand-400 mt-1 tabular-nums">{groupBData.participation_rate}%</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Active Participation</p>
+                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{groupBData.participation_rate}%</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <p className="text-xs text-amber-600 dark:text-amber-400 font-bold">Top Ranker</p>
-                        <p className="text-sm font-black text-amber-600 dark:text-amber-400 mt-1 truncate">{groupBData.top_student_name}</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06]">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Top Ranker</p>
+                        <p className="text-sm font-bold text-slate-900 dark:text-white mt-1.5 truncate">{groupBData.top_student_name}</p>
                       </div>
                     </div>
 
                     {/* Top 5 Performers in Group B */}
                     <div className="space-y-3 pt-2">
-                      <h4 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-                        <Award className="w-4 h-4 text-indigo-500" />
+                      <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+                        <Award className="w-4 h-4 text-amber-500" />
                         <span>Top Performers in Group B</span>
                       </h4>
 
                       <div className="space-y-2">
                         {groupBData.top_students.map((s, idx) => (
-                          <div key={s.id} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border text-xs font-bold">
+                          <div key={s.id} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200/70 dark:border-white/[0.06] text-xs">
                             <div className="flex items-center space-x-3">
-                              <span className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-black text-[10px] flex items-center justify-center">
-                                #{idx + 1}
+                              <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-bold text-[10px] flex items-center justify-center">
+                                {idx + 1}
                               </span>
-                              <span className="text-slate-900 dark:text-white font-extrabold">{s.name}</span>
+                              <span className="text-slate-900 dark:text-white font-semibold">{s.name}</span>
                             </div>
-                            <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black">
+                            <span className="text-slate-700 dark:text-slate-200 font-mono font-bold">
                               {s.stats?.total_solved || 0} Solved
                             </span>
                           </div>
@@ -2489,49 +2519,69 @@ export const ComparePage: React.FC = () => {
                 </div>
 
                 {/* Side-by-Side Group Metric Bars */}
-                <div className="glass-card p-3 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-4 sm:space-y-5 shadow-xl">
-                  <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center space-x-2">
-                    <BarChart3 className="w-5 h-5 text-brand-500" />
-                    <span>Side-by-Side Group Metric Comparison Bars</span>
-                  </h3>
+                <div className="bg-white dark:bg-[#16191F] p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/[0.08] space-y-5 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
+                    <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center space-x-2">
+                      <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500" />
+                      <span>Side-by-Side Group Metric Comparison</span>
+                    </h3>
+                    <div className="flex items-center gap-4 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                        <span className="truncate max-w-[140px]">{groupAData.label}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-teal-500 shrink-0" />
+                        <span className="truncate max-w-[140px]">{groupBData.label}</span>
+                      </span>
+                    </div>
+                  </div>
 
-                  <div className="space-y-4 text-xs font-bold">
+                  <div className="space-y-4 text-xs">
 
                     {/* Average Solved Bar */}
                     <div className="space-y-1.5">
-                      <div className="flex justify-between text-slate-600 dark:text-slate-300 truncate">
-                        <span className="truncate max-w-[45%] font-extrabold text-brand-600 dark:text-brand-400">{groupAData.label} ({groupAData.avg_solved} / student)</span>
-                        <span className="uppercase text-slate-400 font-extrabold">Avg Solved / Student</span>
-                        <span className="truncate max-w-[45%] text-right font-extrabold text-indigo-600 dark:text-indigo-400">{groupBData.label} ({groupBData.avg_solved} / student)</span>
+                      <div className="flex justify-between gap-2">
+                        <span className={`font-mono ${groupAData.avg_solved >= groupBData.avg_solved ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
+                          {groupAData.avg_solved} / stud
+                        </span>
+                        <span className="uppercase text-slate-500 dark:text-slate-400 font-bold text-[10px] tracking-wider">Avg Solved / Student</span>
+                        <span className={`font-mono ${groupBData.avg_solved >= groupAData.avg_solved ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
+                          {groupBData.avg_solved} / stud
+                        </span>
                       </div>
-                      <div className="flex h-3.5 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 shadow-inner">
+                      <div className="flex h-2.5 gap-0.5 rounded-full overflow-hidden bg-slate-100 dark:bg-white/[0.06]">
                         <div
                           style={{ width: `${(groupAData.avg_solved / Math.max(groupAData.avg_solved + groupBData.avg_solved, 1)) * 100}%` }}
-                          className="bg-gradient-to-r from-brand-600 to-brand-400"
-                        ></div>
+                          className="bg-blue-500 rounded-l-full"
+                        />
                         <div
                           style={{ width: `${(groupBData.avg_solved / Math.max(groupAData.avg_solved + groupBData.avg_solved, 1)) * 100}%` }}
-                          className="bg-gradient-to-r from-indigo-400 to-indigo-600"
-                        ></div>
+                          className="bg-teal-500 rounded-r-full"
+                        />
                       </div>
                     </div>
 
                     {/* Participation Rate Bar */}
-                    <div className="space-y-1.5 pt-2">
-                      <div className="flex justify-between text-slate-600 dark:text-slate-300 truncate">
-                        <span className="truncate max-w-[45%] font-extrabold text-teal-600 dark:text-teal-400">{groupAData.label} ({groupAData.participation_rate}%)</span>
-                        <span className="uppercase text-indigo-500 font-extrabold">Active Participation Rate</span>
-                        <span className="truncate max-w-[45%] text-right font-extrabold text-purple-600 dark:text-purple-400">{groupBData.label} ({groupBData.participation_rate}%)</span>
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex justify-between gap-2">
+                        <span className={`font-mono ${groupAData.participation_rate >= groupBData.participation_rate ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
+                          {groupAData.participation_rate}%
+                        </span>
+                        <span className="uppercase text-slate-500 dark:text-slate-400 font-bold text-[10px] tracking-wider">Active Participation Rate</span>
+                        <span className={`font-mono ${groupBData.participation_rate >= groupAData.participation_rate ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'}`}>
+                          {groupBData.participation_rate}%
+                        </span>
                       </div>
-                      <div className="flex h-3.5 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 shadow-inner">
+                      <div className="flex h-2.5 gap-0.5 rounded-full overflow-hidden bg-slate-100 dark:bg-white/[0.06]">
                         <div
                           style={{ width: `${(groupAData.participation_rate / Math.max(groupAData.participation_rate + groupBData.participation_rate, 1)) * 100}%` }}
-                          className="bg-gradient-to-r from-teal-600 to-teal-400"
-                        ></div>
+                          className="bg-blue-500 rounded-l-full"
+                        />
                         <div
                           style={{ width: `${(groupBData.participation_rate / Math.max(groupAData.participation_rate + groupBData.participation_rate, 1)) * 100}%` }}
-                          className="bg-gradient-to-r from-purple-400 to-purple-600"
-                        ></div>
+                          className="bg-teal-500 rounded-r-full"
+                        />
                       </div>
                     </div>
 
