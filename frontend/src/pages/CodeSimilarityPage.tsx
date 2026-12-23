@@ -187,6 +187,7 @@ export const CodeSimilarityPage: React.FC = () => {
   const [exportingFmt, setExportingFmt] = useState<'pdf' | 'excel' | null>(null);
   const [data, setData] = useState<SimilarityAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const skipAutoFetchSessionRef = React.useRef<number | null>(null);
 
   const [sessionId, setSessionId] = useState<number | undefined>(undefined);
   const [dept, setDept] = useState<string>('ALL');
@@ -235,6 +236,7 @@ export const CodeSimilarityPage: React.FC = () => {
       const res = await api.get<SimilarityAnalysisResponse>('/code-similarity/analysis', { params });
       setData(res.data);
       if (!sessionId && res.data.session?.id) {
+        skipAutoFetchSessionRef.current = res.data.session.id;
         setSessionId(res.data.session.id);
       }
       // Auto-expand the top cluster on load for immediate visibility
@@ -255,11 +257,15 @@ export const CodeSimilarityPage: React.FC = () => {
   }, [sessionId, dept, year, qIdx, matchType, minSimilarity, searchQuery]);
 
   useEffect(() => {
+    if (sessionId && skipAutoFetchSessionRef.current === sessionId) {
+      skipAutoFetchSessionRef.current = null;
+      return;
+    }
     const timer = window.setTimeout(() => {
       void fetchAnalysis();
     }, searchQuery ? 250 : 0);
     return () => window.clearTimeout(timer);
-  }, [fetchAnalysis, searchQuery]);
+  }, [fetchAnalysis, searchQuery, sessionId]);
 
   const handleSyncCodes = async () => {
     const targetSess = sessionId || data?.session?.id;

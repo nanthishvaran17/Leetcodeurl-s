@@ -41,10 +41,10 @@ def _seed_similarity_fixture(db):
     db.add_all([admin_user, hod_cs, fac_1])
     db.flush()
 
-    s1 = Student(id=101, reg_no="732224CC001", name="Alice CS", department_id=1, year_level="III", username="alice_lc", assigned_faculty_id=3, is_active=True)
+    s1 = Student(id=101, reg_no="732224CC001", name="Alice CS", department_id=1, year_level="III", username="alice_lc", is_active=True)
     s2 = Student(id=102, reg_no="732224CC002", name="Bob CS", department_id=1, year_level="III", username="bob_lc", is_active=True)
     s3 = Student(id=103, reg_no="732224IT001", name="Charlie IT", department_id=2, year_level="II", username="charlie_lc", is_active=True)
-    s4 = Student(id=104, reg_no="732224CS099", name="Unique Student", department_id=1, year_level="III", username="unique_lc", assigned_faculty_id=3, is_active=True)
+    s4 = Student(id=104, reg_no="732224CS099", name="Unique Student", department_id=1, year_level="III", username="unique_lc", is_active=True)
     db.add_all([s1, s2, s3, s4])
     db.flush()
 

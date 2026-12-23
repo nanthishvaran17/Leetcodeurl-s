@@ -223,15 +223,16 @@ def resolve_code_similarity_scope(db: Session, current_user: User) -> Dict[str, 
         )
         allowed_ids.update(r.student_id for r in assigned_rows)
 
-        legacy_assigned = (
-            db.query(Student.id)
-            .filter(
-                Student.assigned_faculty_id == current_user.id,
-                (Student.is_active == True) | (Student.is_active.is_(None)),
+        if hasattr(Student, "assigned_faculty_id"):
+            legacy_assigned = (
+                db.query(Student.id)
+                .filter(
+                    getattr(Student, "assigned_faculty_id") == current_user.id,
+                    (Student.is_active == True) | (Student.is_active.is_(None)),
+                )
+                .all()
             )
-            .all()
-        )
-        allowed_ids.update(r.id for r in legacy_assigned)
+            allowed_ids.update(r.id for r in legacy_assigned)
 
         if not allowed_ids and getattr(current_user, "section_id", None):
             sec_rows = (

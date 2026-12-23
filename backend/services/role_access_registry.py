@@ -15,6 +15,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from backend.logger import logger
 
 ROLE_ACCESS_SETTINGS_KEY = "ROLE_PAGE_ACCESS_MATRIX"
+ROLE_ACCESS_SEEDED_KEY = "ROLE_PAGE_ACCESS_SEEDED_PAGES"
+_NEW_FEATURE_SEED_PAGES: Tuple[str, ...] = ("code-similarity",)
 _CACHE_TTL_SECONDS = 1.0
 _CACHE_LOCK = threading.Lock()
 _CACHED_OVERRIDES: Optional[Dict[str, List[str]]] = None
@@ -427,6 +429,42 @@ def get_role_access_overrides(db: Optional[Any] = None) -> Dict[str, List[str]]:
                 for rk, pages in loaded.items():
                     if rk in _ROLE_BY_KEY and isinstance(pages, list):
                         parsed_clean[rk] = _sanitize_page_list(rk, pages)
+
+                # One-time upgrade grant for newly introduced platform modules when an older matrix exists
+                seeded_row = session.query(AdminSettingsModel).filter(AdminSettingsModel.key == ROLE_ACCESS_SEEDED_KEY).first()
+                already_seeded = set()
+                if seeded_row and seeded_row.value:
+                    try:
+                        raw_seeded = json.loads(str(seeded_row.value))
+                        if isinstance(raw_seeded, list):
+                            already_seeded = {str(x) for x in raw_seeded}
+                    except Exception:
+                        pass
+
+                missing_seeds = [pid for pid in _NEW_FEATURE_SEED_PAGES if pid not in already_seeded]
+                if missing_seeds and parsed_clean:
+                    dirty_matrix = False
+                    for pid in missing_seeds:
+                        for rk, pages in parsed_clean.items():
+                            role_defaults = (_ROLE_BY_KEY.get(rk) or {}).get("defaults") or []
+                            if pid in role_defaults and pid not in pages:
+                                parsed_clean[rk] = _sanitize_page_list(rk, [*pages, pid])
+                                dirty_matrix = True
+                        already_seeded.add(pid)
+                    try:
+                        if dirty_matrix:
+                            setattr(row, "value", json.dumps(parsed_clean, ensure_ascii=False))
+                        seeded_payload = json.dumps(sorted(already_seeded), ensure_ascii=False)
+                        if not seeded_row:
+                            session.add(AdminSettingsModel(key=ROLE_ACCESS_SEEDED_KEY, value=seeded_payload))
+                        else:
+                            setattr(seeded_row, "value", seeded_payload)
+                        session.commit()
+                    except Exception:
+                        try:
+                            session.rollback()
+                        except Exception:
+                            pass
     except Exception as exc:
         logger.debug(f"[ROLE_ACCESS] Could not load matrix from DB: {exc}")
     finally:
@@ -544,6 +582,13 @@ def save_role_access_matrix(payload: Dict[str, Any], db: Any) -> Dict[str, Any]:
         db.add(AdminSettingsModel(key=ROLE_ACCESS_SETTINGS_KEY, value=serialized))
     else:
         setattr(row, "value", serialized)
+    # Explicit matrix save supersedes one-time upgrade seeding for current feature pages
+    seeded_row = db.query(AdminSettingsModel).filter(AdminSettingsModel.key == ROLE_ACCESS_SEEDED_KEY).first()
+    seeded_payload = json.dumps(sorted(_NEW_FEATURE_SEED_PAGES), ensure_ascii=False)
+    if not seeded_row:
+        db.add(AdminSettingsModel(key=ROLE_ACCESS_SEEDED_KEY, value=seeded_payload))
+    else:
+        setattr(seeded_row, "value", seeded_payload)
     db.commit()
 
     invalidate_role_access_cache()
