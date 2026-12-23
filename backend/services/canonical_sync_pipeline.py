@@ -403,17 +403,9 @@ async def _sync_single_student_canonical_impl(
                         lc_activity.submission_calendar_json = cal_json
                     setattr(lc_activity, "fetched_at", now_dt)
     
-                    for b in data.get("badges", []):
-                        badge_id = b.get("badge_id")
-                        if badge_id:
-                            existing_b = db_student.query(LeetCodeBadge).filter(
-                                LeetCodeBadge.student_id == st.id, LeetCodeBadge.badge_id == badge_id
-                            ).first()
-                            if not existing_b:
-                                existing_b = LeetCodeBadge(student_id=st.id, badge_id=badge_id)
-                                db_student.add(existing_b)
-                            existing_b.display_name = b.get("display_name")
-                            existing_b.icon_url = b.get("icon_url")
+                    if "badges" in data and isinstance(data.get("badges"), list):
+                        from backend.services.badge_sync import sync_student_badges
+                        sync_student_badges(db_student, st.id, data["badges"])
     
                     for lang in data.get("languages", []):
                         l_name = lang.get("language_name")

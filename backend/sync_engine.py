@@ -341,6 +341,10 @@ def sync_single_student_db(student_id: int, stats_dict: Dict[str, Any], db: Sess
 
         now_utc = datetime.datetime.now(datetime.timezone.utc)
 
+        if isinstance(stats_dict.get("badges"), list):
+            from backend.services.badge_sync import sync_student_badges
+            sync_student_badges(db, int(cast(Any, student).id), stats_dict["badges"])
+
         if is_unchanged and st_stats.sync_status == "success":
             st_stats.last_verified_at = now_utc
             st_stats.last_updated = now_utc

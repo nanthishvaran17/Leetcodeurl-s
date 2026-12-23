@@ -979,6 +979,11 @@ def _process_single_student_sync(db: Session, job_id: str, student: Student, res
             if p.get("contest_rating_after") is not None:
                 existing_hist.rating_after = p.get("contest_rating_after")
 
+        # Sync live LeetCode badges (upserts current badges & prunes revoked/stale ones)
+        if "badges" in res and isinstance(res.get("badges"), list):
+            from backend.services.badge_sync import sync_student_badges
+            sync_student_badges(db, student.id, res["badges"])
+
         # Sync LeetCodeLanguageStats
         raw_langs = res.get("languages") or []
         for l_item in raw_langs:

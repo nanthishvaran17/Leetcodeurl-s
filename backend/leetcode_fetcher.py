@@ -798,6 +798,21 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
                         "topic_tier": tier_label
                     })
 
+        # Parse Live Badges strictly when present on matchedUser GraphQL payload
+        raw_badges = matched_user.get("badges")
+        badges_list: Optional[List[Dict[str, Any]]] = None
+        if isinstance(raw_badges, list):
+            badges_list = [
+                {
+                    "badge_id": str(b.get("id", "")),
+                    "display_name": b.get("displayName"),
+                    "icon_url": b.get("icon"),
+                    "awarded_at": b.get("creationDate"),
+                }
+                for b in raw_badges
+                if isinstance(b, dict) and b.get("id")
+            ]
+
         logger.info(f"[FETCHER] '{canonical_username}': {len(languages_list)} languages, {len(skills_list)} DSA topics fetched")
 
         # Best-effort Phase E recent accepted submissions (up to 20 — never fails profile sync)
@@ -842,6 +857,7 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
             "error": error_detail,
             "error_message": error_detail,
             "fetch_duration": duration,
+            "badges": badges_list,
             "languages": languages_list,
             "skills": skills_list,
             "recent_submissions": recent_submissions_list,
