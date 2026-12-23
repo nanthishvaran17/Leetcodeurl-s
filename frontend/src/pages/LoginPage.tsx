@@ -106,6 +106,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const [biometricLoading, setBiometricLoading] = useState(false);
   const bioAutoPromptedRef = useRef(false);
   const credPromptedRef = useRef(false);
+  const credFocusPromptedRef = useRef(false);
   const credManagerAutoFilledRef = useRef<{ username: string; password: string } | null>(null);
 
   const getAndroidCredentialManager = () => {
@@ -528,6 +529,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const credSignInRef = useRef(handleCredentialManagerSignIn);
   credSignInRef.current = handleCredentialManagerSignIn;
 
+  const handlePasswordFocusAutofill = useCallback(() => {
+    if (!isCapacitorNative()) return;
+    if (loading || biometricLoading || password || credFocusPromptedRef.current) return;
+    credFocusPromptedRef.current = true;
+    void credSignInRef.current(true);
+  }, [loading, biometricLoading, password]);
+
   // Load remembered username (and purge any legacy plaintext password key) on mount
   useEffect(() => {
     try {
@@ -559,20 +567,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             if (ready && !bioAutoPromptedRef.current && localStorage.getItem('biometric_app_lock') !== 'false') {
               bioAutoPromptedRef.current = true;
               bioPrompted = true;
-              setTimeout(() => { bioQuickSignInRef.current(true); }, 50);
+              setTimeout(() => { bioQuickSignInRef.current(true); }, 320);
             }
           }
         } catch { }
 
-        // Automatically surface saved Google Password Manager credentials on app open if biometric didn't prompt
+        // Automatically surface saved Google Password Manager credentials after splash settles if biometric didn't prompt
         if (!bioPrompted && !credPromptedRef.current) {
           credPromptedRef.current = true;
-          setTimeout(() => { credSignInRef.current(true); }, 100);
+          setTimeout(() => { credSignInRef.current(true); }, 480);
         }
       }).catch(() => {
         if (!credPromptedRef.current) {
           credPromptedRef.current = true;
-          setTimeout(() => { credSignInRef.current(true); }, 100);
+          setTimeout(() => { credSignInRef.current(true); }, 480);
         }
       });
     } else {
@@ -1411,6 +1419,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type={showPassword ? "text" : "password"}
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
+                              onFocus={handlePasswordFocusAutofill}
                               placeholder="••••••••"
                               autoComplete="current-password"
                               enterKeyHint="done"

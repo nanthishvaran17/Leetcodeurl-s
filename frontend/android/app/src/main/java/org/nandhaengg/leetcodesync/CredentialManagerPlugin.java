@@ -56,39 +56,41 @@ public class CredentialManagerPlugin extends Plugin {
             return;
         }
 
-        try {
-            CredentialManager credentialManager = CredentialManager.create(activity);
-            CreatePasswordRequest request = new CreatePasswordRequest(username, password);
-            credentialManager.createCredentialAsync(
-                activity,
-                request,
-                null,
-                ContextCompat.getMainExecutor(activity),
-                new CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException>() {
-                    @Override
-                    public void onResult(CreateCredentialResponse result) {
-                        JSObject res = new JSObject();
-                        res.put("saved", true);
-                        call.resolve(res);
-                    }
+        activity.runOnUiThread(() -> {
+            try {
+                CredentialManager credentialManager = CredentialManager.create(activity);
+                CreatePasswordRequest request = new CreatePasswordRequest(username, password);
+                credentialManager.createCredentialAsync(
+                    activity,
+                    request,
+                    null,
+                    ContextCompat.getMainExecutor(activity),
+                    new CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException>() {
+                        @Override
+                        public void onResult(CreateCredentialResponse result) {
+                            JSObject res = new JSObject();
+                            res.put("saved", true);
+                            call.resolve(res);
+                        }
 
-                    @Override
-                    public void onError(@NonNull CreateCredentialException e) {
-                        JSObject res = new JSObject();
-                        res.put("saved", false);
-                        res.put("cancelled", e instanceof CreateCredentialCancellationException);
-                        res.put("message", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
-                        Log.d(TAG, "savePassword notice: " + res.getString("message"));
-                        call.resolve(res);
+                        @Override
+                        public void onError(@NonNull CreateCredentialException e) {
+                            JSObject res = new JSObject();
+                            res.put("saved", false);
+                            res.put("cancelled", e instanceof CreateCredentialCancellationException);
+                            res.put("message", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                            Log.d(TAG, "savePassword notice: " + res.getString("message"));
+                            call.resolve(res);
+                        }
                     }
-                }
-            );
-        } catch (Exception e) {
-            JSObject res = new JSObject();
-            res.put("saved", false);
-            res.put("message", e.getMessage() != null ? e.getMessage() : "exception");
-            call.resolve(res);
-        }
+                );
+            } catch (Exception e) {
+                JSObject res = new JSObject();
+                res.put("saved", false);
+                res.put("message", e.getMessage() != null ? e.getMessage() : "exception");
+                call.resolve(res);
+            }
+        });
     }
 
     @PluginMethod
@@ -101,52 +103,54 @@ public class CredentialManagerPlugin extends Plugin {
             return;
         }
 
-        try {
-            CredentialManager credentialManager = CredentialManager.create(activity);
-            GetPasswordOption passwordOption = new GetPasswordOption();
-            GetCredentialRequest request = new GetCredentialRequest.Builder()
-                .addCredentialOption(passwordOption)
-                .build();
+        activity.runOnUiThread(() -> {
+            try {
+                CredentialManager credentialManager = CredentialManager.create(activity);
+                GetPasswordOption passwordOption = new GetPasswordOption();
+                GetCredentialRequest request = new GetCredentialRequest.Builder()
+                    .addCredentialOption(passwordOption)
+                    .build();
 
-            credentialManager.getCredentialAsync(
-                activity,
-                request,
-                null,
-                ContextCompat.getMainExecutor(activity),
-                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
-                    @Override
-                    public void onResult(GetCredentialResponse result) {
-                        Credential credential = result.getCredential();
-                        JSObject res = new JSObject();
-                        if (credential instanceof PasswordCredential) {
-                            PasswordCredential pw = (PasswordCredential) credential;
-                            res.put("found", true);
-                            res.put("username", pw.getId());
-                            res.put("password", pw.getPassword());
-                        } else {
-                            res.put("found", false);
+                credentialManager.getCredentialAsync(
+                    activity,
+                    request,
+                    null,
+                    ContextCompat.getMainExecutor(activity),
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse result) {
+                            Credential credential = result.getCredential();
+                            JSObject res = new JSObject();
+                            if (credential instanceof PasswordCredential) {
+                                PasswordCredential pw = (PasswordCredential) credential;
+                                res.put("found", true);
+                                res.put("username", pw.getId());
+                                res.put("password", pw.getPassword());
+                            } else {
+                                res.put("found", false);
+                            }
+                            call.resolve(res);
                         }
-                        call.resolve(res);
-                    }
 
-                    @Override
-                    public void onError(@NonNull GetCredentialException e) {
-                        JSObject res = new JSObject();
-                        res.put("found", false);
-                        res.put("cancelled", e instanceof GetCredentialCancellationException);
-                        res.put("noCredential", e instanceof NoCredentialException);
-                        res.put("message", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
-                        Log.d(TAG, "getSavedPassword notice: " + res.getString("message"));
-                        call.resolve(res);
+                        @Override
+                        public void onError(@NonNull GetCredentialException e) {
+                            JSObject res = new JSObject();
+                            res.put("found", false);
+                            res.put("cancelled", e instanceof GetCredentialCancellationException);
+                            res.put("noCredential", e instanceof NoCredentialException);
+                            res.put("message", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                            Log.d(TAG, "getSavedPassword notice: " + res.getString("message"));
+                            call.resolve(res);
+                        }
                     }
-                }
-            );
-        } catch (Exception e) {
-            JSObject res = new JSObject();
-            res.put("found", false);
-            res.put("message", e.getMessage() != null ? e.getMessage() : "exception");
-            call.resolve(res);
-        }
+                );
+            } catch (Exception e) {
+                JSObject res = new JSObject();
+                res.put("found", false);
+                res.put("message", e.getMessage() != null ? e.getMessage() : "exception");
+                call.resolve(res);
+            }
+        });
     }
 
     @PluginMethod
