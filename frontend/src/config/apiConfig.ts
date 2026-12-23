@@ -10,7 +10,114 @@ export const PRODUCTION_BACKEND_URL = RAW_ENV_URL
   ? RAW_ENV_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '')
   : 'http://10.11.16.250'; // College Production Server Primary Endpoint
 
-export const FALLBACK_BACKEND_URL = 'https://nandha-leetcode.duckdns.org'; // Optional external HTTPS fallback if configured
+export const FALLBACK_BACKEND_URL = 'https://nandha-leetcode.duckdns.org'; // External HTTPS Production Endpoint
+
+const ACTIVE_ORIGIN_STORAGE_KEY = 'nec_active_backend_origin';
+let _activeBackendOrigin: string | null = null;
+let _fastHostProbePromise: Promise<string> | null = null;
+let _fastHostResolved = false;
+
+export const getActiveBackendOrigin = (): string => {
+  if (_activeBackendOrigin) return _activeBackendOrigin;
+  try {
+    const cached = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(ACTIVE_ORIGIN_STORAGE_KEY) : null;
+    if (cached && /^https?:\/\//i.test(cached)) {
+      _activeBackendOrigin = cached.replace(/\/+$/, '');
+      _fastHostResolved = true;
+      return _activeBackendOrigin;
+    }
+  } catch { }
+  return PRODUCTION_BACKEND_URL;
+};
+
+export const setActiveBackendOrigin = (origin: string): void => {
+  const clean = (origin || PRODUCTION_BACKEND_URL).replace(/\/api\/?$/, '').replace(/\/+$/, '');
+  _activeBackendOrigin = clean;
+  _fastHostResolved = true;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(ACTIVE_ORIGIN_STORAGE_KEY, clean);
+    }
+  } catch { }
+};
+
+export const hasResolvedFastestBackend = (): boolean => _fastHostResolved;
+
+/**
+ * Concurrently probes primary campus LAN server & external HTTPS server with a tight timeout
+ * so mobile APK never hangs 20-60s waiting on an unreachable LAN IP when off-campus.
+ */
+export const resolveFastestBackendOrigin = (): Promise<string> => {
+  if (_fastHostResolved && _activeBackendOrigin) {
+    return Promise.resolve(_activeBackendOrigin);
+  }
+  if (typeof window === 'undefined' || (!isCapacitorNative() && !isElectron())) {
+    _fastHostResolved = true;
+    return Promise.resolve(PRODUCTION_BACKEND_URL);
+  }
+  if (RAW_ENV_URL || PRODUCTION_BACKEND_URL === FALLBACK_BACKEND_URL) {
+    setActiveBackendOrigin(PRODUCTION_BACKEND_URL);
+    return Promise.resolve(PRODUCTION_BACKEND_URL);
+  }
+  if (_fastHostProbePromise) return _fastHostProbePromise;
+
+  const probeOne = async (origin: string, timeoutMs: number): Promise<string> => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(`${origin}/health`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store',
+        signal: controller?.signal,
+      });
+      if (res.ok) return origin;
+      throw new Error(`HTTP ${res.status}`);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+
+  const raceFirstHealthy = (probes: Promise<string>[]): Promise<string> =>
+    new Promise((resolve, reject) => {
+      let settled = false;
+      let failures = 0;
+      probes.forEach((p) => {
+        p.then(
+          (origin) => {
+            if (!settled) {
+              settled = true;
+              resolve(origin);
+            }
+          },
+          (err) => {
+            failures += 1;
+            if (failures >= probes.length && !settled) {
+              reject(err);
+            }
+          }
+        );
+      });
+    });
+
+  _fastHostProbePromise = (async () => {
+    try {
+      // LAN host responds in <50ms inside campus; external responds in <300ms on mobile/home Wi-Fi.
+      const winner = await raceFirstHealthy([
+        probeOne(PRODUCTION_BACKEND_URL, 2200),
+        probeOne(FALLBACK_BACKEND_URL, 4500),
+      ]);
+      setActiveBackendOrigin(winner);
+      return winner;
+    } catch {
+      // If both fail quickly (e.g. offline), default to HTTPS external host for mobile
+      setActiveBackendOrigin(FALLBACK_BACKEND_URL);
+      return FALLBACK_BACKEND_URL;
+    }
+  })();
+
+  return _fastHostProbePromise;
+};
 
 export const getPortalUrl = (path = '/'): string => {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
@@ -25,7 +132,7 @@ export const getPortalUrl = (path = '/'): string => {
   ) {
     return `${window.location.origin.replace(/\/+$/, '')}${cleanPath}`;
   }
-  return `${PRODUCTION_BACKEND_URL}${cleanPath}`;
+  return `${getActiveBackendOrigin()}${cleanPath}`;
 };
 
 
@@ -62,11 +169,11 @@ export const isElectron = (): boolean => {
  */
 export const getApiBaseUrl = (): string => {
   if (isCapacitorNative() || isElectron()) {
-    let base = PRODUCTION_BACKEND_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+    let base = getActiveBackendOrigin().replace(/\/api\/?$/, '').replace(/\/+$/, '');
     // On Capacitor Android/iOS, localhost (127.0.0.1) points to the phone itself, not the backend server.
-    // Automatically redirect to the production backend so mobile devices never encounter ECONNREFUSED.
+    // Automatically redirect to the active backend so mobile devices never encounter ECONNREFUSED.
     if (isCapacitorNative() && (base.includes('localhost') || base.includes('127.0.0.1'))) {
-      base = 'http://10.11.16.250';
+      base = FALLBACK_BACKEND_URL;
     }
     return `${base}/api`;
   }

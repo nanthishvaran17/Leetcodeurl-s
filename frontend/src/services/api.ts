@@ -1,5 +1,17 @@
 import axios from 'axios';
-import { API_BASE_URL, FALLBACK_BACKEND_URL, PRODUCTION_BACKEND_URL, getApiBaseUrl, isCapacitorNative, isElectron, getApiUrl as configGetApiUrl } from '../config/apiConfig';
+import {
+  API_BASE_URL,
+  FALLBACK_BACKEND_URL,
+  PRODUCTION_BACKEND_URL,
+  getApiBaseUrl,
+  getActiveBackendOrigin,
+  setActiveBackendOrigin,
+  hasResolvedFastestBackend,
+  resolveFastestBackendOrigin,
+  isCapacitorNative,
+  isElectron,
+  getApiUrl as configGetApiUrl
+} from '../config/apiConfig';
 export const getApiUrl = configGetApiUrl;
 
 export const getAuthHeaders = async () => {
@@ -24,12 +36,18 @@ export const getAuthHeaders = async () => {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
+  timeout: 12000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+if (typeof window !== 'undefined' && (isCapacitorNative() || isElectron())) {
+  void resolveFastestBackendOrigin().then((origin) => {
+    api.defaults.baseURL = `${origin}/api`;
+  });
+}
 
 
 
@@ -229,7 +247,12 @@ const getFirebaseModule = () => {
 // Asynchronous sub-millisecond request header dispatch
 api.interceptors.request.use(async (config) => {
   if (!(config as any)._triedFallback) {
-    config.baseURL = getApiBaseUrl();
+    if ((isCapacitorNative() || isElectron()) && !hasResolvedFastestBackend()) {
+      const winner = await resolveFastestBackendOrigin();
+      config.baseURL = `${winner}/api`;
+    } else {
+      config.baseURL = getApiBaseUrl();
+    }
   }
   if (config.url && config.url.startsWith('/api/')) {
     config.url = config.url.substring(4);
@@ -386,28 +409,33 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // --- 0. BAILOUT FOR AUTH ROUTES (with Network Error / 404 Auto-Failover) ---
+    // --- 0. FAST FAILOVER ON NETWORK / GATEWAY ERRORS (All routes on Native/Electron, plus Auth routes) ---
     const isAuthRoute = config.url && (config.url.includes('auth/login') || config.url.includes('auth/refresh') || config.url.includes('auth/session'));
-    if (isAuthRoute) {
-      // If error is 401 or 403 (invalid credentials), reject immediately
-      if (error.response && error.response.status !== 404 && error.response.status !== 502 && error.response.status !== 503) {
-        return Promise.reject(error);
-      }
-      // If a pure network error OR 404/502/503 occurred, try alternate backend once
-      if (!config._triedFallback && typeof window !== 'undefined') {
-        config._triedFallback = true;
-        const currentBase = config.baseURL || '';
-        let fallbackBase = `${PRODUCTION_BACKEND_URL}/api`;
-        if (isCapacitorNative() || isElectron()) {
-          fallbackBase = currentBase.includes('10.11.16.250')
-            ? `${FALLBACK_BACKEND_URL}/api`
-            : `${PRODUCTION_BACKEND_URL}/api`;
-        }
-        console.warn(`[AUTH_FAILOVER] Primary auth server returned ${error.response?.status || 'Network Error'}. Retrying via ${fallbackBase}...`);
+    const isNativeHost = isCapacitorNative() || isElectron();
+    const isRetryableFailoverStatus = !error.response || [404, 502, 503, 504].includes(error.response.status);
+    const isExplicitHttpRejection = Boolean(error.response && ![404, 502, 503, 504].includes(error.response.status));
+
+    if (isAuthRoute && error.response && error.response.status !== 404 && error.response.status !== 502 && error.response.status !== 503) {
+      return Promise.reject(error);
+    }
+
+    if ((isAuthRoute || isNativeHost) && !isExplicitHttpRejection && isRetryableFailoverStatus && !config._triedFallback && typeof window !== 'undefined') {
+      config._triedFallback = true;
+      const currentBase = config.baseURL || getApiBaseUrl();
+      const alternateOrigin = currentBase.includes('10.11.16.250')
+        ? FALLBACK_BACKEND_URL
+        : PRODUCTION_BACKEND_URL;
+      if (alternateOrigin && !currentBase.startsWith(alternateOrigin)) {
+        const fallbackBase = `${alternateOrigin}/api`;
+        setActiveBackendOrigin(alternateOrigin);
+        api.defaults.baseURL = fallbackBase;
         config.baseURL = fallbackBase;
+        console.warn(`[API_FAILOVER] Switching from ${currentBase} to ${fallbackBase} for ${config.url}`);
         return api(config);
       }
-      return Promise.reject(error);
+      if (isAuthRoute) {
+        return Promise.reject(error);
+      }
     }
 
     // --- 1. HANDLE AUTHENTICATION FAILURES (401) ---

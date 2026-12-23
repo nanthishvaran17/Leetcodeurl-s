@@ -14,11 +14,11 @@
 let heartbeatTimer: any = null;
 let isPinging = false;
 
-import { PRODUCTION_BACKEND_URL, isCapacitorNative } from '../config/apiConfig';
+import { getActiveBackendOrigin, isCapacitorNative } from '../config/apiConfig';
 
 const getHealthUrl = (): string => {
   if (isCapacitorNative()) {
-    const origin = PRODUCTION_BACKEND_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+    const origin = getActiveBackendOrigin().replace(/\/api\/?$/, '').replace(/\/+$/, '');
     return `${origin}/health`;
   }
 

@@ -24,6 +24,7 @@ export const useDepartmentsQuery = () => {
       return [];
     },
     staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 };
 
@@ -35,6 +36,7 @@ export const useDataQualityQuery = () => {
       return res.data;
     },
     staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 };
 
@@ -45,7 +47,8 @@ export const useSystemHealthQuery = () => {
       const res = await api.get('/system/health');
       return res.data;
     },
-    staleTime: 10 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
   });
 };
 
@@ -56,7 +59,8 @@ export const useSyncStatusQuery = () => {
       const res = await api.get('/sync/status');
       return res.data;
     },
-    staleTime: 5 * 1000, // Frequent polling fallback, or rely on WS
+    staleTime: 15 * 1000,
+    refetchOnWindowFocus: false,
   });
 };
 
@@ -67,7 +71,8 @@ export const useCurrentContestSessionQuery = () => {
       const res = await api.get('/contests/current-session');
       return res.data;
     },
-    staleTime: 15 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       // Auto-poll every 15s when contest is LIVE (Sundays 08:00 - 09:30 AM), otherwise 60s
@@ -83,7 +88,8 @@ export const useContestSessionsListQuery = () => {
       const res = await api.get('/contests/sessions');
       return Array.isArray(res.data) ? res.data : [];
     },
-    staleTime: 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 };
 
@@ -94,7 +100,8 @@ export const usePost930SolversQuery = () => {
       const res = await api.get('/contests/post-930-solvers');
       return res.data;
     },
-    staleTime: 30 * 1000,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 };
 

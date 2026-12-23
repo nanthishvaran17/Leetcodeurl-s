@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState, useRef 
 import { useQueryClient } from '@tanstack/react-query';
 import { LiveEventRouter } from '../services/LiveEventRouter';
 import { useAuth } from './AuthContext';
-import { PRODUCTION_BACKEND_URL } from '../config/apiConfig';
+import { getActiveBackendOrigin, PRODUCTION_BACKEND_URL } from '../config/apiConfig';
 
 export type RealtimeVisualStatus = 'INITIALIZING' | 'LIVE' | 'RECONNECTING' | 'OFFLINE';
 
@@ -76,7 +76,7 @@ export const GlobalWebSocketProvider: React.FC<{ children: React.ReactNode }> = 
       window.location.origin.includes('capacitor://')
     );
 
-    const baseUrl = import.meta.env.VITE_API_URL || (isNative ? PRODUCTION_BACKEND_URL : null);
+    const baseUrl = import.meta.env.VITE_API_URL || (isNative ? getActiveBackendOrigin() : null);
     let wsUrl: string;
 
     if (baseUrl) {
@@ -87,8 +87,9 @@ export const GlobalWebSocketProvider: React.FC<{ children: React.ReactNode }> = 
       const loc = window.location;
       wsUrl = `${loc.protocol === 'https:' ? 'wss:' : 'ws:'}//${loc.host}/ws/leaderboard`;
     } else {
-      const targetHost = PRODUCTION_BACKEND_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-      const protocol = PRODUCTION_BACKEND_URL.startsWith('https') ? 'wss:' : 'ws:';
+      const activeOrigin = getActiveBackendOrigin() || PRODUCTION_BACKEND_URL;
+      const targetHost = activeOrigin.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+      const protocol = activeOrigin.startsWith('https') ? 'wss:' : 'ws:';
       wsUrl = `${protocol}//${targetHost}/ws/leaderboard`;
     }
 

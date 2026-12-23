@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { isCapacitorNative, isElectron, PRODUCTION_BACKEND_URL } from '../config/apiConfig';
+import { getActiveBackendOrigin, isCapacitorNative, isElectron } from '../config/apiConfig';
 
 export interface ContestWSEvent {
   studentId?: number;
@@ -98,7 +98,7 @@ export function useContestWebSocket(options: string | UseContestWebSocketOptions
   const subscribedSessionRef = useRef<number | null>(null);
 
   const getWsUrl = useCallback(() => {
-    const baseUrl = import.meta.env.VITE_API_URL || (isCapacitorNative() || isElectron() ? PRODUCTION_BACKEND_URL : null);
+    const baseUrl = import.meta.env.VITE_API_URL || (isCapacitorNative() || isElectron() ? getActiveBackendOrigin() : null);
     let protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     let host = window.location.host;
     if (baseUrl) {

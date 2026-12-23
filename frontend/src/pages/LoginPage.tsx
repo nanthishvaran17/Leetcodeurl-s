@@ -76,16 +76,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     };
   }, [isDesktopViewport]);
 
-  // Proactive server pre-warm ONLY inside Capacitor native APK (web already hit live origin for index.html)
   useEffect(() => {
-    if (!isCapacitorNative()) return;
-    let active = true;
-    api.get('/health', { timeout: 15000 }).catch(() => {
-      if (active) {
-        api.get('/system/system-health', { timeout: 10000 }).catch(() => { });
-      }
-    });
-    return () => { active = false; };
+    const timer = setTimeout(() => {
+      import('../utils/pagePrefetch').then(({ prefetchRoute }) => {
+        prefetchRoute('dashboard');
+      }).catch(() => { });
+    }, 650);
+    return () => clearTimeout(timer);
   }, []);
 
   // Auth Mode: 'password' | 'otp'
@@ -277,7 +274,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   };
 
   const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, fullName?: string, accessToken?: string) => {
-    // 1. Web / Mobile Chrome: trigger native browser "Save password to Google Password Manager?" prompt cleanly
+    // 1. Web / Mobile Chrome: fire native browser "Save password?" non-blocking so login transition stays instant
     if (!isCapacitorNative()) {
       try {
         const PasswordCredentialCtor = (window as any).PasswordCredential;
@@ -291,15 +288,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             name: fullName || cleanUser,
             ...(iconUrl ? { iconURL: iconUrl } : {}),
           });
-          await Promise.race([
-            navigator.credentials.store(cred).catch(() => null),
-            new Promise((resolve) => setTimeout(resolve, 1000)),
-          ]);
+          void navigator.credentials.store(cred).catch(() => { });
         }
       } catch { }
     }
 
-    // 2. Native Android APK: trigger Google Password Manager Save sheet + OS Autofill commit (for keyboard key strip)
+    // 2. Native Android APK: commit OS Autofill & launch Google Password Manager Save sheet non-blocking (attaches to MainActivity)
     if (rememberMe && cleanUser && cleanPass && isCapacitorNative()) {
       const cm = getAndroidCredentialManager();
       if (cm) {
@@ -315,10 +309,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
               prevFilled.password === cleanPass
             );
             if (!isSameAsAutofilled) {
-              await Promise.race([
-                cm.savePassword({ username: cleanUser, password: cleanPass }).catch(() => null),
-                new Promise((resolve) => setTimeout(resolve, 12000)),
-              ]);
+              void cm.savePassword({ username: cleanUser, password: cleanPass }).catch(() => null);
             }
           }
         } catch { }
@@ -418,7 +409,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         const loginRes = await api.post('/auth/login', {
           username: fallbackUser.trim().toLowerCase(),
           password: fallbackPass,
-        }, { timeout: 60000 });
+        }, { timeout: 15000 });
 
         if (loginRes.data?.require_2fa) {
           setTwoFactorPending(true);
@@ -509,7 +500,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       const loginRes = await api.post('/auth/login', {
         username: savedUser.toLowerCase(),
         password: savedPass,
-      }, { timeout: 60000 });
+      }, { timeout: 15000 });
 
       if (loginRes.data?.require_2fa) {
         setTwoFactorPending(true);
@@ -629,7 +620,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       const res = await api.post('/auth/login', {
         username: cleanUser.toLowerCase(),
         password: cleanPass
-      }, { timeout: 60000 });
+      }, { timeout: 15000 });
 
       if (res.data?.require_2fa) {
         setTwoFactorPending(true);
