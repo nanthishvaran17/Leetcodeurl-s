@@ -333,16 +333,13 @@ def _get_base_site_url() -> str:
     raw = (
         os.environ.get("BASE_SITE_URL")
         or os.environ.get("FRONTEND_ORIGIN")
-        or getattr(settings, "FRONTEND_ORIGIN", "https://nandha-leetcode.duckdns.org")
+        or getattr(settings, "FRONTEND_ORIGIN", "http://10.11.16.250")
     )
     candidates = [c.strip().rstrip("/") for c in str(raw or "").split(",") if c.strip()]
     for cand in candidates:
-        if cand.startswith("https://") and "localhost" not in cand and "127.0.0.1" not in cand:
+        if cand.startswith(("https://", "http://")) and "localhost" not in cand and "127.0.0.1" not in cand:
             return cand
-    for cand in candidates:
-        if not re.match(r"^https?://\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$", cand):
-            return cand
-    return "https://nandha-leetcode.duckdns.org"
+    return "http://10.11.16.250"
 
 
 def _is_test_environment() -> bool:

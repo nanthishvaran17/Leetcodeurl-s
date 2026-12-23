@@ -256,7 +256,7 @@ const DEFAULT_SAMPLE_VARS: Record<string, string> = {
   total_solves: '87',
   avg_solves: '1.93',
   benchmark_section: '',
-  portal_url: 'https://nandha-leetcode.duckdns.org/',
+  portal_url: 'http://10.11.16.250/',
   solvers_list: `*STUDENT SOLVERS DIRECTORY*
 ----------------------------------------
 *4/4 SOLVERS (ALL PROBLEMS SOLVED):*

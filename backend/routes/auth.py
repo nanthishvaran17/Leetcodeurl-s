@@ -247,6 +247,8 @@ def create_server_admin_session(db: Session, user: User, request: Request, respo
     # Set HttpOnly, SameSite=Lax cookie on response
     cookie_name = getattr(settings, "SESSION_COOKIE_NAME", "admin_session_token")
     max_age_sec = getattr(settings, "SESSION_EXPIRE_MINUTES", 60) * 60
+    forwarded_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    is_https_request = (getattr(request.url, "scheme", "") == "https") or (forwarded_proto == "https")
 
     response.set_cookie(
         key=cookie_name,
@@ -256,7 +258,7 @@ def create_server_admin_session(db: Session, user: User, request: Request, respo
         path="/",
         httponly=True,
         samesite="lax",
-        secure=(settings.ENVIRONMENT == 'production')
+        secure=(settings.ENVIRONMENT == 'production' and is_https_request)
     )
 
     return raw_token, s_id
@@ -329,11 +331,11 @@ def validate_csrf_origin(request: Request):
 
     # Core Production & App origins
     allowed_origins = [
+        "http://10.11.16.250",
+        "https://10.11.16.250",
         "https://leetcodeurl-s-roan.vercel.app",
         "https://nandha-leetcode.duckdns.org",
         "http://nandha-leetcode.duckdns.org",
-        "http://13.53.231.6",
-        "https://13.53.231.6",
         "capacitor://localhost",
         "ionic://localhost",
         "http://localhost",

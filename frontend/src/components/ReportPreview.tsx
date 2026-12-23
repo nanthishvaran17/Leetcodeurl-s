@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Download, FileText, FileSpreadsheet, RefreshCw, X, AlertTriangle, Layers, Award, CheckCircle2, UserCheck, Users, HelpCircle, Filter, Building2, GraduationCap, Target, Printer, ShieldCheck, TrendingUp, UserX, Clock, Share2, MoreHorizontal, ChevronUp, ChevronDown, Check, Copy, Trophy } from 'lucide-react';
 
 import api from '../services/api';
+import { getPortalUrl } from '../config/apiConfig';
 import { formatContestRating } from '../utils/ratingUtils';
 
 import { FullScreenLoadingOverlay } from './ui/FullScreenLoadingOverlay';
@@ -3798,7 +3799,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
         absentees_list: buildAbsenteesBlock(),
 
-        portal_url: 'https://nandha-leetcode.duckdns.org/',
+        portal_url: getPortalUrl('/'),
 
       });
 
@@ -3824,7 +3825,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     }
 
-    text += `----------------------------------------\n*Portal:* https://nandha-leetcode.duckdns.org/`;
+    text += `----------------------------------------\n*Portal:* ${getPortalUrl('/')}`;
 
     return text.trim();
 

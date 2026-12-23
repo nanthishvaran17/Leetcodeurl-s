@@ -615,7 +615,7 @@ class NotificationService:
             fcm_dispatched = 0
             if FIREBASE_ADMIN_AVAILABLE and messaging and firebase_admin and firebase_admin._apps:
                 is_high_priority = eff_priority in ("high", "critical")
-                base_site_url = os.environ.get("BASE_SITE_URL", "https://nandha-leetcode.duckdns.org").rstrip("/")
+                base_site_url = os.environ.get("BASE_SITE_URL", os.environ.get("FRONTEND_ORIGIN", "http://10.11.16.250")).rstrip("/")
                 fcm_link = eff_route if eff_route.startswith("http") else f"{base_site_url}{eff_route}"
                 
                 is_global = (recipient_scope or "").upper() in ("ALL", "GLOBAL")
@@ -900,7 +900,7 @@ class NotificationService:
                             """
                             action_btn = None
                             if eff_route:
-                                base_site_url = os.environ.get("BASE_SITE_URL", "https://nandha-leetcode.duckdns.org").rstrip("/")
+                                base_site_url = os.environ.get("BASE_SITE_URL", os.environ.get("FRONTEND_ORIGIN", "http://10.11.16.250")).rstrip("/")
                                 full_url = f"{base_site_url}{eff_route}" if not eff_route.startswith("http") else eff_route
                                 action_btn = f'<a href="{full_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 24px; text-decoration:none; border-radius:6px; font-weight:bold;">View in System</a>'
                             

@@ -297,7 +297,7 @@ def _replace_inline_logo_with_public_url(html_body: str) -> str:
     """Rewrites the logo CID to the optimized self-hosted PNG for providers without inline images."""
     if not html_body or "cid:nec_logo.png" not in html_body:
         return html_body
-    base_origin = (os.environ.get("FRONTEND_URL") or getattr(settings, "FRONTEND_ORIGIN", "") or "https://nandha-leetcode.duckdns.org").rstrip("/")
+    base_origin = (os.environ.get("FRONTEND_URL") or getattr(settings, "FRONTEND_ORIGIN", "") or "http://10.11.16.250").rstrip("/")
     return html_body.replace("cid:nec_logo.png", f"{base_origin}/email_logo.png")
 
 
@@ -1448,7 +1448,7 @@ LeetCode Weekly Performance Tracker • OFFICIAL ADMINISTRATOR PORTAL
 YOUR DEVELOPER STUDIO VERIFICATION CODE:
 {otp}
 
-Enter this verification code at https://nandha-leetcode.duckdns.org/admin to unlock and immediately open Developer Studio [LIVE].
+Enter this verification code at {(getattr(settings, "FRONTEND_ORIGIN", "") or "http://10.11.16.250").rstrip("/")}/admin to unlock and immediately open Developer Studio [LIVE].
 
 - This code expires in 5 minutes.
 - This code can only be used once.
@@ -2048,8 +2048,8 @@ def build_institutional_email_body(
             <p style="font-size: 12px; color: #64748b;">The attached official reports (Excel, PDF, Word, CSV) were generated from the finalized official snapshot.</p>
 
             <div style="text-align: center; margin: 24px 0 18px 0;">
-                <a href="https://nandha-leetcode.duckdns.org/" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 12px 26px; border-radius: 6px; font-weight: bold; font-size: 14px;">Open Live Portal</a>
-                <p style="margin: 10px 0 0 0; font-size: 12px; color: #475569;">Portal Link: <a href="https://nandha-leetcode.duckdns.org/" style="color: #2563eb;">https://nandha-leetcode.duckdns.org/</a></p>
+                <a href="{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').rstrip('/')}/" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 12px 26px; border-radius: 6px; font-weight: bold; font-size: 14px;">Open Live Portal</a>
+                <p style="margin: 10px 0 0 0; font-size: 12px; color: #475569;">Portal Link: <a href="{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').rstrip('/')}/" style="color: #2563eb;">{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').rstrip('/')}/</a></p>
             </div>
 
             <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
@@ -2435,7 +2435,7 @@ def send_manual_report_email(
     {sig_html}
     """
 
-    portal_base = (getattr(settings, "FRONTEND_ORIGIN", None) or "https://nandha-leetcode.duckdns.org").strip().rstrip("/")
+    portal_base = (getattr(settings, "FRONTEND_ORIGIN", None) or "http://10.11.16.250").strip().rstrip("/")
     portal_url = f"{portal_base}/"
     cta_text = tpl["cta_label"] or "Open Live Portal"
     action_btn = f'<a href="{portal_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 26px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">{cta_text}</a>'

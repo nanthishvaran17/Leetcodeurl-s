@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { API_BASE_URL, getApiBaseUrl, isCapacitorNative, isElectron, getApiUrl as configGetApiUrl } from '../config/apiConfig';
+import { API_BASE_URL, FALLBACK_BACKEND_URL, PRODUCTION_BACKEND_URL, getApiBaseUrl, isCapacitorNative, isElectron, getApiUrl as configGetApiUrl } from '../config/apiConfig';
 export const getApiUrl = configGetApiUrl;
 
 export const getAuthHeaders = async () => {
@@ -397,9 +397,11 @@ api.interceptors.response.use(
       if (!config._triedFallback && typeof window !== 'undefined') {
         config._triedFallback = true;
         const currentBase = config.baseURL || '';
-        let fallbackBase = 'https://nandha-leetcode.duckdns.org/api';
+        let fallbackBase = `${PRODUCTION_BACKEND_URL}/api`;
         if (isCapacitorNative() || isElectron()) {
-          fallbackBase = currentBase.includes('duckdns.org') ? 'http://13.53.231.6/api' : 'https://nandha-leetcode.duckdns.org/api';
+          fallbackBase = currentBase.includes('10.11.16.250')
+            ? `${FALLBACK_BACKEND_URL}/api`
+            : `${PRODUCTION_BACKEND_URL}/api`;
         }
         console.warn(`[AUTH_FAILOVER] Primary auth server returned ${error.response?.status || 'Network Error'}. Retrying via ${fallbackBase}...`);
         config.baseURL = fallbackBase;

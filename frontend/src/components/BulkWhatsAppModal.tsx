@@ -13,6 +13,7 @@ import { WHATSAPP_TEMPLATES } from './StudentWhatsAppModal';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
 import api, { clearApiCache } from '../services/api';
+import { getPortalUrl } from '../config/apiConfig';
 import { studentLiveStore } from '../stores/studentLiveStore';
 import { clearAllStudentCaches } from '../utils/rosterCache';
 import {
@@ -313,7 +314,7 @@ ${staffDesignation} | நந்தா பொறியியல் கல்ல�
 பயிற்சி மற்றும் வேலைவாய்ப்புப் பிரிவு (Training & Placement Cell)
 நந்தா பொறியியல் கல்லூரி (தன்னாட்சி) / Nandha Engineering College (Autonomous)
 ஈரோடு - 638 052, தமிழ்நாடு
-வலைத்தளம்: https://nandha-leetcode.duckdns.org/`
+வலைத்தளம்: ${getPortalUrl('/')}`
       : `${finalMsg}
 
 --------------------------------------------------
@@ -332,7 +333,7 @@ ${staffDesignation} | Nandha Engineering College (Autonomous)
 Training & Placement Cell | Faculty Mentorship Team
 Nandha Engineering College (Autonomous)
 Erode - 638 052, Tamil Nadu
-Portal: https://nandha-leetcode.duckdns.org/`;
+Portal: ${getPortalUrl('/')}`;
 
     const body = encodeURIComponent(emailBodyText);
     const email = (currentStudent as any).email || (currentStudent as any).student_email || (currentStudent.reg_no ? `${currentStudent.reg_no.toLowerCase().trim()}@nandhaengg.org` : '');
@@ -360,8 +361,8 @@ Portal: https://nandha-leetcode.duckdns.org/`;
     const tpl = WHATSAPP_TEMPLATES.find(t => t.id === selectedTemplateId) || WHATSAPP_TEMPLATES[0];
     const subject = encodeURIComponent(`[Nandha Engineering College] LeetCode Mentoring Announcement: ${lang === 'ta' && tpl.titleTa ? tpl.titleTa : tpl.title}`);
     const broadcastSignOff = lang === 'ta'
-      ? `\n\n--------------------------------------------------\nஅன்புடன் / Warm Regards,\nபயிற்சி மற்றும் வேலைவாய்ப்புப் பிரிவு (Training & Placement Cell)\nநந்தா பொறியியல் கல்லூரி (தன்னாட்சி) / Nandha Engineering College\nவலைத்தளம்: https://nandha-leetcode.duckdns.org/`
-      : `\n\n--------------------------------------------------\nWarm Regards,\nTraining & Placement Cell | Faculty Mentorship Team\nNandha Engineering College (Autonomous)\nPortal: https://nandha-leetcode.duckdns.org/`;
+      ? `\n\n--------------------------------------------------\nஅன்புடன் / Warm Regards,\nபயிற்சி மற்றும் வேலைவாய்ப்புப் பிரிவு (Training & Placement Cell)\nநந்தா பொறியியல் கல்லூரி (தன்னாட்சி) / Nandha Engineering College\nவலைத்தளம்: ${getPortalUrl('/')}`
+      : `\n\n--------------------------------------------------\nWarm Regards,\nTraining & Placement Cell | Faculty Mentorship Team\nNandha Engineering College (Autonomous)\nPortal: ${getPortalUrl('/')}`;
     const body = encodeURIComponent(formatBroadcastMessage() + broadcastSignOff);
     const bccList = allStudentEmails.join(',');
     window.open(`mailto:?bcc=${encodeURIComponent(bccList)}&subject=${subject}&body=${body}`, '_blank');

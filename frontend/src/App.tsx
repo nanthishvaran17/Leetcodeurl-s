@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { ChevronDown } from 'lucide-react';
 import type { StudentData } from './components/LeaderboardTable';
 import api, { logActivity, clearApiCache } from './services/api';
+import { PRODUCTION_BACKEND_URL } from './config/apiConfig';
 import { useQueryClient } from '@tanstack/react-query';
 import { clearAllStudentCaches } from './utils/rosterCache';
 import { clearContestCache } from './services/contestCache';
@@ -1958,7 +1959,7 @@ export const App: React.FC = () => {
     // If loaded on Firebase Hosting (where there is no live Python backend or SQLite DB), redirect to authoritative production host
     if (typeof window !== 'undefined' && window.location.hostname.includes('web.app')) {
       const search = window.location.search || '';
-      window.location.replace(`https://nandha-leetcode.duckdns.org${effectivePath}${search}`);
+      window.location.replace(`${PRODUCTION_BACKEND_URL}${effectivePath}${search}`);
       return null;
     }
     const matchedPrefix = verifyPrefixes.find(p => effectivePath.startsWith(p));

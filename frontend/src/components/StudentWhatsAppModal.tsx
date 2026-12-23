@@ -7,6 +7,7 @@ import { FacultyActionItem } from '../services/intelligenceService';
 import { useAuth } from '../context/AuthContext';
 import { SwipeHandle } from './SwipeHandle';
 import api, { clearApiCache } from '../services/api';
+import { getPortalUrl } from '../config/apiConfig';
 import { studentLiveStore } from '../stores/studentLiveStore';
 import { clearAllStudentCaches } from '../utils/rosterCache';
 import {
@@ -334,7 +335,7 @@ ${staffDesignation} | நந்தா பொறியியல் கல்ல�
 பயிற்சி மற்றும் வேலைவாய்ப்புப் பிரிவு (Training & Placement Cell)
 நந்தா பொறியியல் கல்லூரி (தன்னாட்சி) / Nandha Engineering College (Autonomous)
 ஈரோடு - 638 052, தமிழ்நாடு
-வலைத்தளம்: https://nandha-leetcode.duckdns.org/`
+வலைத்தளம்: ${getPortalUrl('/')}`
       : `${editableMessage}
 
 --------------------------------------------------
@@ -353,7 +354,7 @@ ${staffDesignation} | Nandha Engineering College (Autonomous)
 Training & Placement Cell | Faculty Mentorship Team
 Nandha Engineering College (Autonomous)
 Erode - 638 052, Tamil Nadu
-Portal: https://nandha-leetcode.duckdns.org/`;
+Portal: ${getPortalUrl('/')}`;
 
     const body = encodeURIComponent(emailBodyText);
     const targetEmail = studentEmail || '';

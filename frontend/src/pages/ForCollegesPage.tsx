@@ -15,6 +15,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import api from '../services/api';
+import { getPortalUrl } from '../config/apiConfig';
 import { useAuth } from '../context/AuthContext';
 
 export const ForCollegesPage: React.FC = () => {
@@ -134,7 +135,7 @@ Key Benefits for Your Institution:
 
 We are pleased to offer a complimentary 14-day institutional pilot for your college.
 
-Live Demo: https://nandha-leetcode.duckdns.org/#/for-colleges
+Live Demo: ${getPortalUrl('/#/for-colleges')}
 
 Warm regards,
 Institutional Partnerships Team
@@ -155,7 +156,7 @@ Nandha Engineering College - placements@nandhaengg.org`;
 
 தங்கள் கல்லூரிக்கு 14 நாட்கள் இலவச முன்னோட்ட அனுமதி (Free 14-Day Pilot) வழங்க தயாராக உள்ளோம்.
 
-நேரடி டெமோ பார்வை: https://nandha-leetcode.duckdns.org/#/for-colleges
+நேரடி டெமோ பார்வை: ${getPortalUrl('/#/for-colleges')}
 
 நன்றியுடன்,
 LeetCode Intelligence Team
@@ -561,7 +562,7 @@ Nandha Engineering College - placements@nandhaengg.org`;
                   </div>
                 ) : leadsList.length === 0 ? (
                   <div className="text-center py-8 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    No institutional leads registered yet. Share <span className="text-brand-600 dark:text-brand-400">https://nandha-leetcode.duckdns.org/#/for-colleges</span> with partner institutions.
+                    No institutional leads registered yet. Share <span className="text-brand-600 dark:text-brand-400">{getPortalUrl('/#/for-colleges')}</span> with partner institutions.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">

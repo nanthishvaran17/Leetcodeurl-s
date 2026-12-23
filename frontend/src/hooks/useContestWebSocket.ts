@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { isCapacitorNative, isElectron, PRODUCTION_BACKEND_URL } from '../config/apiConfig';
 
 export interface ContestWSEvent {
   studentId?: number;
@@ -97,8 +98,13 @@ export function useContestWebSocket(options: string | UseContestWebSocketOptions
   const subscribedSessionRef = useRef<number | null>(null);
 
   const getWsUrl = useCallback(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.host;
+    const baseUrl = import.meta.env.VITE_API_URL || (isCapacitorNative() || isElectron() ? PRODUCTION_BACKEND_URL : null);
+    let protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    let host = window.location.host;
+    if (baseUrl) {
+      protocol = baseUrl.startsWith('https') ? 'wss:' : 'ws:';
+      host = baseUrl.replace(/^https?:\/\//, '').replace(/\/api\/?$/, '').replace(/\/+$/, '');
+    }
     const token = localStorage.getItem('token') || localStorage.getItem('auth_token') || sessionStorage.getItem('token');
     const query = token ? `?token=${encodeURIComponent(token)}` : '';
     return `${protocol}//${host}/ws/contest/${targetId}${query}`;

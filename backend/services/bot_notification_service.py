@@ -84,7 +84,7 @@ class BotNotificationService:
     ) -> str:
         """Formats faculty daily 1:20 mentoring digest."""
         at_risk_str = "\n".join([f" • {name}" for name in at_risk_names]) if at_risk_names else " • இல்லை (அனைவரும் சுறுசுறுப்பாக உள்ளனர்)"
-        portal_base = os.environ.get("FRONTEND_ORIGIN", "https://nandha-leetcode.duckdns.org").rstrip("/")
+        portal_base = os.environ.get("FRONTEND_ORIGIN", "http://10.11.16.250").rstrip("/")
         return (
             f" FACULTY DAILY DIGEST: வணக்கம் {faculty_name},\n\n"
             f"உங்கள் 1:20 வழிகாட்டுதலில் உள்ள {total_mentees} மாணவர்களில்:\n"

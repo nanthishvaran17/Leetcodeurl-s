@@ -270,7 +270,7 @@ const authenticateWithGoogleMobile = async (): Promise<GoogleAuthResult> => {
   const { Browser } = await import('@capacitor/browser');
 
   const scheme = 'org.nandhaengg.leetcodesync';
-  let bridgeBase = 'https://nandha-leetcode.duckdns.org';
+  let bridgeBase = 'http://10.11.16.250';
   if (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost')) {
     bridgeBase = window.location.origin;
   }

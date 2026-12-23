@@ -5,7 +5,7 @@ Latest Release: **v4.9.2 (VersionCode 130)**
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,754,647` bytes / `17.75 MB`, SHA-256: `D2B16D630DF85EDB5D1C036310BDD8182EAD4450DF8BDF4A926FBE640E8CDD12`)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,134,830` bytes / `16.13 MB`, SHA-256: `9006FAE2A6367F15EE298357A3AE0BC158557149152AE769D2C60C20A14E52F4`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,135,029` bytes / `16.14 MB`, SHA-256: `D265F26A20B29550EB0DC4D84DAD2C435E149DE089746066030FE04FA024E3DA`)
 - **Direct Download Links:**
   - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.2/Nandha-LeetCode-PlayStore-Release.aab)
   - [Nandha_LeetCode_Intelligence_v4.9.2_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.2/Nandha_LeetCode_Intelligence_v4.9.2_latest.apk)
@@ -13,6 +13,7 @@ Latest Release: **v4.9.2 (VersionCode 130)**
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
 ### Changelog v4.9.2 (Latest Production — Build 130 Play Store Release)
+- **🏫 College Campus Server Migration (`http://10.11.16.250`) (`apiConfig.ts`, `auth.py`, `main.py`, `csrf_middleware.py`, `network_security_config.xml`, `AndroidManifest.xml`, `scripts/deploy_college_server.sh`)**: Switched primary backend, CORS/CSRF allowlists, dynamic session cookie HTTPS detection, WebSocket resolution, email/report portal URLs, and Android cleartext network config (`10.11.16.250`) to the College Campus Server, and added one-command Nginx + systemd + AWS backup restore deployment script.
 - **🛡️ Google Play Store User Data Compliance (`LoginPage.tsx`, `AccountProfileSettings.tsx`)**: Added clickable in-app **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`) links directly in both desktop & mobile Sign-In footers (accessible before login) and inside **Settings → Privacy & Permissions** (`Legal & Data Policy` card), routing seamlessly inside Capacitor WebView with clean Back navigation.
 - **📦 Signed Play Store AAB & Release APK v4.9.2 (Build 130)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled `assembleRelease` & `bundleRelease` (`targetSdkVersion 36`, `minSdkVersion 24`, `versionCode 130`, `versionName 4.9.2`, R8/ProGuard active, 0 native `.so` libs / 16 KB compliant), signed with `nandha-release-key.jks` (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
 

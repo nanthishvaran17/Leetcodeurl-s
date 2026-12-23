@@ -3294,11 +3294,12 @@ def trigger_weekly_email_dispatch(
 
     import datetime
     subject = f"Weekly LeetCode Performance Report - {datetime.date.today().strftime('%d.%m.%Y')}"
+    _portal_url = (os.environ.get("FRONTEND_ORIGIN") or os.environ.get("FRONTEND_URL") or "http://10.11.16.250").rstrip("/") + "/"
     body = f"""
     <h2>Nandha Engineering College - LeetCode Weekly Performance Report</h2>
     <p>Dear Management / Coordinator,</p>
     <p>Please find attached the latest weekly LeetCode performance report workbooks, contest matrix, and executive PDF summary for NANDHA ENGINEERING COLLEGE.</p>
-    <p><strong>Live Portal:</strong> <a href="https://nandha-leetcode.duckdns.org/">https://nandha-leetcode.duckdns.org/</a></p>
+    <p><strong>Live Portal:</strong> <a href="{_portal_url}">{_portal_url}</a></p>
     <br/>
     <p>Target Recipients: {', '.join(recipients)}</p>
     <p>Regards,<br/><b>LeetCode Automated Platform</b></p>

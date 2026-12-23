@@ -272,7 +272,7 @@ def build_normalized_forensic_report(
     # Sync / Provision CertificateRecord in Database for public resolver consistency
     try:
         existing_cert: Any = db.query(CertificateRecord).filter(CertificateRecord.verification_id == final_trace_id).first()
-        frontend_url = os.getenv("FRONTEND_URL", "https://nandha-leetcode.duckdns.org").rstrip("/")
+        frontend_url = os.getenv("FRONTEND_URL", os.getenv("FRONTEND_ORIGIN", "http://10.11.16.250")).rstrip("/")
         ver_url = f"{frontend_url}/verify/{final_trace_id}"
 
         if existing_cert:

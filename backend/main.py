@@ -371,16 +371,16 @@ AI_CATALOG_DATA = {
     "specVersion": "1.0",
     "host": {
         "displayName": "Nandha Engineering College (Autonomous)",
-        "identifier": "did:web:nandha-leetcode.duckdns.org",
-        "documentationUrl": "https://nandha-leetcode.duckdns.org/docs",
-        "logoUrl": "https://nandha-leetcode.duckdns.org/pwa-512x512.png"
+        "identifier": f"did:web:{getattr(settings, 'PRODUCTION_DOMAIN', '10.11.16.250')}",
+        "documentationUrl": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/docs",
+        "logoUrl": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/pwa-512x512.png"
     },
     "entries": [
         {
             "identifier": "urn:air:nandhaengg.org:api:leetcode-tracker",
             "displayName": "Nandha LeetCode Tracker & Contest Intelligence API",
             "type": "application/json",
-            "url": "https://nandha-leetcode.duckdns.org/api/public/stats",
+            "url": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/api/public/stats",
             "description": "Provides real-time contest leaderboard, student analytics, and attendance telemetry.",
             "tags": ["education", "coding", "analytics", "leaderboard", "leetcode"],
             "representativeQueries": [
@@ -393,7 +393,7 @@ AI_CATALOG_DATA = {
             "identifier": "urn:air:nandhaengg.org:doc:llms-txt",
             "displayName": "Nandha Platform Documentation for LLMs",
             "type": "text/markdown",
-            "url": "https://nandha-leetcode.duckdns.org/llms.txt",
+            "url": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/llms.txt",
             "description": "Comprehensive institutional architecture and agent discovery manual.",
             "tags": ["documentation", "llms", "guide"],
             "representativeQueries": [
@@ -1011,7 +1011,7 @@ def direct_download_latest_apk():
     if not apk_files:
         from fastapi.responses import RedirectResponse
         return RedirectResponse(
-            url="https://nandha-leetcode.duckdns.org/nandha-leetcode-tracker-latest.apk",
+            url=f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/nandha-leetcode-tracker-latest.apk",
             status_code=307
         )
 
@@ -1085,11 +1085,11 @@ async def add_performance_monitoring_middleware(request, call_next):
 
 # CORS Configuration
 origins = [
+    "http://10.11.16.250",
+    "https://10.11.16.250",
     "https://leetcodeurl-s-roan.vercel.app",
     "https://nandha-leetcode.duckdns.org",
     "http://nandha-leetcode.duckdns.org",
-    "http://13.53.231.6",
-    "https://13.53.231.6",
     "http://localhost:5173",
     "http://localhost:3000",
     "http://127.0.0.1:5173",
@@ -1118,7 +1118,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=4)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_origin_regex=r"https://(leetcodeurl-s|nandha-leetcode)[a-zA-Z0-9-]*\.(vercel\.app|web\.app|firebaseapp\.com|duckdns\.org)|https://.*\.nandhaengg\.org|http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2[0-9]|3[01])\.\d+\.\d+)(:\d+)?|https?://13\.53\.231\.6(:\d+)?",
+    allow_origin_regex=r"https://(leetcodeurl-s|nandha-leetcode)[a-zA-Z0-9-]*\.(vercel\.app|web\.app|firebaseapp\.com|duckdns\.org)|https://.*\.nandhaengg\.org|https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2[0-9]|3[01])\.\d+\.\d+)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -1247,8 +1247,8 @@ _STATIC_SECURITY_HEADER_TUPLES = (
         b"script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://apis.google.com https://*.firebaseapp.com; "
         b"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
         b"font-src 'self' https://fonts.gstatic.com data:; "
-        b"img-src 'self' data: https: blob: https://cdn.jsdelivr.net https://fastapi.tiangolo.com; "
-        b"connect-src 'self' https: wss: ws:; "
+        b"img-src 'self' data: http://10.11.16.250 https: blob: https://cdn.jsdelivr.net https://fastapi.tiangolo.com; "
+        b"connect-src 'self' http://10.11.16.250 ws://10.11.16.250 https: wss: ws:; "
         b"frame-ancestors 'self';"
     ),
 )
@@ -2045,7 +2045,7 @@ def download_android_apk_endpoint():
             )
 
     return RedirectResponse(
-        url="https://nandha-leetcode.duckdns.org/nandha-leetcode.apk",
+        url=f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/nandha-leetcode.apk",
         status_code=307
     )
 
@@ -2727,7 +2727,7 @@ def root_landing_page(request: Request, format: Optional[str] = None):
             </p>
 
             <div class="cta-group">
-                <a href="https://nandha-leetcode.duckdns.org/" target="_blank" class="btn btn-primary">
+                <a href="/" target="_blank" class="btn btn-primary">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                     Launch Web Dashboard
                 </a>

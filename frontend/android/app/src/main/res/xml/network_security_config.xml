@@ -21,7 +21,12 @@
         <domain includeSubdomains="true">127.0.0.1</domain>
     </domain-config>
 
-    <!-- Production backend — HTTPS only, system CAs -->
+    <!-- College Campus Server HTTP/LAN endpoint -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.11.16.250</domain>
+    </domain-config>
+
+    <!-- Production domains — HTTPS only, system CAs -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">nandha-leetcode.duckdns.org</domain>
         <domain includeSubdomains="true">nandhaengg.org</domain>

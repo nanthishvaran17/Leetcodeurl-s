@@ -8,9 +8,25 @@ const RAW_ENV_URL = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BA
 
 export const PRODUCTION_BACKEND_URL = RAW_ENV_URL
   ? RAW_ENV_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '')
-  : 'https://nandha-leetcode.duckdns.org'; // Primary production backend (HTTPS)
+  : 'http://10.11.16.250'; // College Production Server Primary Endpoint
 
-export const FALLBACK_BACKEND_URL = 'http://13.53.231.6'; // Direct AWS EC2 fallback if DuckDNS encounters DNS issues
+export const FALLBACK_BACKEND_URL = 'https://nandha-leetcode.duckdns.org'; // Optional external HTTPS fallback if configured
+
+export const getPortalUrl = (path = '/'): string => {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.origin &&
+    !window.location.protocol.startsWith('capacitor') &&
+    !window.location.protocol.startsWith('ionic') &&
+    !window.location.protocol.startsWith('file') &&
+    !window.location.protocol.startsWith('app') &&
+    !['localhost', '127.0.0.1'].includes(window.location.hostname)
+  ) {
+    return `${window.location.origin.replace(/\/+$/, '')}${cleanPath}`;
+  }
+  return `${PRODUCTION_BACKEND_URL}${cleanPath}`;
+};
 
 
 
@@ -50,7 +66,7 @@ export const getApiBaseUrl = (): string => {
     // On Capacitor Android/iOS, localhost (127.0.0.1) points to the phone itself, not the backend server.
     // Automatically redirect to the production backend so mobile devices never encounter ECONNREFUSED.
     if (isCapacitorNative() && (base.includes('localhost') || base.includes('127.0.0.1'))) {
-      base = 'https://nandha-leetcode.duckdns.org';
+      base = 'http://10.11.16.250';
     }
     return `${base}/api`;
   }
