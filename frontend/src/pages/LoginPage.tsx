@@ -1925,6 +1925,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
               <p className="copyright-line">
                 &copy; 2026 Nandha Engineering College. All rights reserved.
               </p>
+              <div className="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400 my-1">
+                <a
+                  href="/privacy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.history.pushState({ legalPage: '/privacy' }, '', '/privacy');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }}
+                  className="hover:text-blue-600 dark:hover:text-blue-400 underline underline-offset-2 transition-colors cursor-pointer"
+                >
+                  Privacy Policy
+                </a>
+                <span aria-hidden="true">·</span>
+                <a
+                  href="/terms"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.history.pushState({ legalPage: '/terms' }, '', '/terms');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }}
+                  className="hover:text-blue-600 dark:hover:text-blue-400 underline underline-offset-2 transition-colors cursor-pointer"
+                >
+                  Terms of Service
+                </a>
+              </div>
               <p className="tagline-line">
                 LEARN | SERVE | SUCCEED
               </p>
@@ -1939,6 +1964,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         <p className="copyright-line">
           &copy; 2026 Nandha Engineering College. All rights reserved.
         </p>
+        <div className="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400 my-1">
+          <a
+            href="/privacy"
+            onClick={(e) => {
+              e.preventDefault();
+              window.history.pushState({ legalPage: '/privacy' }, '', '/privacy');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            }}
+            className="hover:text-blue-600 dark:hover:text-blue-400 underline underline-offset-2 transition-colors cursor-pointer"
+          >
+            Privacy Policy
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/terms"
+            onClick={(e) => {
+              e.preventDefault();
+              window.history.pushState({ legalPage: '/terms' }, '', '/terms');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            }}
+            className="hover:text-blue-600 dark:hover:text-blue-400 underline underline-offset-2 transition-colors cursor-pointer"
+          >
+            Terms of Service
+          </a>
+        </div>
         <p className="tagline-line">
           LEARN | SERVE | SUCCEED
         </p>

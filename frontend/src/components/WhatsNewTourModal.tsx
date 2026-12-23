@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { triggerHaptic } from '../utils/haptics';
 
-export const APP_RELEASE_VERSION = '4.9.1';
-export const APP_RELEASE_BUILD = 129;
+export const APP_RELEASE_VERSION = '4.9.2';
+export const APP_RELEASE_BUILD = 130;
 const WHATS_NEW_SEEN_KEY = 'nec_whats_new_seen_version';
 
 interface WhatsNewTourModalProps {

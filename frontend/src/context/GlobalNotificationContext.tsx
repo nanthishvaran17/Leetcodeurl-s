@@ -170,7 +170,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
       await api.post('/notifications/register-device', {
         device_token: fcmToken,
         platform: resolvedPlatform,
-        app_version: '4.9.1'
+        app_version: '4.9.2'
       });
       console.log('[FCM] Device token registered successfully on backend database');
       return true;

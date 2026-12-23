@@ -5585,6 +5585,57 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
+                      {/* 3.5. Legal & Privacy Policy Documents */}
+                      <div className="bg-white/95 dark:bg-[#16191F] rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 dark:border-white/[0.08] shadow-sm space-y-3.5">
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-3 gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20">
+                              <ShieldCheck className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider truncate">
+                                Legal &amp; Data Policy
+                              </h3>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate">
+                                Privacy Policy, Data Safety &amp; Terms of Service
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              window.history.pushState({ legalPage: '/privacy' }, '', '/privacy');
+                              window.dispatchEvent(new PopStateEvent('popstate'));
+                            }}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-[#1C2029] dark:hover:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08] text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between transition-colors cursor-pointer"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <ShieldCheck className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                              <span>Privacy Policy</span>
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              window.history.pushState({ legalPage: '/terms' }, '', '/terms');
+                              window.dispatchEvent(new PopStateEvent('popstate'));
+                            }}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-[#1C2029] dark:hover:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08] text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between transition-colors cursor-pointer"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                              <span>Terms of Service</span>
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                          </button>
+                        </div>
+                      </div>
+
                       {/* 4. Danger Zone: Permanent Account Deletion */}
                       <DeleteAccountPanel notify={notify} />
 

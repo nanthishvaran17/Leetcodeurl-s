@@ -2290,11 +2290,11 @@ export const AppPreferencesTab: React.FC<AppPreferencesTabProps> = React.memo(
                   What&apos;s New &amp; Getting Started Guide
                 </h4>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
-                  v4.9.1
+                  v4.9.2
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Review new v4.9.1 features, where tools are located, and quick workspace settings.
+                Review new v4.9.2 features, where tools are located, and quick workspace settings.
               </p>
             </div>
           </div>
