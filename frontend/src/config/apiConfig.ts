@@ -10,7 +10,7 @@ export const PRODUCTION_BACKEND_URL = RAW_ENV_URL
   ? RAW_ENV_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '')
   : 'http://10.11.16.250'; // College Production Server Primary Endpoint
 
-export const FALLBACK_BACKEND_URL = 'http://10.11.16.250'; // Campus Production Server Endpoint
+export const FALLBACK_BACKEND_URL = 'https://nandha-leetcode.duckdns.org'; // Optional external HTTPS fallback if configured
 
 export const getPortalUrl = (path = '/'): string => {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;

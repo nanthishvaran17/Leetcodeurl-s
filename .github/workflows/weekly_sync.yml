@@ -83,7 +83,7 @@ jobs:
         if: always()
         run: |
           BACKEND="${{ secrets.BACKEND_URL }}"
-          BACKEND="${BACKEND:-http://10.11.16.250}"
+          BACKEND="${BACKEND:-https://nandha-leetcode.duckdns.org}"
           BACKEND="${BACKEND%/}"
           CRON_SECRET="${{ secrets.CRON_SECRET }}"
           if [ -n "$CRON_SECRET" ]; then

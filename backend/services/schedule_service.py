@@ -1021,7 +1021,7 @@ async def prepare_weekly_approval_prompt(
     _broadcast_approval_ws("SUNDAY_REPORT_APPROVAL_READY", payload)
 
     deep_link_route = "/?openApproval=1"
-    base_site_url = (os.environ.get("BASE_SITE_URL") or "http://10.11.16.250").rstrip("/")
+    base_site_url = (os.environ.get("BASE_SITE_URL") or "https://nandha-leetcode.duckdns.org").rstrip("/")
     approval_portal_url = f"{base_site_url}{deep_link_route}"
 
     fcm_dispatched_total = 0

@@ -70,7 +70,7 @@ sudo systemctl status leetcode-tracker --no-pager || true
 echo ""
 echo "=========================================================="
 echo "DEPLOYMENT COMPLETE! Services restarted successfully!"
-echo "Visit: http://10.11.16.250"
+echo "Visit: https://nandha-leetcode.duckdns.org"
 echo "Tip: Clear browser cache (Ctrl+Shift+R) to load latest UI"
 echo "=========================================================="
 

@@ -18,7 +18,7 @@
 | **Tags** | Education, Coding, Performance Tracking, College, Analytics |
 | **Content Rating** | Everyone (PEGI 3 / ESRB Everyone) |
 | **Contact Email** | `nanthishvaran17@gmail.com` |
-| **Privacy Policy URL** | `http://10.11.16.250/privacy-policy.html` |
+| **Privacy Policy URL** | `https://nandha-leetcode.duckdns.org/privacy-policy.html` |
 
 ---
 
