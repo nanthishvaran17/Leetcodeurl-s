@@ -1730,7 +1730,6 @@ async def fetch_profile_and_stats_batched(
     PROFILE_FIELDS = '''
         username
         profile { ranking userAvatar realName aboutMe school company countryName reputation }
-        userCalendar { streak totalActiveDays submissionCalendar }
         submitStats: submitStatsGlobal { acSubmissionNum { difficulty count } }
         badges { id displayName icon creationDate }
         languageProblemCount { languageName problemsSolved }
@@ -1755,6 +1754,27 @@ async def fetch_profile_and_stats_batched(
         return {u: {"status": result["status"], "detail": result.get("detail"), "data": None} for u in usernames}
         
     data = result["data"]
+
+    # Fetch userCalendar separately so a private calendar ('no permission to check the calendar')
+    # on one user never invalidates matchedUser for that user or any sibling in the batch.
+    matched_indices = [i for i, _ in enumerate(usernames) if data.get(f"u{i}")]
+    cal_data_map: Dict[int, Dict[str, Any]] = {}
+    if matched_indices:
+        cal_query = "query userCalendarBatched {\n"
+        for i in matched_indices:
+            cal_query += f'  c{i}: matchedUser(username: {json.dumps(usernames[i])}) {{ userCalendar {{ streak totalActiveDays submissionCalendar }} }}\n'
+        cal_query += "}"
+        cal_res = await _gql_post(
+            client, cal_query, {},
+            "userCalendarBatched", f"CalBatch[{len(matched_indices)}]", retries=1, backoff_base=backoff_base
+        )
+        if cal_res.get("status") == "ok" and isinstance(cal_res.get("data"), dict):
+            c_root = cal_res["data"]
+            for i in matched_indices:
+                cm = c_root.get(f"c{i}")
+                if isinstance(cm, dict) and isinstance(cm.get("userCalendar"), dict):
+                    cal_data_map[i] = cm["userCalendar"]
+
     results_map = {}
     
     for i, req_user in enumerate(usernames):
@@ -1806,7 +1826,7 @@ async def fetch_profile_and_stats_batched(
                             "topic_tier": tier_name,
                         })
 
-        user_cal = matched.get("userCalendar") or {}
+        user_cal = cal_data_map.get(i) or matched.get("userCalendar") or {}
         cal_streak = user_cal.get("streak")
         cal_active_days = user_cal.get("totalActiveDays")
         cal_sub_raw = user_cal.get("submissionCalendar")
