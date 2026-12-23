@@ -847,7 +847,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
                       }`}
                   >
                     <span>All</span>
-                    <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded-full ${filterReadStatus === 'all'
+                    <span className={`text-[10px] font-bold leading-none tabular-nums px-1.5 py-0.5 rounded-full ${filterReadStatus === 'all'
                       ? 'bg-slate-100 dark:bg-white/20 text-slate-700 dark:text-white'
                       : 'bg-slate-200/60 dark:bg-white/[0.08] text-slate-500 dark:text-slate-400'
                       }`}>
@@ -864,14 +864,14 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
                   >
                     <span>Unread</span>
                     {unreadCount > 0 ? (
-                      <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${filterReadStatus === 'unread'
+                      <span className={`text-[10px] font-black leading-none tabular-nums px-1.5 py-0.5 rounded-full ${filterReadStatus === 'unread'
                         ? 'bg-brand-500 text-white dark:bg-white dark:text-brand-600'
                         : 'bg-brand-500/20 text-brand-600 dark:text-brand-400'
                         }`}>
                         {unreadCount}
                       </span>
                     ) : (
-                      <span className="text-[10px] font-semibold opacity-60">0</span>
+                      <span className="text-[10px] font-semibold opacity-60 tabular-nums">0</span>
                     )}
                   </button>
                 </div>
@@ -904,15 +904,18 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
                     >
                       <span>{cat.label}</span>
                       {categoryUnread > 0 ? (
-                        <span className={`text-[9px] font-black px-1.5 py-0.2 rounded-full ${selectedCategory === cat.id
-                          ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
-                          : 'bg-brand-500/20 text-brand-600 dark:text-brand-400'
+                        <span className={`text-[10px] font-extrabold leading-none tabular-nums px-1.5 py-0.5 rounded-full ${selectedCategory === cat.id
+                          ? 'bg-white/25 text-white dark:bg-brand-600 dark:text-white'
+                          : 'bg-brand-500/20 text-brand-700 dark:bg-brand-500/25 dark:text-blue-300'
                           }`}>
                           {categoryUnread}
                         </span>
                       ) : categoryCount > 0 && (
-                        <span className="text-[10px] font-semibold opacity-60">
-                          ({categoryCount})
+                        <span className={`text-[10px] font-bold leading-none tabular-nums px-1.5 py-0.5 rounded-full ${selectedCategory === cat.id
+                          ? 'bg-white/20 text-white dark:bg-slate-200 dark:text-slate-800'
+                          : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.1] dark:text-slate-300'
+                          }`}>
+                          {categoryCount}
                         </span>
                       )}
                     </button>

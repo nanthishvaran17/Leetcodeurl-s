@@ -5649,7 +5649,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-white uppercase tracking-wider">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-white uppercase tracking-wider">
 
 
 

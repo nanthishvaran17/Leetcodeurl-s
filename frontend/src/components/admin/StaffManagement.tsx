@@ -659,7 +659,7 @@ export const StaffManagement: React.FC = () => {
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums ${active
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${active
                         ? 'bg-white/20 text-white'
                         : 'bg-white dark:bg-navy-900 text-slate-500 dark:text-slate-400'
                       }`}
@@ -991,17 +991,17 @@ export const StaffManagement: React.FC = () => {
                                   {displayName}
                                 </h4>
                                 {isRoot && (
-                                  <span className="px-1.5 py-0.2 rounded text-[8px] font-black uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0">
                                     ROOT
                                   </span>
                                 )}
                                 {isSelf && (
-                                  <span className="px-1.5 py-0.2 rounded text-[8px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
                                     YOU
                                   </span>
                                 )}
                                 {!staff.is_active && (
-                                  <span className="px-1.5 py-0.2 rounded text-[8px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
                                     Suspended
                                   </span>
                                 )}
@@ -1010,20 +1010,20 @@ export const StaffManagement: React.FC = () => {
                               {/* Role + Dept(s) + Mentees */}
                               <div className="flex items-center gap-1 flex-wrap">
                                 <span
-                                  className={`px-1.5 py-0.2 rounded text-[9px] font-bold border shrink-0 ${getRoleBadgeClasses(roleName, 'compact')}`}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold border shrink-0 ${getRoleBadgeClasses(roleName, 'compact')}`}
                                 >
                                   {roleName}
                                 </span>
                                 {deptBadges.map((deptCode: string, idx: number) => (
                                   <span
                                     key={idx}
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider border shrink-0 ${getDeptBadgeClasses(deptCode)}`}
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border shrink-0 ${getDeptBadgeClasses(deptCode)}`}
                                   >
                                     {deptCode}
                                   </span>
                                 ))}
                                 {isMenteeEligible && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/70 shrink-0">
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/70 shrink-0">
                                     <Users className="w-2.5 h-2.5" />
                                     {menteeCount} {menteeCount === 1 ? 'Mentee' : 'Mentees'}
                                   </span>
@@ -1149,12 +1149,12 @@ export const StaffManagement: React.FC = () => {
                                     )}
                                   </button>
                                   {isRoot && (
-                                    <span className="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                                    <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                       ROOT
                                     </span>
                                   )}
                                   {isSelf && (
-                                    <span className="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                                    <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
                                       YOU
                                     </span>
                                   )}
@@ -1553,11 +1553,11 @@ export const StaffManagement: React.FC = () => {
                     <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 break-all mt-0.5">{s.email}</p>
                   )}
                   <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${getRoleBadgeClasses(s.role || 'Staff', 'compact')}`}>
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${getRoleBadgeClasses(s.role || 'Staff', 'compact')}`}>
                       {s.role || 'Staff'}
                     </span>
                     {deptBadges.map((d, i) => (
-                      <span key={i} className={`px-1.5 py-0.2 rounded text-[9px] font-black uppercase border ${getDeptBadgeClasses(d)}`}>
+                      <span key={i} className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${getDeptBadgeClasses(d)}`}>
                         {d}
                       </span>
                     ))}

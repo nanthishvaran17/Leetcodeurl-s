@@ -273,7 +273,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                       <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug flex flex-wrap items-center gap-1.5 min-w-0">
                         <span className="break-words">{s.full_name || s.username}</span>
                         {isSelected && (
-                          <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase shrink-0">
+                          <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase shrink-0">
                             Active
                           </span>
                         )}
@@ -844,7 +844,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                                 <span className="text-indigo-600 dark:text-indigo-400">{active}</span>
                                 <span className="text-slate-400">/</span>
                                 <span className="text-slate-700 dark:text-slate-200">{assigned} Active</span>
-                                <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${rate >= 80 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' :
+                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${rate >= 80 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' :
                                     rate >= 50 ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' :
                                       'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
                                   }`}>

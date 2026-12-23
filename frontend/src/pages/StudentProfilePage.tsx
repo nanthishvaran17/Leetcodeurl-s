@@ -11,7 +11,6 @@ import { DownloadState } from '../services/download/downloadTypes';
 import { ExportStatus } from '../components/ExportStatus';
 import { deriveYearLevelFromRegNo, formatDepartmentCode, deriveDepartmentFromRegNo } from '../utils/filterUtils';
 
-import { StudentPlacementAndContestOverview } from '../components/StudentPlacementAndContestOverview';
 import { StudentEditOverlay } from '../components/StudentEditOverlay';
 const StudentAuditModal = React.lazy(() => import('../components/StudentAuditModal').then(m => ({ default: m.StudentAuditModal })));
 const IndividualAnalyticsDashboard = React.lazy(() => import('../components/analytics/IndividualAnalyticsDashboard').then(m => ({ default: m.IndividualAnalyticsDashboard })));
@@ -426,8 +425,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
   return (
     <div className="h-full min-h-0 flex-1 flex flex-col overflow-hidden bg-white dark:bg-navy-950 rounded-none sm:rounded-3xl isolate">
 
-      {/* Header Bar — Clean Studio Mobile App Header */}
-      <div className="relative px-3.5 py-3 sm:p-4 md:p-5 bg-[#111622] text-white border-b border-white/[0.08] shrink-0 shadow-sm overflow-hidden">
+      {/* Header Bar — Clean Neutral Graphite Header */}
+      <div className="relative px-3.5 py-3 sm:p-4 md:p-5 bg-[#16191F] text-white border-b border-white/[0.08] shrink-0 overflow-hidden">
 
         <div className="relative z-10 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Back (Desktop) + Student Avatar & Identity */}
@@ -663,9 +662,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
         </div>
       )}
 
-      {/* Floating Pill Segmented Tab Navigation — Crisp Native Mobile App Bar */}
-      <div className="w-full bg-white dark:bg-navy-950 px-2.5 sm:px-4 py-2 border-b border-slate-200/80 dark:border-white/[0.08] shrink-0 relative z-10">
-        <div className="grid grid-cols-5 items-stretch gap-1 sm:gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] w-full max-w-4xl mx-auto">
+      {/* Segmented Tab Navigation */}
+      <div className="w-full bg-white dark:bg-[#0F1115] px-2.5 sm:px-4 py-2 border-b border-slate-200/80 dark:border-white/[0.08] shrink-0 relative z-10">
+        <div className="grid grid-cols-5 items-stretch gap-1 sm:gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-[#16191F] border border-slate-200/80 dark:border-white/[0.08] w-full max-w-4xl mx-auto">
           {[
             { id: 'overview', label: 'Overview', icon: <FileText className="w-3.5 h-3.5 shrink-0" /> },
             { id: 'analytics', label: 'Analytics', icon: <BarChart2 className="w-3.5 h-3.5 shrink-0" /> },
@@ -679,9 +678,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                 key={tab.id}
                 type="button"
                 onClick={() => startTransition(() => setActiveTab(tab.id as TabId))}
-                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-extrabold transition-all outline-none text-center cursor-pointer min-w-0 min-h-[42px] sm:min-h-[38px] touch-manipulation active:scale-95 select-none ${isActive
-                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-[0_2px_8px_-2px_rgba(79,70,229,0.22)] dark:shadow-[0_2px_12px_-2px_rgba(99,102,241,0.45)] ring-1 ring-slate-900/[0.05] dark:ring-indigo-400/50'
-                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.06]'
+                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-extrabold transition-colors outline-none text-center cursor-pointer min-w-0 min-h-[42px] sm:min-h-[38px] touch-manipulation active:scale-95 select-none ${isActive
+                    ? 'bg-white dark:bg-[#232732] text-brand-700 dark:text-white border border-slate-200/80 dark:border-white/[0.12] shadow-2xs'
+                    : 'text-slate-700 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.05]'
                   }`}
               >
                 {tab.icon}
@@ -797,7 +796,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                       })().map((card) => (
                         <div
                           key={card.key}
-                          className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3 py-3 sm:px-4 sm:py-4.5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-1.5 min-h-[76px] sm:min-h-[88px] ${card.cardClass}`}
+                          className={`bg-slate-50/70 dark:bg-[#1B1F27] px-3 py-3 sm:px-4 sm:py-4.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] transition-colors flex flex-col items-center justify-center text-center gap-1.5 min-h-[76px] sm:min-h-[88px]`}
                         >
                           <p className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest truncate max-w-full ${card.labelClass}`}>
                             {card.label}
@@ -937,15 +936,15 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                     </div>
 
                     <div className="grid grid-cols-3 gap-2.5 text-center text-xs relative z-10 pt-2">
-                      <div className="p-3 rounded-2xl bg-gradient-to-b from-emerald-500/10 to-transparent border border-emerald-500/20">
+                      <div className="p-3 rounded-2xl bg-emerald-50/60 dark:bg-[#1B1F27] border border-emerald-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Easy</p>
                         <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{easy}</p>
                       </div>
-                      <div className="p-3 rounded-2xl bg-gradient-to-b from-amber-500/10 to-transparent border border-amber-500/20">
+                      <div className="p-3 rounded-2xl bg-amber-50/60 dark:bg-[#1B1F27] border border-amber-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">Medium</p>
                         <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{medium}</p>
                       </div>
-                      <div className="p-3 rounded-2xl bg-gradient-to-b from-rose-500/10 to-transparent border border-rose-500/20">
+                      <div className="p-3 rounded-2xl bg-rose-50/60 dark:bg-[#1B1F27] border border-rose-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400">Hard</p>
                         <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{hard}</p>
                       </div>
@@ -1023,17 +1022,6 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                     )}
                   </div>
                 </div>
-
-                {/* Recent Submissions */}
-                <StudentPlacementAndContestOverview
-                  totalSolved={(easy + medium + hard) || detail?.stats?.total_solved || 0}
-                  easySolved={easy}
-                  mediumSolved={medium}
-                  hardSolved={hard}
-                  contestRating={detail?.stats?.contest_rating || detail?.lc_contest_standing?.contest_rating}
-                  recentSubmissions={detail?.recent_submissions || []}
-                  studentName={detail?.name || student?.name}
-                />
               </>
             )}
 

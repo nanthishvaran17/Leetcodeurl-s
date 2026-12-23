@@ -614,7 +614,7 @@ export const ChatWindow: React.FC<Props> = ({
             {msg.isUploading ? "Uploading..." : fname}
           </div>
           <div className={clsx("text-[9.5px] font-medium flex items-center gap-1.5 mt-0.5 opacity-85", isMe ? "text-white/80" : "text-slate-500 dark:text-slate-400")}>
-            <span className="uppercase font-bold tracking-wider px-1 py-0.2 rounded text-[8px] bg-black/15 dark:bg-white/10 shrink-0">
+            <span className="uppercase font-bold tracking-wider px-1 py-0.5 rounded text-[8px] bg-black/15 dark:bg-white/10 shrink-0">
               {typeLabel}
             </span>
             {sizeFormatted && <span className="truncate">-  {sizeFormatted}</span>}

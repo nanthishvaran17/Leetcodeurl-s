@@ -476,7 +476,7 @@ export const FastStudentRow = memo(({
                         <span className={`text-[10.5px] font-extrabold ${tier.labelClass}`}>
                           {tier.label}
                         </span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[9.5px] font-bold tabular-nums ${tier.pillClass}`}>
+                        <span className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-bold tabular-nums ${tier.pillClass}`}>
                           {tier.pct}%
                         </span>
                       </div>

@@ -1,17 +1,23 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.9.0 (VersionCode 128)**  
-**Authoritative Live Sync:** December 22, 2026 (Fully Synchronized & Production Signed)  
+Latest Release: **v4.9.1 (VersionCode 129)**  
+**Authoritative Live Sync:** December 23, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,135,306` bytes / `16.14 MB`, SHA-256: `EB3950C5D740A7A547647E909B98D95CA15FAAD54EF8B2353BE875245F4AD659`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,134,280` bytes / `16.13 MB`, SHA-256: `D690E24E9E17E8BE7DD2D07784EDE90211955BB452CDB73379A8E89F42603A9B`)
 - **Direct Download Links:**
-  - [Nandha_LeetCode_Intelligence_v4.9.0_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.0/Nandha_LeetCode_Intelligence_v4.9.0_latest.apk)
+  - [Nandha_LeetCode_Intelligence_v4.9.1_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.1/Nandha_LeetCode_Intelligence_v4.9.1_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.9.0 (Latest Production — Build 128 Milestone)
+### Changelog v4.9.1 (Latest Production — Build 129 Milestone)
+- **📱 Compare Arena Mobile Card & Matte Graphite UI (`ComparePage.tsx`)**: Unified Student vs Student and Group & Batch cards on mobile (equal switcher buttons, uniform `lg:hidden` breakpoint, matching selector/winner/tab card dimensions, fixed `w-full sm:w-[440px]` dropdown width hint), removed neon/rainbow tinted dark tiles, and standardized all comparison bars onto a crisp Blue vs Teal palette with neutral matte `#16191F` / `#1C2029` surfaces.
+- **🔐 Non-Blocking Staff Temporary Password Reset (`auth.py`, `notification_service.py`)**: Moved security in-app/push notifications in `admin_reset_staff_password` and `admin_terminate_staff_sessions` into FastAPI `BackgroundTasks`, guarded audit logging, and capped Firestore `batch.commit` (`retry=None, timeout=4.0`) so quota limits never stall password resets past client timeouts.
+- **🎨 Matte Graphite Dark Mode Polish**: Included latest frontend matte graphite polish across cards, analytics, staff management, reports, messaging, and profile views.
+- **📱 Production APK v4.9.1 (Build 129)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 129`, `versionName 4.9.1`), signed with `nandha-release-key.jks` (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
+
+### Changelog v4.9.0 (Build 128 Milestone)
 - **📊 Compact Weekly Contest KPI Strip (`WeeklyContestPage.tsx`)**: Redesigned the oversized stacked KPI cards into compact horizontal metric tiles with crisp tabular numbers, clear 2-line hierarchy (`Total / Cohort`, `Public / Official`, `Virtual / Practice`, `Absent / Not joined`, `Errors / Needs fix|Clean`, `Overall / Attendance`), non-pulsing `+New` solver badges, muted neutral styling when `Errors === 0`, and subtle `border + ring-1` active filter state.
 - **🧹 Forensic Modal Declutter (`ContestForensicModal.tsx`)**: Removed all small clock, checkmark, target, timer, and award decorative icon badges across the 4 KPI tiles, Question Breakdown header, question solve timestamps, and header contest chip, and cleaned up decorative dots/gradients for crisp typography.
 - **🎨 Security & Login Matte Graphite Redesign (`AccountProfileSettings.tsx`)**: Removed the ambient corner radial glow, gradient icon blocks, and tinted Security Posture bento tiles (`2FA Status`, `Sessions`, `Encryption`), standardized Password & Credentials, Biometrics & Security Vault, Active Devices, and Login Audit Log to clean matte surfaces with single brand-blue primary actions.

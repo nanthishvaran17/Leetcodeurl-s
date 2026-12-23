@@ -839,9 +839,39 @@ select[class*="bg-transparent"]:focus,
 /* Neutralize synthetic dark-mode gradient washes on panels */
 .dark [class*="dark:from-navy-9"],
 .dark [class*="dark:from-indigo-950"],
-.dark [class*="dark:from-purple-950"] {
+.dark [class*="dark:from-purple-950"],
+.dark [class*="dark:from-emerald-950"],
+.dark [class*="dark:from-rose-950"],
+.dark [class*="dark:from-amber-950"] {
   background-image: none;
   background-color: #16191F;
+}
+
+/* Soften loud AI colored-card fills on large dark bento cards/buttons while keeping small pills colorful */
+.dark :is(.rounded-2xl, .rounded-3xl):not(span):is(
+  [class*="dark:bg-emerald-950/"],
+  [class*="dark:bg-rose-950/"],
+  [class*="dark:bg-red-950/"],
+  [class*="dark:bg-amber-950/"],
+  [class*="dark:bg-indigo-950/"],
+  [class*="dark:bg-purple-950/"],
+  [class*="dark:bg-blue-950/"]
+):not([data-keep-light="true"]) {
+  background-color: #1C2028 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+.dark :is(.rounded-2xl, .rounded-3xl):not(span):is(
+  [class*="dark:bg-emerald-950/"],
+  [class*="dark:bg-rose-950/"],
+  [class*="dark:bg-red-950/"],
+  [class*="dark:bg-amber-950/"],
+  [class*="dark:bg-indigo-950/"],
+  [class*="dark:bg-purple-950/"],
+  [class*="dark:bg-blue-950/"]
+):not([data-keep-light="true"]):hover {
+  background-color: #232833 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 /* Hide decorative ambient blur orbs in dark mode */
@@ -850,7 +880,7 @@ select[class*="bg-transparent"]:focus,
   display: none !important;
 }
 
-/* Strip synthetic neon colored box-shadow glows in dark mode */
+/* Strip synthetic neon colored box-shadow glows & outer ring halos in dark mode */
 .dark [class*="shadow-brand-"],
 .dark [class*="shadow-indigo-"],
 .dark [class*="shadow-purple-"],
@@ -861,6 +891,12 @@ select[class*="bg-transparent"]:focus,
 .dark [class*="shadow-rose-"],
 .dark [class*="shadow-amber-"] {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+.dark [class*="ring-brand-"],
+.dark [class*="ring-indigo-"],
+.dark [class*="ring-purple-"] {
+  --tw-ring-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 @layer base {

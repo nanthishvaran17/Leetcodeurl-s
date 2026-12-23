@@ -1300,21 +1300,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
                     {/* 3-Metric Bento Grid */}
                     <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-0.5">
-                        <span className="text-[9px] text-emerald-700 dark:text-emerald-300 font-black block uppercase tracking-wider">Active</span>
+                      <div className="p-2.5 rounded-xl bg-slate-100/80 dark:bg-[#13161C] border border-slate-200/80 dark:border-white/[0.07] space-y-0.5">
+                        <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black block uppercase tracking-wider">Active</span>
                         <span className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400">
                           {dept.active_students ?? dept.active_count ?? Math.round(((dept.participation_rate || 0) / 100) * dept.total_students)}
                         </span>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 space-y-0.5">
-                        <span className="text-[9px] text-indigo-700 dark:text-indigo-300 font-black block uppercase tracking-wider">Contest</span>
-                        <span className="font-mono font-black text-sm text-indigo-600 dark:text-indigo-400">
+                      <div className="p-2.5 rounded-xl bg-slate-100/80 dark:bg-[#13161C] border border-slate-200/80 dark:border-white/[0.07] space-y-0.5">
+                        <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black block uppercase tracking-wider">Contest</span>
+                        <span className="font-mono font-black text-sm text-brand-600 dark:text-brand-400">
                           {dept.contest_attended || 0}
                         </span>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 space-y-0.5">
-                        <span className="text-[9px] text-purple-700 dark:text-purple-300 font-black block uppercase tracking-wider">Rate</span>
-                        <span className="font-mono font-black text-sm text-purple-600 dark:text-purple-400">
+                      <div className="p-2.5 rounded-xl bg-slate-100/80 dark:bg-[#13161C] border border-slate-200/80 dark:border-white/[0.07] space-y-0.5">
+                        <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black block uppercase tracking-wider">Rate</span>
+                        <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
                           {dept.total_students > 0 ? Math.round(((dept.contest_attended || 0) / dept.total_students) * 100) : 0}%
                         </span>
                       </div>

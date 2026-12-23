@@ -1011,7 +1011,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                               ? 'bg-slate-400'
                               : count === 0
                                 ? 'bg-slate-600'
-                                : 'bg-gradient-to-br from-indigo-600 to-brand-600'
+                                : 'bg-brand-600'
                             }`}>
                             {getStaffInitials(displayName)}
                           </div>
@@ -1112,7 +1112,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                       {/* Mentor Identity + Primary Actions */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-navy-800">
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-sm font-black text-white shrink-0 shadow-xs ${!selectedStaff.is_active ? 'bg-slate-400' : 'bg-gradient-to-br from-indigo-600 to-brand-600'
+                          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-sm font-black text-white shrink-0 ${!selectedStaff.is_active ? 'bg-slate-400' : 'bg-brand-600'
                             }`}>
                             {getStaffInitials(formatStaffName(selectedStaff.full_name, selectedStaff.username))}
                           </div>
@@ -1441,7 +1441,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black text-white shrink-0 ${!st.is_active ? 'bg-slate-400' : 'bg-gradient-to-br from-indigo-600 to-brand-600'
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black text-white shrink-0 ${!st.is_active ? 'bg-slate-400' : 'bg-brand-600'
                             }`}>
                             {getStaffInitials(displayName)}
                           </div>

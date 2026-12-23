@@ -894,33 +894,33 @@ export const ReportsPage: React.FC = () => {
 
             {/* MOBILE LAYOUT (< 640px): Streamlined, Compact & Thumb-Friendly */}
             <div className="sm:hidden space-y-2.5">
-              {/* 1. Report Format Card */}
-              <button
-                type="button"
-                onClick={() => { setRptTypeOpen(true); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
-                className="w-full flex items-center gap-2.5 p-2.5 px-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200 dark:border-white/[0.09] text-left active:scale-[0.985] transition-all touch-manipulation cursor-pointer"
-              >
-                <div className="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
-                  <LayoutTemplate className="w-4 h-4" />
+              {/* 1. Report Format Single-Line Selector */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Report Format
+                  </span>
+                  <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border leading-none shrink-0 ${currentReportCategoryTag.cls}`}>
+                    {currentReportCategoryTag.label}
+                  </span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Report Format
-                    </span>
-                    <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded border ${currentReportCategoryTag.cls}`}>
-                      {currentReportCategoryTag.label}
-                    </span>
+                <button
+                  type="button"
+                  onClick={() => { setRptTypeOpen(true); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                  className="w-full flex items-center gap-2 px-3 h-10 rounded-xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200 dark:border-white/[0.09] text-left active:scale-[0.985] transition-all touch-manipulation cursor-pointer"
+                >
+                  <div className="w-6 h-6 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0">
+                    <LayoutTemplate className="w-3.5 h-3.5" />
                   </div>
-                  <div className="text-[13px] font-black text-slate-900 dark:text-white leading-tight truncate mt-0.5">
+                  <span className="text-[12.5px] font-bold text-slate-900 dark:text-white whitespace-nowrap truncate flex-1 min-w-0">
                     {currentReportLabel}
-                  </div>
-                </div>
-                <div className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-white/[0.08] border border-slate-200/90 dark:border-white/10 text-[10px] font-bold text-brand-600 dark:text-brand-300 shadow-2xs">
-                  <span>Change</span>
-                  <ChevronDown className="w-3 h-3" />
-                </div>
-              </button>
+                  </span>
+                  <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-white/[0.08] border border-slate-200/90 dark:border-white/10 text-[10px] font-bold text-brand-600 dark:text-brand-300 shadow-2xs whitespace-nowrap">
+                    <span>Change</span>
+                    <ChevronDown className="w-3 h-3" />
+                  </span>
+                </button>
+              </div>
 
               {/* 2. Unified Filters Card */}
               <div className="rounded-2xl bg-slate-50/85 dark:bg-white/[0.025] border border-slate-200/80 dark:border-white/[0.07] p-2.5 space-y-2.5">

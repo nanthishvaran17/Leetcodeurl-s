@@ -4868,13 +4868,13 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                             <div className="flex items-center gap-0.5 font-mono text-[9px] font-bold">
 
-                              <span className={`px-1 py-0.2 rounded ${lb.q1 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q1</span>
+                              <span className={`px-1 py-0.5 rounded ${lb.q1 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q1</span>
 
-                              <span className={`px-1 py-0.2 rounded ${lb.q2 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q2</span>
+                              <span className={`px-1 py-0.5 rounded ${lb.q2 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q2</span>
 
-                              <span className={`px-1 py-0.2 rounded ${lb.q3 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q3</span>
+                              <span className={`px-1 py-0.5 rounded ${lb.q3 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q3</span>
 
-                              <span className={`px-1 py-0.2 rounded ${lb.q4 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q4</span>
+                              <span className={`px-1 py-0.5 rounded ${lb.q4 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q4</span>
 
                             </div>
 
@@ -5744,13 +5744,13 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                 <div className="flex items-center gap-0.5 font-mono text-[9px] font-bold">
 
-                                  <span className={`px-1 py-0.2 rounded ${s.q1 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q1</span>
+                                  <span className={`px-1 py-0.5 rounded ${s.q1 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q1</span>
 
-                                  <span className={`px-1 py-0.2 rounded ${s.q2 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q2</span>
+                                  <span className={`px-1 py-0.5 rounded ${s.q2 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q2</span>
 
-                                  <span className={`px-1 py-0.2 rounded ${s.q3 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q3</span>
+                                  <span className={`px-1 py-0.5 rounded ${s.q3 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q3</span>
 
-                                  <span className={`px-1 py-0.2 rounded ${s.q4 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q4</span>
+                                  <span className={`px-1 py-0.5 rounded ${s.q4 === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>Q4</span>
 
                                 </div>
 

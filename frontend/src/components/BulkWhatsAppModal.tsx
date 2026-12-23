@@ -939,7 +939,7 @@ Portal: https://nandha-leetcode.duckdns.org/`;
                                 {s.student_name}
                               </span>
                               {isSent && (
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                   SENT
                                 </span>
                               )}

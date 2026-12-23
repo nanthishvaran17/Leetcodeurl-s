@@ -2670,7 +2670,7 @@ export const HODCommandCenter: React.FC = () => {
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <h4 className="font-bold text-xs text-slate-900 dark:text-white">{item.title}</h4>
-                  <span className={`font-mono text-xs font-bold px-1.5 py-0.2 rounded border ${item.color}`}>
+                  <span className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded border ${item.color}`}>
                     {item.count}
                   </span>
                 </div>

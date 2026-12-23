@@ -1203,14 +1203,14 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                           <span className="font-extrabold text-slate-900 dark:text-white text-xs truncate">
                             {c.contest_name}
                           </span>
-                          <span className={`px-1.5 py-0.2 text-[9px] font-bold rounded uppercase shrink-0 ${c.contest_type === 'Biweekly'
+                          <span className={`px-1.5 py-0.5 text-[9px] font-bold rounded uppercase shrink-0 ${c.contest_type === 'Biweekly'
                             ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50'
                             : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50'
                             }`}>
                             {c.contest_type}
                           </span>
                           {isSelected && (
-                            <span className="px-1.5 py-0.2 text-[8px] font-black uppercase rounded bg-brand-500 text-white shrink-0">
+                            <span className="px-1.5 py-0.5 text-[8px] font-black uppercase rounded bg-brand-500 text-white shrink-0">
                               Selected
                             </span>
                           )}
@@ -1335,14 +1335,14 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                   <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
                                     {c.contest_name}
                                   </span>
-                                  <span className={`px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${c.contest_type === 'Biweekly'
+                                  <span className={`px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${c.contest_type === 'Biweekly'
                                     ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50 dark:border-purple-800/30'
                                     : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/30'
                                     }`}>
                                     {c.contest_type}
                                   </span>
                                   {isSelected && (
-                                    <span className="px-1.5 py-0.2 text-[8px] font-black uppercase rounded bg-brand-500 text-white">
+                                    <span className="px-1.5 py-0.5 text-[8px] font-black uppercase rounded bg-brand-500 text-white">
                                       Selected
                                     </span>
                                   )}
@@ -1409,7 +1409,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                     {Math.round(c.rating_after).toLocaleString('en-US')}
                                   </span>
                                   {ratingDelta !== null && ratingDelta !== undefined && (
-                                    <span className={`inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] sm:text-[10px] font-bold mt-0.5 ${ratingDelta > 0
+                                    <span className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-bold mt-0.5 ${ratingDelta > 0
                                       ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
                                       : ratingDelta < 0
                                         ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'

@@ -703,7 +703,7 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
                 {selectedOption?.hidePill !== true && (
                   <div className={clsx(
                     "shrink-0 font-black uppercase tracking-wider border",
-                    compact ? "text-[9px] px-1 py-0.2 rounded" : "text-[10px] px-1.5 py-0.5 rounded-md",
+                    compact ? "text-[9px] px-1 py-0.5 rounded" : "text-[10px] px-1.5 py-0.5 rounded-md",
                     triggerTheme.badgeBg, triggerTheme.badgeText, triggerTheme.badgeBorder
                   )}>
                     {getPillText(selectedOption)}

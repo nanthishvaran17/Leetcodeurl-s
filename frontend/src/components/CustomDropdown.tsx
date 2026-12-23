@@ -573,7 +573,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
           <div className="flex items-center space-x-1.5 min-w-0 flex-1 overflow-hidden">
             {selectedOption?.badge && !selectedOption.hidePill && !hideTriggerBadge && (
               <span className={`shrink-0 rounded-md font-black uppercase tracking-wider border ${
-                compact ? 'text-[9px] px-1 py-0.2' : 'px-1.5 py-0.5 text-[10px]'
+                compact ? 'text-[9px] px-1 py-0.5' : 'px-1.5 py-0.5 text-[10px]'
               } ${
                 selectedOption.badgeColor || 'bg-brand-100 dark:bg-brand-900/80 text-brand-900 dark:text-brand-200 border-brand-300 dark:border-brand-800'
               }`}>

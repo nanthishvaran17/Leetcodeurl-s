@@ -981,7 +981,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <h3 className="font-extrabold text-[13px] tracking-tight truncate leading-tight">NEC AI Copilot</h3>
-                    <span className="px-1.5 py-0.2 rounded-full text-[8.5px] font-black bg-emerald-400 text-emerald-950 uppercase tracking-widest shrink-0">PRO</span>
+                    <span className="px-1.5 py-0.5 rounded-full text-[8.5px] font-black bg-emerald-400 text-emerald-950 uppercase tracking-widest shrink-0">PRO</span>
                   </div>
                   <p className="text-[10px] text-white/80 font-medium truncate leading-tight">
                     Institutional Intelligence & Operations

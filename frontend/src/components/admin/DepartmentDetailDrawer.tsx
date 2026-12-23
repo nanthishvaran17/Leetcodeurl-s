@@ -1137,7 +1137,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-bold text-xs text-slate-900 dark:text-white break-words leading-snug">{st.name}</span>
                                 {isHighRisk && (
-                                  <span className="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                  <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                                     {st.risk_level}
                                   </span>
                                 )}
@@ -1234,7 +1234,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                     {st.name}
                                   </span>
                                   {isHighRisk && (
-                                    <span className="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
+                                    <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
                                       {st.risk_level}
                                     </span>
                                   )}

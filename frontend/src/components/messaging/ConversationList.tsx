@@ -337,7 +337,7 @@ export const ConversationList: React.FC<Props> = ({
           >
             <span>Unread</span>
             {unreadCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-indigo-600 text-white rounded-full text-[9px] font-black leading-tight">
+              <span className="px-1.5 py-0.5 bg-indigo-600 text-white rounded-full text-[9px] font-black leading-tight">
                 {unreadCount}
               </span>
             )}
@@ -423,12 +423,12 @@ export const ConversationList: React.FC<Props> = ({
                         )}
                         <span className="truncate">{conv.otherUser.name}</span>
                         {isAi && (
-                          <span className="px-1.5 py-0.2 bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 text-[9px] font-black rounded-md shrink-0">
+                          <span className="px-1.5 py-0.5 bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 text-[9px] font-black rounded-md shrink-0">
                             AI
                           </span>
                         )}
                         {isTransparency && (
-                          <span className="px-1.5 py-0.2 bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 text-[9px] font-black rounded-md shrink-0">
+                          <span className="px-1.5 py-0.5 bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 text-[9px] font-black rounded-md shrink-0">
                             OFFICIAL
                           </span>
                         )}
