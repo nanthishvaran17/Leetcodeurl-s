@@ -474,41 +474,8 @@ async def _sync_single_student_canonical_impl(
                         if c_data.get("contest_global_ranking") is not None and int(c_data.get("contest_global_ranking") or 0) > 0:
                             setattr(st, "global_rank", f"#{c_data.get('contest_global_ranking'):,}")
 
-                        # Preload existing contest history rows to avoid N+1 queries across 500+ contests
-                        existing_hist_rows = db_student.query(LeetCodeContestRatingHistory).filter(
-                            LeetCodeContestRatingHistory.student_id == st.id
-                        ).all()
-                        hist_by_key = {
-                            (h.contest_name, bool(h.attended)): h for h in existing_hist_rows if h.contest_name
-                        }
-                        hist_by_name = {h.contest_name: h for h in existing_hist_rows if h.contest_name}
-
-                        for hist in c_data.get("history", []):
-                            c_name = hist.get("contest_name")
-                            if not c_name:
-                                continue
-                            is_att = bool(hist.get("attended", False))
-                            p_solved = hist.get("problems_solved", 0) or 0
-                            existing_hist = hist_by_key.get((c_name, is_att)) or hist_by_name.get(c_name)
-                            if not existing_hist and not is_att and p_solved <= 0:
-                                continue
-                            if not existing_hist:
-                                existing_hist = LeetCodeContestRatingHistory(
-                                    student_id=st.id,
-                                    contest_name=c_name,
-                                    attended=is_att
-                                )
-                                db_student.add(existing_hist)
-                                hist_by_key[(c_name, is_att)] = existing_hist
-                                hist_by_name[c_name] = existing_hist
-                            existing_hist.attended = is_att
-                            existing_hist.contest_type = hist.get("contest_type")
-                            existing_hist.contest_start_time = hist.get("contest_start_time")
-                            existing_hist.problems_solved = p_solved
-                            existing_hist.total_problems = hist.get("total_problems", 4)
-                            existing_hist.finish_time_seconds = hist.get("finish_time_seconds")
-                            existing_hist.contest_rank = hist.get("contest_rank")
-                            existing_hist.rating_after = hist.get("rating_after")
+                        from backend.services.badge_sync import sync_student_contest_history
+                        sync_student_contest_history(db_student, st.id, c_data.get("history", []), prune=True)
                     elif phase_b_res and phase_b_res.get("contest_status") == "unrated":
                         setattr(shim_stats, "contest_last_verified_at", now_dt)
                         setattr(shim_stats, "contest_sync_status", "unrated")

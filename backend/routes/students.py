@@ -1034,6 +1034,11 @@ def get_student_detail(student_id: str, request: Request, db: Session = Depends(
             
         st_out.badge_list = _parse_badges(latest_prog.badge_list)
 
+    if student.lc_activity and student.lc_activity.current_streak is not None:
+        st_out.streak_count = student.lc_activity.current_streak or 0
+        st_out.longest_streak = student.lc_activity.longest_streak or 0
+        st_out.total_active_days = student.lc_activity.total_active_days or 0
+
     # Dynamic fail-safe rank computation if latest_prog ranks are missing
     if not st_out.college_rank and student.stats and (student.stats.total_solved or 0) > 0:
         c_higher = db.query(func.count(Student.id))\

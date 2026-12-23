@@ -409,11 +409,17 @@ def get_student_intelligence(
     best_rank = "N/A"
     avg_rank = "N/A"
     best_rating = "N/A"
-    attended_hist_records = [h for h in c_history_records if h.attended] if c_history_records else []
+    attended_hist_records = [
+        h for h in c_history_records
+        if (h.problems_solved or 0) > 0 or (h.attended and (h.contest_rank or 0) > 0)
+    ] if c_history_records else []
 
     if c_history_records:
         # Filter for authentic attended contests or records with official ranking/rating
-        authentic_records = [h for h in c_history_records if h.attended or h.contest_rank or h.rating_after]
+        authentic_records = [
+            h for h in c_history_records
+            if (h.problems_solved or 0) > 0 or (h.attended and (h.contest_rank or 0) > 0)
+        ]
         if not authentic_records:
             authentic_records = c_history_records
 

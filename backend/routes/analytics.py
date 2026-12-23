@@ -299,6 +299,25 @@ def get_analytics_compare_students(
             .order_by(LeetCodeTopicStats.problems_solved.desc())
             .all()
         )
+        # Lazy live hydration from LeetCode tagProblemCounts if a valid active student lacks DB topic rows
+        lc_handle = (st.username or st.primary_leetcode_id or "").strip()
+        is_profile_invalid = bool(
+            stats and (
+                getattr(stats, "sync_status", None) in ("invalid_username", "invalid_profile")
+                or getattr(stats, "status", None) in ("INVALID_USERNAME", "INVALID_PROFILE", "404_NOT_FOUND")
+                or getattr(stats, "error_code", None) in ("PROFILE_NOT_FOUND", "INVALID_USERNAME")
+            )
+        )
+        if not topic_rows and not is_profile_invalid and lc_handle and total_solved > 0:
+            from backend.services.live_sync_service import fetch_and_persist_topic_stats_sync
+            if fetch_and_persist_topic_stats_sync(db, st.id, lc_handle) > 0:
+                topic_rows = (
+                    db.query(LeetCodeTopicStats)
+                    .filter(LeetCodeTopicStats.student_id == st.id)
+                    .order_by(LeetCodeTopicStats.problems_solved.desc())
+                    .all()
+                )
+
         topics_list = [
             {
                 "topic_slug": t.topic_slug,
@@ -309,81 +328,15 @@ def get_analytics_compare_students(
             if (t.problems_solved or 0) > 0
         ]
 
-        if total_solved >= 300 or (contest_rating and contest_rating >= 1600):
-            trajectory = "High Performance Growth"
-        elif total_solved >= 150 or (contest_rating and contest_rating >= 1450):
-            trajectory = "Steady Upward Progress"
-        elif total_solved >= 50:
-            trajectory = "Consistent Momentum"
-        else:
-            trajectory = "Foundational Phase"
-
-        focus_area_details = []
-        strongest_topics = []
-        difficulty_focus = ""
-
-        if topic_rows:
-            topic_count_map = {}
-            for t in topic_rows:
-                cnt = int(t.problems_solved or 0)
-                for key in (t.topic_name, t.topic_slug):
-                    if key:
-                        k_norm = key.strip().lower()
-                        topic_count_map[k_norm] = max(topic_count_map.get(k_norm, 0), cnt)
-
-            # Match LeetCode's real singular/plural and canonical slugs so 'Array'/'String' are counted accurately
-            core_topic_aliases = [
-                ("Arrays", ("array", "arrays")),
-                ("Strings", ("string", "strings")),
-                ("Hash Table", ("hash-table", "hash table")),
-                ("Two Pointers", ("two-pointers", "two pointers", "sliding-window", "sliding window")),
-                ("Binary Search", ("binary-search", "binary search")),
-                ("Trees", ("tree", "trees", "binary-tree", "binary tree", "binary-search-tree", "binary search tree")),
-                ("Graphs", ("graph", "graphs", "depth-first-search", "breadth-first-search", "union-find", "shortest-path", "topological-sort")),
-                ("Dynamic Programming", ("dynamic-programming", "dynamic programming", "memoization")),
-                ("Greedy", ("greedy",)),
-                ("Backtracking", ("backtracking",)),
-            ]
-
-            core_coverage = [
-                {
-                    "topic": label,
-                    "solved": max((topic_count_map.get(alias, 0) for alias in aliases), default=0),
-                }
-                for label, aliases in core_topic_aliases
-            ]
-            ranked_gaps = sorted(core_coverage, key=lambda item: (item["solved"], item["topic"]))
-            focus_area_details = ranked_gaps[:4]
-            focus_areas = [item["topic"] for item in focus_area_details]
-            strongest_topics = [
-                item for item in sorted(core_coverage, key=lambda item: (-item["solved"], item["topic"]))
-                if item["solved"] > 0
-            ][:3]
-
-            w1, w2 = focus_area_details[0], focus_area_details[1]
-            if total_solved > 0:
-                med_pct = round((medium_solved / total_solved) * 100)
-                if total_solved < 80:
-                    difficulty_focus = f"Build problem-solving breadth on Easy/Medium fundamentals ({easy_solved} Easy, {medium_solved} Medium)."
-                elif medium_solved < easy_solved:
-                    difficulty_focus = f"Shift practice toward Medium problems ({med_pct}% Medium vs {easy_solved} Easy) for interview readiness."
-                elif hard_solved < max(10, int(total_solved * 0.12)):
-                    difficulty_focus = f"Strong Medium base ({medium_solved} Medium); add Hard & contest Q3/Q4 problems ({hard_solved} Hard solved)."
-                else:
-                    difficulty_focus = f"Balanced difficulty spread ({easy_solved}E / {medium_solved}M / {hard_solved}H); focus on timed contest speed."
-
-            strength_note = (
-                f" Strongest coverage: {strongest_topics[0]['topic']} ({strongest_topics[0]['solved']})."
-                if strongest_topics else ""
-            )
-            rating_note = f" Verified contest rating: {contest_rating}." if contest_rating is not None else ""
-            recommendation = (
-                f"Lowest verified coverage is in {w1['topic']} ({w1['solved']} solved) and {w2['topic']} ({w2['solved']} solved). "
-                f"{difficulty_focus}{strength_note}{rating_note}".strip()
-            )
-        else:
-            focus_areas = []
-            recommendation = "Topic telemetry has not been synced yet for this student."
+        from backend.insights import build_authentic_topic_insights
+        insights_payload = build_authentic_topic_insights(
+            total_solved=total_solved,
+            easy_solved=easy_solved,
+            medium_solved=medium_solved,
+            hard_solved=hard_solved,
+            contest_rating=contest_rating,
+            topic_rows=topic_rows,
+        )
 
         contest_rank_val = getattr(stats, "contest_global_ranking", None) if (stats and contest_rating is not None) else None
         site_rank_val = getattr(stats, "public_profile_ranking", None) if stats else None
@@ -407,14 +360,7 @@ def get_analytics_compare_students(
                 "global_rank": contest_rank_val if contest_rank_val is not None else site_rank_val
             },
             "topics": topics_list[:10],
-            "insights": {
-                "trajectory": trajectory,
-                "focus_areas": focus_areas,
-                "focus_area_details": focus_area_details,
-                "strongest_topics": strongest_topics,
-                "difficulty_focus": difficulty_focus,
-                "recommendation": recommendation
-            }
+            "insights": insights_payload
         })
 
     return results
@@ -947,10 +893,14 @@ def get_department_comparison(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    user_key = f"dept_comp_v2:{current_user.id if current_user else 'anon'}"
+    user_key = f"dept_comp_v3:{current_user.id if current_user else 'anon'}"
     
     def _compute():
         from backend.constants import is_production_department, get_test_student_exclusion_clauses
+        from backend.services.weekly_session_resolver import (
+            CONTEST_ATTENDED_STATUSES,
+            resolve_latest_attended_contest_session,
+        )
         departments = db.query(Department).filter(
             ~Department.code.ilike('%test%'),
             ~Department.name.ilike('%test%')
@@ -969,6 +919,40 @@ def get_department_comparison(
             d for d in departments 
             if is_production_department(str(d.code or ""), str(d.name or ""))
         ]
+
+        target_session, target_c_num = resolve_latest_attended_contest_session(db)
+        attended_student_ids = set()
+        if target_session:
+            pub_att_rows = db.query(WeeklyPublicResult.student_id).filter(
+                WeeklyPublicResult.session_id == target_session.id,
+                or_(
+                    WeeklyPublicResult.participation_status.in_(CONTEST_ATTENDED_STATUSES),
+                    WeeklyPublicResult.total_contest_solved > 0,
+                ),
+            ).all()
+            attended_student_ids.update(r[0] for r in pub_att_rows if r[0] is not None)
+
+            vir_att_rows = db.query(WeeklyVirtualResult.student_id).filter(
+                WeeklyVirtualResult.session_id == target_session.id,
+                or_(
+                    WeeklyVirtualResult.participation_status.in_(("VIRTUAL", "VIRTUAL_ATTENDED")),
+                    WeeklyVirtualResult.total_contest_solved > 0,
+                ),
+            ).all()
+            attended_student_ids.update(r[0] for r in vir_att_rows if r[0] is not None)
+
+        if target_c_num:
+            hist_att_rows = db.query(LeetCodeContestRatingHistory.student_id).filter(
+                or_(
+                    LeetCodeContestRatingHistory.contest_name == f"Weekly Contest {target_c_num}",
+                    LeetCodeContestRatingHistory.contest_name == f"Biweekly Contest {target_c_num}",
+                ),
+                or_(
+                    LeetCodeContestRatingHistory.attended == True,
+                    LeetCodeContestRatingHistory.problems_solved > 0,
+                ),
+            ).all()
+            attended_student_ids.update(r[0] for r in hist_att_rows if r[0] is not None)
 
         res = []
         for dept in departments:
@@ -1012,6 +996,9 @@ def get_department_comparison(
                     "solved": top_student_stat.total_solved or 0
                 }
             
+            contest_attended_count = len([sid for sid in student_ids if sid in attended_student_ids])
+            contest_attendance_rate = round((contest_attended_count / total_students) * 100, 2) if total_students > 0 else 0
+
             res.append({
                 "department_id": dept.id,
                 "department_name": dept.name,
@@ -1019,6 +1006,9 @@ def get_department_comparison(
                 "total_students": total_students,
                 "active_students": active_count,
                 "active_count": active_count,
+                "contest_attended": contest_attended_count,
+                "contest_attendance_rate": contest_attendance_rate,
+                "contest_session_name": target_session.contest_name if target_session else None,
                 "participation_rate": participation_rate,
                 "avg_solved": round(stats.avg_solved or 0, 1),
                 "avg_rating": round(stats.avg_rating or 0, 1),
@@ -1487,7 +1477,14 @@ def get_contest_aggregate(
     if student_id:
         hist_rows = db.query(LeetCodeContestRatingHistory).filter(
             LeetCodeContestRatingHistory.student_id == student_id,
-            or_(LeetCodeContestRatingHistory.attended == True, LeetCodeContestRatingHistory.problems_solved > 0)
+            or_(
+                LeetCodeContestRatingHistory.problems_solved > 0,
+                and_(
+                    LeetCodeContestRatingHistory.attended == True,
+                    LeetCodeContestRatingHistory.contest_rank.isnot(None),
+                    LeetCodeContestRatingHistory.contest_rank > 0,
+                ),
+            ),
         ).all()
 
         if not hist_rows or any(h.contest_rank is None and h.rating_after is not None for h in hist_rows):
@@ -1531,7 +1528,14 @@ def get_contest_aggregate(
                     db.commit()
                     hist_rows = db.query(LeetCodeContestRatingHistory).filter(
                         LeetCodeContestRatingHistory.student_id == student_id,
-                        or_(LeetCodeContestRatingHistory.attended == True, LeetCodeContestRatingHistory.problems_solved > 0)
+                        or_(
+                            LeetCodeContestRatingHistory.problems_solved > 0,
+                            and_(
+                                LeetCodeContestRatingHistory.attended == True,
+                                LeetCodeContestRatingHistory.contest_rank.isnot(None),
+                                LeetCodeContestRatingHistory.contest_rank > 0,
+                            ),
+                        ),
                     ).all()
                 except Exception as ex:
                     pass

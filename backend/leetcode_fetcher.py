@@ -1195,8 +1195,11 @@ async def fetch_contest_data(
     c_rating = ranking_info.get("rating")
     c_global_rank = ranking_info.get("globalRanking")
     raw_attended = ranking_info.get("attendedContestsCount")
-    actual_attended = sum(1 for item in history if item.get("attended"))
-    final_attended = max(raw_attended or 0, actual_attended)
+    rated_attended = sum(
+        1 for item in history
+        if item.get("attended") and ((item.get("problems_solved") or 0) > 0 or (item.get("contest_rank") or 0) > 0)
+    )
+    final_attended = int(raw_attended) if raw_attended is not None else (rated_attended if rated_attended > 0 else None)
 
     raw_top_pct = ranking_info.get("topPercentage")
     total_participants = ranking_info.get("totalParticipants")

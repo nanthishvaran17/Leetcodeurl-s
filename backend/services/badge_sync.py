@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from backend.models import (
     LeetCodeBadge,
     LeetCodeContest,
+    LeetCodeContestRatingHistory,
     LeetCodeLanguageStats,
     LeetCodeTopicStats,
 )
@@ -244,4 +245,81 @@ def sync_student_contest_summary(
         lc_c.most_recent_contest_type = recent_contest_type
     setattr(lc_c, "fetched_at", ts)
     return lc_c
+
+
+def sync_student_contest_history(
+    db: Session,
+    student_id: int,
+    history_payload: Any,
+    prune: bool = True,
+) -> Tuple[int, int]:
+    """
+    Reconciles lc_contest_rating_history against live LeetCode userContestRankingHistory.
+    Prunes ghost/stale contest rows (e.g. from a previous handle) when live history is provided.
+    """
+    if not isinstance(history_payload, list):
+        return (0, 0)
+
+    all_live_names = {
+        str(h.get("contest_name") or "").strip()
+        for h in history_payload
+        if isinstance(h, dict) and str(h.get("contest_name") or "").strip()
+    }
+
+    existing_rows = (
+        db.query(LeetCodeContestRatingHistory)
+        .filter(LeetCodeContestRatingHistory.student_id == student_id)
+        .all()
+    )
+    by_name: Dict[str, LeetCodeContestRatingHistory] = {}
+    removed_count = 0
+    for row in existing_rows:
+        cname = (row.contest_name or "").strip()
+        if prune and all_live_names and cname not in all_live_names:
+            db.delete(row)
+            removed_count += 1
+        elif cname:
+            if cname in by_name:
+                db.delete(row)
+                removed_count += 1
+            else:
+                by_name[cname] = row
+
+    upserted_count = 0
+    for hist in history_payload:
+        if not isinstance(hist, dict):
+            continue
+        c_name = str(hist.get("contest_name") or "").strip()
+        if not c_name:
+            continue
+        is_att = bool(hist.get("attended", False))
+        p_solved = int(hist.get("problems_solved") or 0)
+        c_rank = hist.get("contest_rank")
+        if c_rank is not None and int(c_rank) <= 0:
+            c_rank = None
+
+        existing_hist = by_name.get(c_name)
+        if not existing_hist and not is_att and p_solved <= 0:
+            continue
+        if existing_hist is None:
+            existing_hist = LeetCodeContestRatingHistory(
+                student_id=student_id,
+                contest_name=c_name,
+                attended=is_att,
+            )
+            db.add(existing_hist)
+            by_name[c_name] = existing_hist
+
+        existing_hist.attended = is_att
+        existing_hist.contest_type = hist.get("contest_type")
+        existing_hist.contest_start_time = hist.get("contest_start_time")
+        existing_hist.problems_solved = p_solved
+        existing_hist.total_problems = hist.get("total_problems", 4)
+        existing_hist.finish_time_seconds = hist.get("finish_time_seconds")
+        existing_hist.contest_rank = c_rank
+        existing_hist.rating_after = hist.get("rating_after")
+        upserted_count += 1
+
+    return (upserted_count, removed_count)
+
 

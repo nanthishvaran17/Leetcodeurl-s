@@ -27,6 +27,7 @@ from backend.models import (
 )
 from backend.services.badge_sync import (
     sync_student_badges,
+    sync_student_contest_history,
     sync_student_contest_summary,
     sync_student_languages,
     sync_student_topics,
@@ -62,6 +63,7 @@ async def reconcile_all_live_profiles(batch_size: int = 15) -> Dict[str, int]:
     badges_removed = 0
     topics_removed = 0
     langs_removed = 0
+    hist_removed = 0
 
     timeout_cfg = httpx.Timeout(connect=10.0, read=30.0, write=10.0, pool=10.0)
     async with httpx.AsyncClient(timeout=timeout_cfg, follow_redirects=True, http2=False) as client:
@@ -79,7 +81,25 @@ async def reconcile_all_live_profiles(batch_size: int = 15) -> Dict[str, int]:
                 for sid in chunk_sids:
                     uname = targets[sid].lower()
                     res_a = res_a_map.get(uname)
-                    if not isinstance(res_a, dict) or res_a.get("status") != "ok" or not res_a.get("data"):
+                    if not isinstance(res_a, dict):
+                        continue
+                    a_status = res_a.get("status")
+                    if a_status == "not_found":
+                        shim = db_w.query(LeetCodeProfileStats).filter(LeetCodeProfileStats.student_id == sid).first()
+                        if shim:
+                            shim.status = "INVALID_USERNAME"
+                            shim.sync_status = "invalid_profile"
+                            shim.validation_status = "invalid_profile"
+                            shim.total_solved = None
+                            shim.easy_solved = None
+                            shim.medium_solved = None
+                            shim.hard_solved = None
+                            shim.contest_rating = None
+                            shim.contest_global_ranking = None
+                            shim.public_profile_ranking = None
+                            shim.error_code = "PROFILE_NOT_FOUND"
+                        continue
+                    if a_status != "ok" or not res_a.get("data"):
                         continue
                     checked += 1
                     data = res_a["data"]
@@ -97,6 +117,10 @@ async def reconcile_all_live_profiles(batch_size: int = 15) -> Dict[str, int]:
                     lc_prof = db_w.query(LeetCodeProfile).filter(LeetCodeProfile.student_id == sid).first()
                     if lc_prof:
                         lc_prof.canonical_username = data.get("canonical_username") or st.username
+                        lc_prof.verification_status = "PROFILE_VERIFIED"
+                        lc_prof.sync_state = "SYNCED"
+                        lc_prof.error_code = None
+                        lc_prof.error_message = None
                         lc_prof.last_verified_at = now_dt
                         lc_prof.last_synced_at = now_dt
 
@@ -120,6 +144,11 @@ async def reconcile_all_live_profiles(batch_size: int = 15) -> Dict[str, int]:
                     shim.medium_solved = med
                     shim.hard_solved = hd
                     shim.public_profile_ranking = p_rank
+                    shim.status = "verified"
+                    shim.sync_status = "success"
+                    shim.validation_status = "verified"
+                    shim.error_code = None
+                    shim.error_message = None
                     shim.last_verified_at = now_dt
                     shim.last_successful_sync = now_dt
 
@@ -171,6 +200,10 @@ async def reconcile_all_live_profiles(batch_size: int = 15) -> Dict[str, int]:
                             recent_contest_type=cd.get("most_recent_contest_type"),
                             now_dt=now_dt,
                         )
+                        _, h_rem = sync_student_contest_history(
+                            db_w, sid, cd.get("history"), prune=True
+                        )
+                        hist_removed += h_rem
                     updated += 1
                 db_w.commit()
             except Exception as exc:
@@ -196,6 +229,7 @@ async def reconcile_all_live_profiles(batch_size: int = 15) -> Dict[str, int]:
         "badges_removed": badges_removed,
         "langs_removed": langs_removed,
         "topics_removed": topics_removed,
+        "hist_removed": hist_removed,
     }
 
 
