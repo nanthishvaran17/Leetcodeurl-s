@@ -1,11 +1,25 @@
-import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useLayoutEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import api from '../services/api';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { triggerHaptic } from '../utils/haptics';
 
-export const APP_RELEASE_VERSION = '4.9.3';
+const FALLBACK_META: AppReleaseMeta =
+  typeof __APP_RELEASE_META__ !== 'undefined'
+    ? __APP_RELEASE_META__
+    : {
+        version: '4.9.3',
+        date: '2026-12-23',
+        title: 'Platform Update',
+        revisionId: '4.9.3-default',
+        buildStamp: '2026-12-23-v4.9.3',
+        highlights: [],
+      };
+
+export const APP_RELEASE_VERSION = FALLBACK_META.version;
 export const APP_RELEASE_BUILD = 131;
 const WHATS_NEW_SEEN_KEY = 'nec_whats_new_seen_version';
+const WHATS_NEW_REVISION_KEY = 'nec_whats_new_seen_revision';
 
 interface WhatsNewTourModalProps {
   user?: any;
@@ -16,13 +30,15 @@ interface WhatsNewTourModalProps {
 
 interface SpotlightStep {
   id: string;
-  selector: string;
+  selector?: string;
+  badge?: string;
   title: string;
   description: string;
+  highlights?: readonly AppReleaseHighlight[];
   preferredSide: 'bottom' | 'top' | 'right' | 'left';
 }
 
-const SPOTLIGHT_STEPS: SpotlightStep[] = [
+const BASE_SPOTLIGHT_STEPS: SpotlightStep[] = [
   {
     id: 'menu',
     selector: '[data-tour="menu"]',
@@ -60,8 +76,8 @@ interface RectBox {
   height: number;
 }
 
-function findVisibleElementRect(selector: string): RectBox | null {
-  if (typeof document === 'undefined') return null;
+function findVisibleElementRect(selector?: string): RectBox | null {
+  if (typeof document === 'undefined' || !selector) return null;
   const nodes = Array.from(document.querySelectorAll(selector));
   for (const el of nodes) {
     const r = el.getBoundingClientRect();
@@ -86,24 +102,72 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
   const [stepIdx, setStepIdx] = useState(0);
   const [targetRect, setTargetRect] = useState<RectBox | null>(null);
   const [viewport, setViewport] = useState({ w: 1280, h: 720 });
-  const [popHeight, setPopHeight] = useState(154);
+  const [popHeight, setPopHeight] = useState(180);
+  const [liveRelease, setLiveRelease] = useState<{
+    version: string;
+    date: string;
+    title: string;
+    revisionId: string;
+    highlights: readonly AppReleaseHighlight[];
+  }>(() => ({
+    version: FALLBACK_META.version,
+    date: FALLBACK_META.date,
+    title: FALLBACK_META.title,
+    revisionId: FALLBACK_META.revisionId,
+    highlights: FALLBACK_META.highlights,
+  }));
   const popRef = useRef<HTMLDivElement | null>(null);
 
-  // Auto-show on first authenticated unlock for this release
+  // Sync latest release notes from server & auto-show once per unseen update revision
   useEffect(() => {
     if (!isAuthenticated || isAppLocked) return;
-    try {
-      const seen = localStorage.getItem(WHATS_NEW_SEEN_KEY);
-      if (seen !== APP_RELEASE_VERSION) {
-        const timer = window.setTimeout(() => {
-          setStepIdx(0);
-          setIsOpen(true);
-        }, 420);
-        return () => window.clearTimeout(timer);
+    let active = true;
+    let openTimer: number | null = null;
+
+    const scheduleIfUnseen = (revisionId: string) => {
+      try {
+        const seenRev = localStorage.getItem(WHATS_NEW_REVISION_KEY);
+        if (seenRev !== revisionId && active) {
+          if (openTimer !== null) window.clearTimeout(openTimer);
+          openTimer = window.setTimeout(() => {
+            if (!active) return;
+            setStepIdx(0);
+            setIsOpen(true);
+          }, 420);
+        }
+      } catch {
+        // Ignore storage errors
       }
-    } catch {
-      // Ignore storage errors
-    }
+    };
+
+    // First check build-time revision immediately
+    scheduleIfUnseen(FALLBACK_META.revisionId);
+
+    // Then check authoritative backend release notes so deployed updates also surface automatically
+    api
+      .get('/public/whats-new', { headers: { 'Cache-Control': 'no-cache' }, timeout: 6000 })
+      .then((res) => {
+        if (!active || !res?.data?.revision_id) return;
+        const remote = {
+          version: String(res.data.version || FALLBACK_META.version),
+          date: String(res.data.date || FALLBACK_META.date),
+          title: String(res.data.title || FALLBACK_META.title),
+          revisionId: String(res.data.revision_id),
+          highlights: Array.isArray(res.data.highlights) && res.data.highlights.length > 0
+            ? res.data.highlights
+            : FALLBACK_META.highlights,
+        };
+        setLiveRelease(remote);
+        scheduleIfUnseen(remote.revisionId);
+      })
+      .catch(() => {
+        // Offline / fallback already handled via build-time __APP_RELEASE_META__
+      });
+
+    return () => {
+      active = false;
+      if (openTimer !== null) window.clearTimeout(openTimer);
+    };
   }, [isAuthenticated, isAppLocked]);
 
   // Allow manual replay anytime from Account Settings / Command Palette
@@ -116,14 +180,31 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
     return () => window.removeEventListener('open_whats_new_tour', handleOpenManual);
   }, []);
 
-  const currentStep = SPOTLIGHT_STEPS[stepIdx] || SPOTLIGHT_STEPS[0];
+  const steps = useMemo<SpotlightStep[]>(() => {
+    if (!liveRelease.highlights || liveRelease.highlights.length === 0) {
+      return BASE_SPOTLIGHT_STEPS;
+    }
+    const updateStep: SpotlightStep = {
+      id: 'release-updates',
+      badge: `Updated • v${liveRelease.version}`,
+      title: "What's New in This Update",
+      description: liveRelease.date
+        ? `Updated on ${liveRelease.date}. Here is what changed in this release:`
+        : 'Here is what changed in the latest update:',
+      highlights: liveRelease.highlights.slice(0, 3),
+      preferredSide: 'bottom',
+    };
+    return [updateStep, ...BASE_SPOTLIGHT_STEPS];
+  }, [liveRelease]);
+
+  const currentStep = steps[stepIdx] || steps[0];
 
   const syncTargetPosition = useCallback(() => {
     if (!isOpen) return;
     setViewport({ w: window.innerWidth, h: window.innerHeight });
     setTargetRect(findVisibleElementRect(currentStep.selector));
     if (popRef.current) {
-      setPopHeight(popRef.current.offsetHeight || 154);
+      setPopHeight(popRef.current.offsetHeight || 180);
     }
   }, [isOpen, currentStep.selector]);
 
@@ -143,7 +224,8 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
   const finishTour = useCallback(
     (navigateHome: boolean) => {
       try {
-        localStorage.setItem(WHATS_NEW_SEEN_KEY, APP_RELEASE_VERSION);
+        localStorage.setItem(WHATS_NEW_SEEN_KEY, liveRelease.version);
+        localStorage.setItem(WHATS_NEW_REVISION_KEY, liveRelease.revisionId);
       } catch {
         // Ignore storage errors
       }
@@ -153,7 +235,7 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
         onNavigateTab('dashboard');
       }
     },
-    [onNavigateTab]
+    [liveRelease.version, liveRelease.revisionId, onNavigateTab]
   );
 
   useEscapeKey(() => finishTour(false), isOpen);
@@ -161,7 +243,7 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
   if (!isOpen || typeof document === 'undefined') return null;
 
   const pad = 6;
-  const popWidth = Math.min(324, Math.max(264, viewport.w - 24));
+  const popWidth = Math.min(340, Math.max(264, viewport.w - 24));
   const margin = 12;
 
   let popTop = Math.max(margin, (viewport.h - popHeight) / 2);
@@ -187,7 +269,7 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
     popLeft = Math.max(margin, Math.min(viewport.w - popWidth - margin, centeredLeft));
   }
 
-  const totalSteps = SPOTLIGHT_STEPS.length;
+  const totalSteps = steps.length;
   const isLastStep = stepIdx >= totalSteps - 1;
 
   return createPortal(
@@ -237,12 +319,31 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
         }}
         className="fixed z-10 rounded-2xl bg-white dark:bg-[#1A1D24] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_50px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.7)] p-4 transition-all duration-200 ease-out"
       >
+        {currentStep.badge && (
+          <div className="mb-1.5 inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-[#0066D6] dark:text-blue-300 text-[11px] font-semibold border border-blue-200/80 dark:border-blue-500/25">
+            {currentStep.badge}
+          </div>
+        )}
         <h3 className="text-[15px] font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
           {currentStep.title}
         </h3>
         <p className="text-[13px] text-slate-600 dark:text-zinc-300 leading-relaxed mt-1.5">
           {currentStep.description}
         </p>
+
+        {currentStep.highlights && currentStep.highlights.length > 0 && (
+          <ul className="mt-2.5 space-y-1.5 border-t border-slate-100 dark:border-white/[0.08] pt-2.5">
+            {currentStep.highlights.map((item, idx) => (
+              <li key={idx} className="text-[12px] leading-snug text-slate-700 dark:text-zinc-200 flex items-start gap-2">
+                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#007AFF] shrink-0" />
+                <span className="min-w-0">
+                  <strong className="font-semibold text-slate-900 dark:text-white">{item.label}:</strong>{' '}
+                  <span className="text-slate-600 dark:text-zinc-300">{item.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="mt-4 pt-1 flex items-center justify-between gap-3">
           <span className="text-xs font-medium text-slate-400 dark:text-zinc-500 tabular-nums select-none">

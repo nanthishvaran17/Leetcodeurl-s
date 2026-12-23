@@ -98,3 +98,85 @@ def get_public_stats(db: Session = Depends(get_db)):
     except Exception as e:
         return {"total": 0, "active": 0, "inactive": 0, "verified": 0, "department_count": 0, "error": str(e)}
 
+
+@router.get("/whats-new")
+def get_public_whats_new():
+    """
+    Returns the latest human-readable release highlights parsed from CHANGELOG.md
+    together with a deterministic revision_id so Web and Android APK clients show
+    each new deployment update once per user without manual version edits.
+    """
+    import hashlib
+    import pathlib
+    import re
+    from backend.cache import cache
+
+    def _clean_markdown(text: str) -> str:
+        # Remove inline parenthetical file lists like (`foo.ts`, `bar.py`)
+        cleaned = re.sub(r"\s*\((?:`[^`]+`(?:,\s*)?)+\)", "", text)
+        # Remove markdown links [label](url) -> label
+        cleaned = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cleaned)
+        # Strip bold/code markers and leading non-ASCII decorative icons
+        cleaned = cleaned.replace("**", "").replace("`", "")
+        cleaned = re.sub(r"^[^\w\d]+", "", cleaned).strip()
+        cleaned = re.sub(r"\s{2,}", " ", cleaned)
+        return cleaned
+
+    def _build_release_notes():
+        repo_root = pathlib.Path(__file__).resolve().parents[2]
+        changelog_path = repo_root / "CHANGELOG.md"
+        version = "4.9.3"
+        date_str = ""
+        title = "Platform Update"
+        raw_section = ""
+
+        if changelog_path.exists():
+            text = changelog_path.read_text(encoding="utf-8", errors="ignore")
+            sections = re.split(r"(?=^###\s+\[)", text, flags=re.MULTILINE)
+            for sec in sections:
+                hdr = re.match(r"^###\s+\[([^\]]+)\]\s*(?:-\s*([0-9-]+))?(?:\s*\(([^)]+)\))?", sec.strip())
+                if hdr:
+                    version = (hdr.group(1) or version).strip()
+                    date_str = (hdr.group(2) or "").strip()
+                    title = (hdr.group(3) or "Platform Update").strip()
+                    raw_section = sec.strip()
+                    break
+
+        highlights = []
+        if raw_section:
+            for line in raw_section.splitlines()[1:]:
+                stripped = line.strip()
+                if not stripped.startswith("- "):
+                    continue
+                body = stripped[2:].strip()
+                if ":" in body:
+                    raw_label, raw_detail = body.split(":", 1)
+                else:
+                    raw_label, raw_detail = "Update", body
+                label = _clean_markdown(raw_label)
+                detail = _clean_markdown(raw_detail)
+                # Skip pure APK binary size / SHA-256 packaging lines for end users
+                if label.lower().startswith("signed play store") or "sha-256" in detail.lower():
+                    continue
+                if len(detail) > 150:
+                    detail = detail[:147].rstrip(" ,.;") + "..."
+                if label and detail:
+                    highlights.append({"label": label, "detail": detail})
+                if len(highlights) >= 4:
+                    break
+
+        digest_source = f"{version}|{title}|" + "|".join(
+            f"{h['label']}:{h['detail']}" for h in highlights
+        )
+        rev_hash = hashlib.sha256(digest_source.encode("utf-8")).hexdigest()[:8]
+        return {
+            "version": version,
+            "date": date_str,
+            "title": title,
+            "revision_id": f"{version}-{rev_hash}",
+            "highlights": highlights,
+        }
+
+    return cache.get_or_compute("public_whats_new_v1", _build_release_notes, ttl_seconds=120, tags=["system"])
+
+

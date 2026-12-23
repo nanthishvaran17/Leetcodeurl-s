@@ -4,8 +4,8 @@ Latest Release: **v4.9.3 (VersionCode 131)**
 **Authoritative Live Sync:** December 23, 2026 (Play Store Ready & Campus Server Signed)  
 
 ### Production Build Outputs:
-- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,759,335` bytes / `17.76 MB`, SHA-256: `2E79B76DAD6F60EB48F1B9BB0432CC220159C04087071C97D0769C61C7FCC660`)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,138,026` bytes / `16.14 MB`, SHA-256: `D92FF796E3967CD5324B01C79C4AEA93BFABC97C40CC7C95EE0CAEC8FE8F1AD2`)
+- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,762,910` bytes / `17.76 MB`, SHA-256: `5A4538D85871DC5684216BA2F7C49DF1117722788234C83B618A7DC912A1F118`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,141,573` bytes / `16.14 MB`, SHA-256: `BAE238F1784B1B7057974D771C8DB931CCDEDB2B1506D2A6777790F16E199C3B`)
 - **Direct Download Links:**
   - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.3/Nandha-LeetCode-PlayStore-Release.aab)
   - [Nandha_LeetCode_Intelligence_v4.9.3_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.3/Nandha_LeetCode_Intelligence_v4.9.3_latest.apk)
@@ -13,6 +13,7 @@ Latest Release: **v4.9.3 (VersionCode 131)**
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
 ### Changelog v4.9.3 (Latest Production — Build 131 Campus & Play Store Release)
+- **✨ Automatic What's New Update Cards (`WhatsNewTourModal.tsx`, `AppUpdateNotifier.tsx`, `public.py`, `vite.config.ts`)**: Upgraded the spotlight modal & build metadata pipeline to automatically surface the latest release highlights from `/api/public/whats-new` (and build-time fallback) once per deployed update revision across Web and Android APK.
 - **🛡️ React Error #31 JSX Object Guards & JSON Health Probe (`safeRender.ts`, `apiConfig.ts`, `AuthProvider.tsx`, `DashboardPage.tsx`, `HODCommandCenter.tsx`, `StaffDashboardView.tsx`, `StudentDashboardView.tsx`, `AnalyticsDashboard.tsx`, `PerformanceChart.tsx`, `PreviousWeekContestPanel.tsx`, `StudentDataIssuesPage.tsx`, `Post930SolversView.tsx`, `LiveStudentMonitor.tsx`, `StudentCodingProfileView.tsx`, `StudentAuditModal.tsx`, `StudentIntelligenceProfileModal.tsx`, `FailedSyncModal.tsx`, `BatchDeleteModal.tsx`)**: Added shared `safeDisplayText` / `safeDeptLabel` JSX coercion guards across dashboard views, analytics, student/staff cards, and error banners so nested Department/Badge/User/Error objects never trigger `Minified React error #31`, and updated `resolveFastestBackendOrigin()` to probe `/api/public/stats` with `application/json` verification instead of `/health` HTML SPA fallbacks.
 - **📦 Signed Play Store AAB & Release APK v4.9.3 (Build 131)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled `assembleRelease` & `bundleRelease` (`targetSdkVersion 36`, `minSdkVersion 24`, `versionCode 131`, `versionName 4.9.3`, R8/ProGuard active, 0 native `.so` libs / 16 KB compliant), signed with `nandha-release-key.jks`, and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
 - **🔍 Audit Log `session_id` & Null Metadata Fix (`security.py`, `auth.py`, `admin.py`, `AuditLogPage.tsx`)**: Embedded server `sid` in login/refresh JWTs and resolved authentic `AdminSession.session_id` during security auditing & historical log serialization; omitted null `denial_reason` on allowed events and surfaced `authorization_result: ALLOWED` without raw `"null"` strings in Event Attributes or JSON payload.

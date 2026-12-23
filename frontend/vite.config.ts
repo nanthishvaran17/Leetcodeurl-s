@@ -2,8 +2,75 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import fs from 'fs'
+import crypto from 'crypto'
 
 const rootDir = fs.realpathSync?.native ? fs.realpathSync.native(__dirname) : __dirname
+
+function cleanReleaseLine(text: string): string {
+  return text
+    .replace(/\s*\((?:`[^`]+`(?:,\s*)?)+\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\*\*/g, '')
+    .replace(/`/g, '')
+    .replace(/^[^\w\d]+/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function readReleaseMeta() {
+  let version = '4.9.3';
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(rootDir, './package.json'), 'utf8'));
+    if (pkg?.version) version = String(pkg.version);
+  } catch {}
+
+  let date = '';
+  let title = 'Platform Update';
+  let rawSection = '';
+  const highlights: Array<{ label: string; detail: string }> = [];
+
+  try {
+    const changelog = fs.readFileSync(path.resolve(rootDir, '../CHANGELOG.md'), 'utf8');
+    const sections = changelog.split(/(?=^###\s+\[)/m);
+    for (const sec of sections) {
+      const m = sec.trim().match(/^###\s+\[([^\]]+)\]\s*(?:-\s*([0-9-]+))?(?:\s*\(([^)]+)\))?/);
+      if (m) {
+        if (m[1]) version = m[1].trim();
+        date = (m[2] || '').trim();
+        title = (m[3] || title).trim();
+        rawSection = sec.trim();
+        break;
+      }
+    }
+    if (rawSection) {
+      for (const line of rawSection.split(/\r?\n/).slice(1)) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('- ')) continue;
+        const body = trimmed.slice(2).trim();
+        const colonIdx = body.indexOf(':');
+        const label = cleanReleaseLine(colonIdx >= 0 ? body.slice(0, colonIdx) : 'Update');
+        let detail = cleanReleaseLine(colonIdx >= 0 ? body.slice(colonIdx + 1) : body);
+        if (label.toLowerCase().startsWith('signed play store') || detail.toLowerCase().includes('sha-256')) continue;
+        if (detail.length > 150) detail = detail.slice(0, 147).replace(/[\s,.;]+$/, '') + '...';
+        if (label && detail) highlights.push({ label, detail });
+        if (highlights.length >= 4) break;
+      }
+    }
+  } catch {}
+
+  const digestSource = `${version}|${title}|` + highlights.map((h) => `${h.label}:${h.detail}`).join('|');
+  const revHash = crypto.createHash('sha256').update(digestSource).digest('hex').slice(0, 8);
+  return {
+    version,
+    date,
+    title,
+    revisionId: `${version}-${revHash}`,
+    buildStamp: `${date || '2026-12-23'}-v${version}-${revHash}`,
+    highlights,
+  };
+}
+
+const APP_RELEASE_META = readReleaseMeta();
 
 function asyncStylesheetPlugin() {
   return {
@@ -42,6 +109,9 @@ function asyncStylesheetPlugin() {
 }
 
 export default defineConfig({
+  define: {
+    __APP_RELEASE_META__: JSON.stringify(APP_RELEASE_META),
+  },
   plugins: [
     react(),
     asyncStylesheetPlugin(),

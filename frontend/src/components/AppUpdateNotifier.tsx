@@ -3,8 +3,13 @@ import { RefreshCw, X, CheckCircle2, ArrowRight, ShieldCheck } from 'lucide-reac
 import { snapshotSyncService, SnapshotVersionInfo } from '../services/snapshotSyncService';
 
 const APP_BUILD_VERSION_KEY = 'nec_app_build_version';
-// Current app deployment revision timestamp
-const CURRENT_BUILD_TIMESTAMP = '2026-12-23-v4.9.3';
+const RELEASE_META =
+  typeof __APP_RELEASE_META__ !== 'undefined'
+    ? __APP_RELEASE_META__
+    : { version: '4.9.3', buildStamp: '2026-12-23-v4.9.3' };
+// Current app deployment revision timestamp (derived automatically from package/changelog at build time)
+const CURRENT_BUILD_TIMESTAMP = RELEASE_META.buildStamp;
+const CURRENT_VERSION_LABEL = `v${RELEASE_META.version}`;
 
 export const AppUpdateNotifier: React.FC = () => {
   const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
@@ -36,7 +41,7 @@ export const AppUpdateNotifier: React.FC = () => {
       setUpdateInfo({
         title: 'New App Version Available!',
         detail: 'A new frontend update has been deployed. Reload to load the latest features.',
-        version: 'v4.9.3'
+        version: CURRENT_VERSION_LABEL
       });
       setUpdateAvailable(true);
     };
@@ -117,7 +122,7 @@ export const AppUpdateNotifier: React.FC = () => {
                 {updateInfo?.title || 'System Update Available!'}
               </h4>
               <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-bold">
-                {updateInfo?.version || 'v4.9.3'}
+                {updateInfo?.version || CURRENT_VERSION_LABEL}
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
