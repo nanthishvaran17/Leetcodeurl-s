@@ -563,7 +563,7 @@ export const ComparePage: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-display font-black tracking-tight text-white uppercase">
+            <h1 className="text-lg sm:text-2xl md:text-3xl lg:text-4xl font-display font-black tracking-tight text-white uppercase leading-tight">
               {compareMode === 'STUDENT' ? (
                 <>STUDENT <span className="text-slate-300 font-bold">VERSUS ARENA</span></>
               ) : (
@@ -576,27 +576,27 @@ export const ComparePage: React.FC = () => {
           </div>
 
           {/* Mode Switcher Buttons */}
-          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center p-1 bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 shrink-0 self-stretch sm:self-auto shadow-lg">
+          <div className="w-full sm:w-auto grid grid-cols-2 gap-1 p-1 bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 shrink-0 self-stretch sm:self-auto shadow-lg sm:min-w-[330px]">
             <button
               onClick={() => setCompareMode('STUDENT')}
-              className={`min-h-[42px] flex items-center justify-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'STUDENT'
+              className={`min-h-[42px] min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'STUDENT'
                 ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
                 : 'text-white/85 hover:text-white hover:bg-white/10'
                 }`}
             >
-              <User className="w-3.5 h-3.5" />
-              <span>Student vs Student</span>
+              <User className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Student vs Student</span>
             </button>
 
             <button
               onClick={() => setCompareMode('GROUP')}
-              className={`min-h-[42px] flex items-center justify-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'GROUP'
+              className={`min-h-[42px] min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'GROUP'
                 ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
                 : 'text-white/85 hover:text-white hover:bg-white/10'
                 }`}
             >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Group & Batch</span>
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Group & Batch</span>
             </button>
           </div>
         </div>
@@ -1185,12 +1185,12 @@ export const ComparePage: React.FC = () => {
 
           {/* Head-to-Head Visual Battle Cards */}
           {studentA && studentB ? (
-            <div className="space-y-8">
+            <div className="space-y-5 sm:space-y-8">
 
               {/* Winner Banner */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/30 text-center space-y-1 shadow-sm">
-                <div className="flex items-center justify-center space-x-2 text-amber-600 dark:text-amber-400 font-extrabold text-sm tracking-wide">
-                  <Award className="w-5 h-5 text-amber-500 fill-amber-500" />
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/30 text-center space-y-1 shadow-sm">
+                <div className="flex items-center justify-center space-x-2 text-amber-600 dark:text-amber-400 font-extrabold text-xs sm:text-sm tracking-wide">
+                  <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 fill-amber-500 shrink-0" />
                   <span>
                     {battleResult?.winner === 'A'
                       ? `${studentA.name} leads the matchup (+${battleResult.margin} Solved)`
@@ -1207,7 +1207,7 @@ export const ComparePage: React.FC = () => {
                 <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-md space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     {/* Student A Mini Pill */}
-                    <div className={`flex items-center gap-2 min-w-0 flex-1 p-2 rounded-xl transition-all ${battleResult?.winner === 'A'
+                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-all ${battleResult?.winner === 'A'
                       ? 'bg-amber-500/10 border border-amber-500/30'
                       : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
@@ -1216,7 +1216,7 @@ export const ComparePage: React.FC = () => {
                         {studentA.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentA.name}</p>
+                        <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{studentA.name}</p>
                         <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentA.college_rank || '—'} | {studentA.department?.code}</span>
                       </div>
                     </div>
@@ -1227,12 +1227,12 @@ export const ComparePage: React.FC = () => {
                     </div>
 
                     {/* Student B Mini Pill */}
-                    <div className={`flex items-center gap-2 min-w-0 flex-1 p-2 rounded-xl transition-all ${battleResult?.winner === 'B'
+                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-all ${battleResult?.winner === 'B'
                       ? 'bg-amber-500/10 border border-amber-500/30'
                       : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
-                        <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentB.name}</p>
+                        <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{studentB.name}</p>
                         <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentB.college_rank || '—'} | {studentB.department?.code}</span>
                       </div>
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${battleResult?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-indigo-600'
@@ -1247,7 +1247,7 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileStudentTab('MATRIX')}
-                      className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer ${mobileStudentTab === 'MATRIX'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'MATRIX'
                         ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -1257,7 +1257,7 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileStudentTab('FIGHTER_A')}
-                      className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_A'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_A'
                         ? 'bg-brand-600 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -1267,7 +1267,7 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileStudentTab('FIGHTER_B')}
-                      className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_B'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_B'
                         ? 'bg-indigo-600 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -1279,7 +1279,7 @@ export const ComparePage: React.FC = () => {
 
                 {/* Mobile Tab 1: High-Density Side-by-Side Comparison Matrix */}
                 {mobileStudentTab === 'MATRIX' && (
-                  <div className="p-4 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-lg space-y-3">
+                  <div className="p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-lg space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/5 text-[10px] uppercase font-black tracking-wider text-slate-400">
                       <span className="text-brand-600 dark:text-brand-400 truncate max-w-[40%] font-bold">{studentA.name.split(' ')[0]}</span>
                       <span>METRIC BREAKDOWN</span>
@@ -1878,86 +1878,86 @@ export const ComparePage: React.FC = () => {
 
       {/* MULTI-LEVEL GROUP COMPARISON MODE (DEPT + YEAR COMBO, DEPT, YEAR & SECTION) */}
       {compareMode === 'GROUP' && (
-        <div className="space-y-8">
+        <div className="space-y-6">
 
           {/* Group Dimension & Selector Bar */}
-          <div className="glass-card p-3 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-4 sm:space-y-6 shadow-xl relative z-10">
+          <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#16191F] space-y-4 sm:space-y-6 shadow-sm relative z-10">
 
             {/* Dimension Sub-Tabs (Department & Year Combo vs Department vs Year Level vs Section) */}
             <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-              <div>
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center space-x-2">
-                  <Building2 className="w-5 h-5 text-brand-500" />
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center space-x-2">
+                  <Building2 className="w-4 h-4 sm:w-5 sm:h-5 text-brand-500 shrink-0" />
                   <span>Choose Group Comparison Dimension</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">Compare aggregate metrics across Departments, Academic Years, Batches, and Cohort Sections.</p>
               </div>
 
               {/* Sub-Dimension Tabs */}
-              <div className="flex items-center space-x-1.5 bg-slate-100 dark:bg-navy-950 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex-wrap">
+              <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-navy-950 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
 
                 <button
                   type="button"
                   onClick={() => handleDimensionChange('DEPT_YEAR')}
-                  className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${groupDimension === 'DEPT_YEAR'
+                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer ${groupDimension === 'DEPT_YEAR'
                     ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-600/25 ring-1 ring-brand-400/40'
                     : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                 >
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>By Dept & Year Batch</span>
+                  <Layers className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">By Dept & Year Batch</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleDimensionChange('DEPT')}
-                  className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${groupDimension === 'DEPT'
+                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer ${groupDimension === 'DEPT'
                     ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
                     : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                 >
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span>By Dept (All Years)</span>
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">By Dept (All Years)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleDimensionChange('YEAR')}
-                  className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${groupDimension === 'YEAR'
+                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer ${groupDimension === 'YEAR'
                     ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
                     : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                 >
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  <span>By Academic Year</span>
+                  <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">By Academic Year</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleDimensionChange('SECTION')}
-                  className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${groupDimension === 'SECTION'
+                  className={`min-h-[38px] flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer ${groupDimension === 'SECTION'
                     ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
                     : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                 >
-                  <School className="w-3.5 h-3.5" />
-                  <span>By Section</span>
+                  <School className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">By Section</span>
                 </button>
               </div>
             </div>
 
             {/* Select Group A vs Group B Dropdowns */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
 
               {/* Group A Selector — Premium Institutional GlobalFilter */}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <label className="block text-[11px] font-black text-brand-600 dark:text-brand-400 uppercase tracking-wide">
                   Select {groupDimension === 'DEPT_YEAR' ? 'Dept & Year Batch' : groupDimension === 'DEPT' ? 'Department' : groupDimension === 'YEAR' ? 'Academic Year' : 'Section'} A
                 </label>
                 <GlobalFilter
                   value={groupAKey}
                   onChange={(val) => setGroupAKey(val)}
-                  dropdownWidth="min-w-[440px]"
+                  dropdownWidth="w-full sm:w-[440px]"
                   searchPlaceholder={`Search ${groupDimension === 'DEPT_YEAR' ? 'Dept & Year' : 'Group A'}...`}
                   options={groupOptions.map(g => ({
                     value: g.key,
@@ -1988,14 +1988,14 @@ export const ComparePage: React.FC = () => {
               </div>
 
               {/* Group B Selector — Premium Institutional GlobalFilter */}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <label className="block text-[11px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">
                   Select {groupDimension === 'DEPT_YEAR' ? 'Dept & Year Batch' : groupDimension === 'DEPT' ? 'Department' : groupDimension === 'YEAR' ? 'Academic Year' : 'Section'} B
                 </label>
                 <GlobalFilter
                   value={groupBKey}
                   onChange={(val) => setGroupBKey(val)}
-                  dropdownWidth="min-w-[440px]"
+                  dropdownWidth="w-full sm:w-[440px]"
                   searchPlaceholder={`Search ${groupDimension === 'DEPT_YEAR' ? 'Dept & Year' : 'Group B'}...`}
                   options={groupOptions.map(g => ({
                     value: g.key,
@@ -2033,11 +2033,11 @@ export const ComparePage: React.FC = () => {
 
           {/* Group Victory Banner & Cards */}
           {groupAData && groupBData ? (
-            <div className="space-y-8">
+            <div className="space-y-5 sm:space-y-8">
 
-              <div className="p-5 rounded-3xl bg-gradient-to-r from-amber-500/10 via-amber-400/20 to-amber-500/10 border border-amber-500/40 text-center space-y-1 shadow-xl">
-                <div className="flex items-center justify-center space-x-2 text-amber-600 dark:text-amber-400 font-black text-sm uppercase tracking-wider">
-                  <Award className="w-6 h-6 fill-amber-500 text-amber-500 animate-bounce" />
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/30 text-center space-y-1 shadow-sm">
+                <div className="flex items-center justify-center space-x-2 text-amber-600 dark:text-amber-400 font-extrabold text-xs sm:text-sm tracking-wide">
+                  <Award className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-500 text-amber-500 shrink-0" />
                   <span>
                     {groupWinner?.winner === 'A'
                       ? `${groupAData.label} Leads in Average Solved (+${groupWinner.margin} / student)`
@@ -2048,13 +2048,13 @@ export const ComparePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Mobile View: High-Contrast Group Matrix & Tabs (< md) */}
-              <div className="block md:hidden space-y-4">
+              {/* Mobile View: High-Contrast Group Matrix & Tabs (< lg) */}
+              <div className="block lg:hidden space-y-4">
                 {/* Compact Matchup Bar */}
                 <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-md space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     {/* Group A Mini Pill */}
-                    <div className={`flex items-center gap-2 min-w-0 flex-1 p-2 rounded-xl transition-all ${groupWinner?.winner === 'A'
+                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-all ${groupWinner?.winner === 'A'
                       ? 'bg-amber-500/10 border border-amber-500/30'
                       : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
@@ -2074,7 +2074,7 @@ export const ComparePage: React.FC = () => {
                     </div>
 
                     {/* Group B Mini Pill */}
-                    <div className={`flex items-center gap-2 min-w-0 flex-1 p-2 rounded-xl transition-all ${groupWinner?.winner === 'B'
+                    <div className={`flex items-center gap-2 min-w-0 flex-1 min-h-[54px] p-2 rounded-xl transition-all ${groupWinner?.winner === 'B'
                       ? 'bg-amber-500/10 border border-amber-500/30'
                       : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
@@ -2094,7 +2094,7 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileGroupTab('MATRIX')}
-                      className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer ${mobileGroupTab === 'MATRIX'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'MATRIX'
                         ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -2104,7 +2104,7 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileGroupTab('GROUP_A')}
-                      className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'GROUP_A'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'GROUP_A'
                         ? 'bg-brand-600 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -2114,7 +2114,7 @@ export const ComparePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMobileGroupTab('GROUP_B')}
-                      className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'GROUP_B'
+                      className={`min-h-[36px] flex items-center justify-center py-1.5 px-2 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'GROUP_B'
                         ? 'bg-indigo-600 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -2126,7 +2126,7 @@ export const ComparePage: React.FC = () => {
 
                 {/* Mobile Tab 1: High-Density Side-by-Side Group Comparison Matrix */}
                 {mobileGroupTab === 'MATRIX' && (
-                  <div className="p-4 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-lg space-y-3">
+                  <div className="p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/10 shadow-lg space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/5 text-[10px] uppercase font-black tracking-wider text-slate-400">
                       <span className="text-brand-600 dark:text-brand-400 truncate max-w-[40%] font-bold">{groupAData.label}</span>
                       <span>GROUP METRICS</span>
@@ -2222,18 +2222,21 @@ export const ComparePage: React.FC = () => {
 
                 {/* Mobile Tab 2: Group A Card */}
                 {mobileGroupTab === 'GROUP_A' && (
-                  <div className={`glass-card p-5 rounded-3xl border-2 space-y-5 shadow-xl ${groupWinner?.winner === 'A' ? 'border-amber-400 shadow-amber-500/10' : 'border-brand-500/30'
+                  <div className={`relative z-10 p-1 rounded-3xl transition-all duration-300 ${groupWinner?.winner === 'A'
+                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
+                    : 'bg-gradient-to-b from-brand-500/40 via-indigo-500/40 to-slate-800'
                     }`}>
+                    <div className="bg-white dark:bg-[#0f111a] rounded-[22px] p-5 flex flex-col space-y-5">
                     <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-                      <div>
+                      <div className="min-w-0 pr-2">
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-brand-500 text-white uppercase tracking-wider">
                           GROUP A
                         </span>
-                        <h3 className="text-base font-black text-slate-900 dark:text-white mt-1">
+                        <h3 className="text-base font-black text-slate-900 dark:text-white mt-1 break-words">
                           {groupAData.label}
                         </h3>
                       </div>
-                      <Building2 className="w-6 h-6 text-brand-500" />
+                      <Building2 className="w-6 h-6 text-brand-500 shrink-0" />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 text-center">
@@ -2281,23 +2284,27 @@ export const ComparePage: React.FC = () => {
                         ))}
                       </div>
                     </div>
+                    </div>
                   </div>
                 )}
 
                 {/* Mobile Tab 3: Group B Card */}
                 {mobileGroupTab === 'GROUP_B' && (
-                  <div className={`glass-card p-5 rounded-3xl border-2 space-y-5 shadow-xl ${groupWinner?.winner === 'B' ? 'border-amber-400 shadow-amber-500/10' : 'border-indigo-500/30'
+                  <div className={`relative z-10 p-1 rounded-3xl transition-all duration-300 ${groupWinner?.winner === 'B'
+                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
+                    : 'bg-gradient-to-b from-indigo-500/40 via-purple-500/40 to-slate-800'
                     }`}>
+                    <div className="bg-white dark:bg-[#0f111a] rounded-[22px] p-5 flex flex-col space-y-5">
                     <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-                      <div>
+                      <div className="min-w-0 pr-2">
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white uppercase tracking-wider">
                           GROUP B
                         </span>
-                        <h3 className="text-base font-black text-slate-900 dark:text-white mt-1">
+                        <h3 className="text-base font-black text-slate-900 dark:text-white mt-1 break-words">
                           {groupBData.label}
                         </h3>
                       </div>
-                      <Building2 className="w-6 h-6 text-indigo-500" />
+                      <Building2 className="w-6 h-6 text-indigo-500 shrink-0" />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 text-center">
@@ -2345,12 +2352,13 @@ export const ComparePage: React.FC = () => {
                         ))}
                       </div>
                     </div>
+                    </div>
                   </div>
                 )}
               </div>
 
               {/* Desktop Cards Comparison Grid & Bars (Hidden on Mobile) */}
-              <div className="hidden md:block space-y-8">
+              <div className="hidden lg:block space-y-8">
                 {/* Group Cards Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
 
