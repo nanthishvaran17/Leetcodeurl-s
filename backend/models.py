@@ -1,4 +1,5 @@
 import datetime
+from typing import Optional
 from sqlalchemy import Column, Integer, BigInteger, String, Boolean, DateTime, Date, Float, ForeignKey, Text, JSON, UniqueConstraint, Index, CheckConstraint, text
 from sqlalchemy.orm import relationship, backref, validates, synonym
 from backend.database import Base
