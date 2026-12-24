@@ -402,7 +402,7 @@ def generate_forensic_audit_pdf(
         ],
         [
             Paragraph("<b>Department:</b>", body_style),
-            Paragraph(f"{dept_name} ({dept_code})", body_style),
+            Paragraph(xml_escape(str(dept_name or dept_code)), body_style),
             Paragraph("<b>Academic Year:</b>", body_style),
             Paragraph(f"{year_str} Year • Batch {batch_str}", body_style)
         ],
