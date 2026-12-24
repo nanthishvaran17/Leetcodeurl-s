@@ -252,10 +252,10 @@ def generate_forensic_audit_pdf(
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        leftMargin=32,
-        rightMargin=32,
-        topMargin=32,
-        bottomMargin=44,
+        leftMargin=30,
+        rightMargin=30,
+        topMargin=24,
+        bottomMargin=34,
         title=pdf_doc_title,
         author="Nandha Engineering College (Autonomous)",
         subject=f"Official LeetCode Contest Forensic Verification Audit Report - {c_title_name}",
@@ -371,8 +371,8 @@ def generate_forensic_audit_pdf(
     else:
         story.extend(college_text)
 
-    story.append(Spacer(1, 8))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#1B365D'), spaceAfter=8))
+    story.append(Spacer(1, 5))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#1B365D'), spaceAfter=5))
 
     # 2. Metadata Bar
     from backend.exporters.student_pdf_exporter import derive_student_batch_and_year
@@ -393,9 +393,6 @@ def generate_forensic_audit_pdf(
     profile_url = st_data.get("profileUrl") or f"https://leetcode.com/u/{username}"
 
     # 3. Student Identification Table
-    story.append(Paragraph("1. STUDENT IDENTITY & ACADEMIC REGISTRATION", sec_header_style))
-    story.append(Spacer(1, 4))
-
     student_data = [
         [
             Paragraph("<b>Student Full Name:</b>", body_style),
@@ -417,29 +414,27 @@ def generate_forensic_audit_pdf(
         ]
     ]
 
-    t_student = Table(student_data, colWidths=[105, 165, 100, 160])
+    t_student = Table(student_data, colWidths=[105, 165, 100, 165])
     t_student.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
         ('BOX', (0,0), (-1,-1), 0.9, colors.black),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
-        ('TOPPADDING', (0,0), (-1,-1), 5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+        ('TOPPADDING', (0,0), (-1,-1), 3.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
         ('LEFTPADDING', (0,0), (-1,-1), 6),
         ('RIGHTPADDING', (0,0), (-1,-1), 6),
     ]))
-    story.append(t_student)
-    story.append(Spacer(1, 10))
+    story.append(KeepTogether([Paragraph("1. STUDENT IDENTITY & ACADEMIC REGISTRATION", sec_header_style), Spacer(1, 3), t_student]))
+    story.append(Spacer(1, 6))
 
     # 4. Contest Verification Matrix Table
-    story.append(Paragraph("2. CONTEST VERIFICATION & PERFORMANCE RECORD", sec_header_style))
-    story.append(Spacer(1, 4))
-
+    contest_window_lbl = "08:00 PM IST" if "biweekly" in str(contest_name or "").lower() else "08:00 AM IST"
     contest_table_data = [
         [
             Paragraph("<b>Contest Name:</b>", body_style),
             Paragraph(f"<b>{xml_escape(str(contest_name))}</b>", body_bold),
             Paragraph("<b>Contest Date:</b>", body_style),
-            Paragraph(f"<b>{xml_escape(str(session_date))}</b> (08:00 AM IST)", body_bold)
+            Paragraph(f"<b>{xml_escape(str(session_date))}</b> ({contest_window_lbl})", body_bold)
         ],
         [
             Paragraph("<b>Verified Status:</b>", body_style),
@@ -461,18 +456,18 @@ def generate_forensic_audit_pdf(
         ]
     ]
 
-    t_contest = Table(contest_table_data, colWidths=[105, 165, 100, 160])
+    t_contest = Table(contest_table_data, colWidths=[105, 165, 100, 165])
     t_contest.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
         ('BOX', (0,0), (-1,-1), 0.9, colors.black),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
-        ('TOPPADDING', (0,0), (-1,-1), 5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+        ('TOPPADDING', (0,0), (-1,-1), 3.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
         ('LEFTPADDING', (0,0), (-1,-1), 6),
         ('RIGHTPADDING', (0,0), (-1,-1), 6),
     ]))
-    story.append(t_contest)
-    story.append(Spacer(1, 8))
+    story.append(KeepTogether([Paragraph("2. CONTEST VERIFICATION & PERFORMANCE RECORD", sec_header_style), Spacer(1, 3), t_contest]))
+    story.append(Spacer(1, 5))
 
     # 5. Solved / Selected Question Breakdown & Authentic Code Section (strictly only solved/selected — zero fake code)
     q_th_style = ParagraphStyle('QTh', fontName='Helvetica-Bold', fontSize=8, alignment=1, textColor=colors.white)
@@ -508,7 +503,7 @@ def generate_forensic_audit_pdf(
             Paragraph("<font color='#64748B'>Not Solved</font>", body_style),
         ])
 
-    t_q = Table(q_rows, colWidths=[58, 222, 85, 75, 90])
+    t_q = Table(q_rows, colWidths=[58, 227, 85, 75, 90])
     t_q.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
         ('BOX', (0,0), (-1,-1), 0.9, colors.HexColor('#0F172A')),
@@ -516,16 +511,15 @@ def generate_forensic_audit_pdf(
         ('ALIGN', (0,0), (0,-1), 'CENTER'),
         ('ALIGN', (2,0), (-1,-1), 'CENTER'),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('TOPPADDING', (0,0), (-1,-1), 5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+        ('TOPPADDING', (0,0), (-1,-1), 3.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
     ]))
     story.append(t_q)
-    story.append(Spacer(1, 10))
+    story.append(Spacer(1, 6))
 
     # 6. Authentic Submission Source Code Blocks (1 block per selected/solved question)
     if solved_details:
-        story.append(Paragraph(f"3. VERIFIED CONTEST SUBMISSION CODE ({len(solved_details)} SELECTED)", sec_header_style))
-        story.append(Spacer(1, 4))
+        sec3_hdr = Paragraph(f"3. VERIFIED CONTEST SUBMISSION CODE ({len(solved_details)} SELECTED)", sec_header_style)
 
         code_line_style = ParagraphStyle(
             'CodeLineStyle',
@@ -543,7 +537,7 @@ def generate_forensic_audit_pdf(
             textColor=colors.white,
         )
 
-        for qd in solved_details:
+        for q_idx_pos, qd in enumerate(solved_details):
             q_num = qd.get("q_num", 1)
             q_title_txt = re.sub(r"\b(Ii|Iii|Iv|Vi|Vii|Viii)\b", lambda m: m.group(1).upper(), str(qd.get("title") or f"Question {q_num}"))
             q_title_txt = xml_escape(q_title_txt)
@@ -560,9 +554,10 @@ def generate_forensic_audit_pdf(
             )
 
             raw_code = qd.get("code")
+            has_verbatim_code = bool(raw_code and str(raw_code).strip())
             table_rows = [[header_para]]
             wrapped_line_count = 1
-            if raw_code and str(raw_code).strip():
+            if has_verbatim_code:
                 wrapped_lines = _wrap_code_for_pdf(str(raw_code), max_cols=90).split("\n")
                 wrapped_line_count = len(wrapped_lines)
                 chunk_size = 8
@@ -579,32 +574,37 @@ def generate_forensic_audit_pdf(
                     body_style,
                 )])
 
-            code_box = Table(table_rows, colWidths=[530], repeatRows=1)
+            code_box = Table(table_rows, colWidths=[535], repeatRows=1)
             code_box.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (0,0), colors.HexColor('#1B365D')),
                 ('BACKGROUND', (0,1), (0,-1), colors.HexColor('#FFFFFF')),
                 ('BOX', (0,0), (-1,-1), 0.9, colors.HexColor('#0F172A')),
                 ('LINEBELOW', (0,0), (0,0), 0.8, colors.HexColor('#1B365D')),
-                ('TOPPADDING', (0,0), (0,0), 5),
-                ('BOTTOMPADDING', (0,0), (0,0), 5),
-                ('TOPPADDING', (0,1), (0,-1), 1.5),
-                ('BOTTOMPADDING', (0,1), (0,-1), 1.5),
-                ('TOPPADDING', (0,1), (0,1), 6),
-                ('BOTTOMPADDING', (0,-1), (0,-1), 6),
+                ('TOPPADDING', (0,0), (0,0), 4),
+                ('BOTTOMPADDING', (0,0), (0,0), 4),
+                ('TOPPADDING', (0,1), (0,-1), 1.5 if has_verbatim_code else 3.5),
+                ('BOTTOMPADDING', (0,1), (0,-1), 1.5 if has_verbatim_code else 3.5),
+                ('TOPPADDING', (0,1), (0,1), 5 if has_verbatim_code else 3.5),
+                ('BOTTOMPADDING', (0,-1), (0,-1), 5 if has_verbatim_code else 3.5),
                 ('LEFTPADDING', (0,0), (-1,-1), 7),
                 ('RIGHTPADDING', (0,0), (-1,-1), 7),
             ]))
-            # Keep normal-sized question code intact on one page instead of splitting half across page breaks
-            if wrapped_line_count <= 48:
-                story.append(KeepTogether([code_box, Spacer(1, 8)]))
+            # Keep section header glued to its first code block so no heading is ever orphaned at bottom of a page
+            block_gap = 6 if has_verbatim_code else 4
+            if q_idx_pos == 0 and wrapped_line_count <= 48:
+                story.append(KeepTogether([sec3_hdr, Spacer(1, 3), code_box, Spacer(1, block_gap)]))
+            elif wrapped_line_count <= 48:
+                story.append(KeepTogether([code_box, Spacer(1, block_gap)]))
             else:
+                if q_idx_pos == 0:
+                    story.append(sec3_hdr)
+                    story.append(Spacer(1, 3))
                 story.append(code_box)
-                story.append(Spacer(1, 8))
+                story.append(Spacer(1, block_gap))
 
-    # 7. Cryptographic Source Audit Trail
+    # 7. Cryptographic Source Audit Trail — always KeepTogether with its heading so "4." is never orphaned
     audit_section_num = 4 if solved_details else 3
-    story.append(Paragraph(f"{audit_section_num}. CRYPTOGRAPHIC EVIDENCE & SOURCE AUDIT TRAIL", sec_header_style))
-    story.append(Spacer(1, 4))
+    sec4_hdr = Paragraph(f"{audit_section_num}. CRYPTOGRAPHIC EVIDENCE & SOURCE AUDIT TRAIL", sec_header_style)
 
     audit_data = [
         [
@@ -627,13 +627,13 @@ def generate_forensic_audit_pdf(
         ]
     ]
 
-    t_audit = Table(audit_data, colWidths=[105, 185, 100, 140])
+    t_audit = Table(audit_data, colWidths=[105, 190, 100, 140])
     t_audit.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
         ('BOX', (0,0), (-1,-1), 0.9, colors.HexColor('#0F172A')),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
-        ('TOPPADDING', (0,0), (-1,-1), 4),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+        ('TOPPADDING', (0,0), (-1,-1), 3.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
         ('LEFTPADDING', (0,0), (-1,-1), 6),
         ('RIGHTPADDING', (0,0), (-1,-1), 6),
     ]))
@@ -648,7 +648,7 @@ def generate_forensic_audit_pdf(
     qr_buf = io.BytesIO()
     qr_img.save(qr_buf)
     qr_buf.seek(0)
-    rl_qr = RLImage(qr_buf, width=54, height=54)
+    rl_qr = RLImage(qr_buf, width=48, height=48)
 
     qr_info_html = (
         f"<b><font color='#1B365D' size='9'>DIGITAL QR VERIFICATION SEAL</font></b><br/>"
@@ -657,20 +657,21 @@ def generate_forensic_audit_pdf(
     )
     t_qr = Table(
         [[rl_qr, Paragraph(qr_info_html, body_style)]],
-        colWidths=[68, 462],
+        colWidths=[64, 471],
     )
     t_qr.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#EFF6FF')),
         ('BOX', (0,0), (-1,-1), 0.85, colors.HexColor('#1B365D')),
         ('ALIGN', (0,0), (0,0), 'CENTER'),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('TOPPADDING', (0,0), (-1,-1), 6),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ('TOPPADDING', (0,0), (-1,-1), 5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
         ('LEFTPADDING', (0,0), (-1,-1), 8),
         ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]))
 
-    story.append(KeepTogether([t_audit, Spacer(1, 10), t_qr]))
+    story.append(Spacer(1, 2))
+    story.append(KeepTogether([sec4_hdr, Spacer(1, 3), t_audit, Spacer(1, 6), t_qr]))
 
     footer_meta = f"{contest_name} ({session_date}) • {student_reg}"
     doc.build(story, canvasmaker=_make_numbered_border_canvas(trace_id, footer_meta, pdf_doc_title))
