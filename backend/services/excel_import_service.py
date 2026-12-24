@@ -357,7 +357,6 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
                 "phone_number": norm_phone or "",
                 "leetcode_url": lc_url or raw_lc_url,
                 "leetcode_username": lc_username,
-                "section": raw_section or None,
                 "section": norm_section,
                 "batch": norm_batch,
                 "twelfth_cutoff": norm_cutoff,

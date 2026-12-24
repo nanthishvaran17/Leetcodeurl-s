@@ -1044,6 +1044,39 @@ def run_db_migrations():
                     f"[DB Migration] Normalized year_level to Roman numerals: "
                     f"{updated_students} students, {updated_sections} sections updated."
                 )
+
+            # One-time cleanup of legacy seeded placeholder sections ('A' / 'NEC')
+            # so students show Section ONLY when explicitly imported via Excel or assigned.
+            from backend.models import AdminSettingsModel
+            cleared_placeholders = session.execute(
+                sa_text(
+                    "UPDATE students SET section_id = NULL "
+                    "WHERE section_id IN (SELECT id FROM sections WHERE UPPER(TRIM(name)) IN ('NEC','NCT','N/A','NA','NONE','NULL','-','—'))"
+                )
+            ).rowcount or 0
+
+            mig_flag = session.query(AdminSettingsModel).filter(
+                AdminSettingsModel.key == "MIGRATION_CLEAR_LEGACY_SEEDED_SECTIONS_V1"
+            ).first()
+            cleared_legacy = 0
+            if not mig_flag or str(mig_flag.value or "").lower() != "done":
+                cleared_legacy = session.execute(
+                    sa_text(
+                        "UPDATE students SET section_id = NULL "
+                        "WHERE section_id IN (SELECT id FROM sections WHERE UPPER(TRIM(name)) IN ('A','NEC','NCT'))"
+                    )
+                ).rowcount or 0
+                if not mig_flag:
+                    session.add(AdminSettingsModel(key="MIGRATION_CLEAR_LEGACY_SEEDED_SECTIONS_V1", value="done"))
+                else:
+                    mig_flag.value = "done"
+
+            if cleared_placeholders or cleared_legacy or not mig_flag:
+                session.commit()
+                print(
+                    f"[DB Migration] Cleared legacy/placeholder student sections: "
+                    f"{cleared_placeholders} placeholder, {cleared_legacy} legacy-seeded."
+                )
         finally:
             session.close()
     except Exception as norm_err:

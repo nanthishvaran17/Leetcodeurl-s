@@ -1984,15 +1984,19 @@ def update_student(
     if payload.section_id is not None:
         if student.section_id != payload.section_id:
             student.section_id = payload.section_id  # type: ignore
-    elif payload.section and str(payload.section).strip():  # type: ignore
-        sec_str = str(payload.section).strip()  # type: ignore
-        from backend.models import Section
-        matched_sec = db.query(Section).filter(
-            Section.department_id == student.department_id,
-            Section.name.ilike(sec_str)
-        ).first()
-        if matched_sec and student.section_id != matched_sec.id:
-            student.section_id = matched_sec.id
+    elif payload.section is not None:
+        from backend.services.excel_import_service import _normalize_excel_section, _resolve_or_create_section_id
+        norm_sec = _normalize_excel_section(str(payload.section))
+        if not norm_sec:
+            if student.section_id is not None:
+                student.section_id = None  # type: ignore
+        else:
+            sec_cache: Dict[tuple, int] = {}
+            target_sec_id = _resolve_or_create_section_id(
+                db, student.department_id, student.year_level, norm_sec, sec_cache
+            )
+            if target_sec_id and student.section_id != target_sec_id:
+                student.section_id = target_sec_id  # type: ignore
 
     if payload.allocation is not None:
         new_allocation = payload.allocation.strip() if payload.allocation.strip() else None

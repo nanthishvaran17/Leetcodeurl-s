@@ -388,3 +388,64 @@ def test_excel_import_section_only_when_present():
         _cleanup()
     finally:
         db.close()
+
+
+def test_patch_student_clears_placeholder_or_empty_section():
+    from backend.routes.students import update_student, StudentUpdateSchema
+    from fastapi import BackgroundTasks
+    from backend.models import Department, Section, Student, User
+
+    db = SessionLocal()
+    try:
+        dept = db.query(Department).first()
+        if not dept:
+            dept = Department(code="CSE", name="Computer Science and Engineering")
+            db.add(dept)
+            db.commit()
+            db.refresh(dept)
+
+        sec = db.query(Section).filter(Section.department_id == dept.id, Section.name == "A").first()
+        if not sec:
+            sec = Section(name="A", department_id=dept.id, year_level="III")
+            db.add(sec)
+            db.commit()
+            db.refresh(sec)
+
+        st = Student(
+            reg_no="TESTPATCHSEC01",
+            name="Test Patch Sec",
+            department_id=dept.id,
+            year_level="III",
+            section_id=sec.id,
+            is_active=True,
+        )
+        db.add(st)
+        db.commit()
+        db.refresh(st)
+
+        admin = db.query(User).filter(User.role.ilike("admin")).first()
+        if not admin:
+            admin = User(username="test_sec_admin", email="test_sec_admin@nandha.edu.in", hashed_password="x", role="Admin", is_active=True)
+            db.add(admin)
+            db.commit()
+            db.refresh(admin)
+
+        bg = BackgroundTasks()
+        # Clearing section via empty string clears section_id -> None
+        update_student(str(st.id), StudentUpdateSchema(section=""), bg, db=db, current_user=admin)
+        db.refresh(st)
+        assert st.section_id is None
+
+        # Explicitly setting section="B" creates/assigns Section B
+        update_student(str(st.id), StudentUpdateSchema(section="Sec B"), bg, db=db, current_user=admin)
+        db.refresh(st)
+        assert st.section is not None and st.section.name == "B"
+
+        # Placeholder "NEC" clears section_id -> None
+        update_student(str(st.id), StudentUpdateSchema(section="NEC"), bg, db=db, current_user=admin)
+        db.refresh(st)
+        assert st.section_id is None
+    finally:
+        db.query(Student).filter(Student.reg_no == "TESTPATCHSEC01").delete(synchronize_session=False)
+        db.commit()
+        db.close()
