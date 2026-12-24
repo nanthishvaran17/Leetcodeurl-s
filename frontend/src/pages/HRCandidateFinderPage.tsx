@@ -1650,22 +1650,22 @@ export const HRCandidateFinderPage: React.FC = () => {
     }, 200);
   };
 
-  const selectClass = "w-full h-10 px-3.5 rounded-lg border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-brand-400 dark:hover:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 focus:outline-none transition-colors cursor-pointer";
-  const inpClass = "w-full h-10 px-3.5 rounded-lg border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-brand-400 dark:hover:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 focus:outline-none transition-colors";
+  const selectClass = "w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none transition-colors cursor-pointer";
+  const inpClass = "w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-indigo-400 dark:hover:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none transition-colors";
 
   const renderRelationalFilter = (label: string, key: keyof AdvancedFilters) => {
     const nf = (filters[key] as NumericFilter) || defaultNumeric(0);
     const isActive = nf.active && (nf.val1 > 0 || nf.op === "BETWEEN");
     return (
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center justify-between">
           <span>{label}</span>
         </label>
-        <div className={`flex items-center rounded-2xl border ${isActive ? "border-purple-500 dark:border-purple-500 ring-4 ring-purple-500/20 bg-purple-50/40 dark:bg-purple-950/40 shadow-md shadow-purple-500/10" : "border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 hover:border-purple-400 dark:hover:border-purple-500"} overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-purple-500/25 focus-within:border-purple-500 transition-all`}>
+        <div className={`flex items-center rounded-xl border ${isActive ? "border-indigo-500 dark:border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/40 dark:bg-indigo-950/35 shadow-xs" : "border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-950 hover:border-indigo-300 dark:hover:border-indigo-500/60"} overflow-hidden shadow-2xs focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 transition-all`}>
           <select
             value={nf.op}
             onChange={e => updateNumeric(key, "op", e.target.value)}
-            className="h-10 px-2.5 bg-slate-100/90 dark:bg-navy-800 text-xs font-mono font-black text-blue-600 dark:text-blue-400 border-r border-slate-300 dark:border-navy-700 focus:outline-none cursor-pointer flex-shrink-0 hover:bg-slate-200/80 transition-colors"
+            className="h-10 px-2.5 bg-slate-50 dark:bg-navy-800 text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 border-r border-slate-200 dark:border-navy-700 focus:outline-none cursor-pointer flex-shrink-0 hover:bg-slate-100 dark:hover:bg-navy-700 transition-colors"
           >
             <option value=">=">≥</option>
             <option value=">">&gt;</option>
@@ -1756,14 +1756,12 @@ export const HRCandidateFinderPage: React.FC = () => {
   );
 
   const renderIdentitySection = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 pb-1">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1 pb-1">
       {/* Student Name */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-300 mb-1.5 flex items-center justify-between">
-          <span className="flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-purple-500" />
-            Student Name
-          </span>
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+          <Users className="w-3.5 h-3.5 text-indigo-500" />
+          <span>Student Name</span>
         </label>
         <div className="relative group">
           <input
@@ -1773,16 +1771,16 @@ export const HRCandidateFinderPage: React.FC = () => {
             value={filters.name_search}
             onChange={e => setFilters(p => ({ ...p, name_search: e.target.value }))}
             placeholder="Search student name..."
-            className={`${inpClass} pl-10 pr-9 border-purple-300 dark:border-purple-700/80 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 shadow-xs`}
+            className={`${inpClass} pl-10 pr-9 shadow-2xs`}
           />
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-purple-400 group-focus-within:text-purple-600 dark:group-focus-within:text-purple-300 transition-colors">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
             <Users className="w-4 h-4" />
           </div>
           {filters.name_search && (
             <button
               type="button"
               onClick={() => setFilters(p => ({ ...p, name_search: "" }))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-purple-600 dark:hover:text-purple-300 p-0.5 rounded-full transition-colors cursor-pointer z-10"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 p-0.5 rounded-full transition-colors cursor-pointer z-10"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1792,11 +1790,9 @@ export const HRCandidateFinderPage: React.FC = () => {
 
       {/* Register Number */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-300 mb-1.5 flex items-center justify-between">
-          <span className="flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-purple-500" />
-            Register Number
-          </span>
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+          <FileText className="w-3.5 h-3.5 text-indigo-500" />
+          <span>Register Number</span>
         </label>
         <div className="relative group">
           <input
@@ -1806,16 +1802,16 @@ export const HRCandidateFinderPage: React.FC = () => {
             value={filters.reg_no_search}
             onChange={e => setFilters(p => ({ ...p, reg_no_search: e.target.value }))}
             placeholder="Search register number..."
-            className={`${inpClass} pl-10 pr-9 border-purple-300 dark:border-purple-700/80 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 shadow-xs`}
+            className={`${inpClass} pl-10 pr-9 shadow-2xs`}
           />
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-purple-400 group-focus-within:text-purple-600 dark:group-focus-within:text-purple-300 transition-colors">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
             <FileText className="w-4 h-4" />
           </div>
           {filters.reg_no_search && (
             <button
               type="button"
               onClick={() => setFilters(p => ({ ...p, reg_no_search: "" }))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-purple-600 dark:hover:text-purple-300 p-0.5 rounded-full transition-colors cursor-pointer z-10"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 p-0.5 rounded-full transition-colors cursor-pointer z-10"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1825,11 +1821,9 @@ export const HRCandidateFinderPage: React.FC = () => {
 
       {/* Roll Number */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-300 mb-1.5 flex items-center justify-between">
-          <span className="flex items-center gap-1.5">
-            <Target className="w-3.5 h-3.5 text-purple-500" />
-            Roll Number
-          </span>
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+          <Target className="w-3.5 h-3.5 text-indigo-500" />
+          <span>Roll Number</span>
         </label>
         <div className="relative group">
           <input
@@ -1839,16 +1833,16 @@ export const HRCandidateFinderPage: React.FC = () => {
             value={filters.roll_no_search}
             onChange={e => setFilters(p => ({ ...p, roll_no_search: e.target.value }))}
             placeholder="Search roll number..."
-            className={`${inpClass} pl-10 pr-9 border-purple-300 dark:border-purple-700/80 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 shadow-xs`}
+            className={`${inpClass} pl-10 pr-9 shadow-2xs`}
           />
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-purple-400 group-focus-within:text-purple-600 dark:group-focus-within:text-purple-300 transition-colors">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
             <Target className="w-4 h-4" />
           </div>
           {filters.roll_no_search && (
             <button
               type="button"
               onClick={() => setFilters(p => ({ ...p, roll_no_search: "" }))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-purple-600 dark:hover:text-purple-300 p-0.5 rounded-full transition-colors cursor-pointer z-10"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 p-0.5 rounded-full transition-colors cursor-pointer z-10"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1858,11 +1852,9 @@ export const HRCandidateFinderPage: React.FC = () => {
 
       {/* LeetCode Username */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-300 mb-1.5 flex items-center justify-between">
-          <span className="flex items-center gap-1.5">
-            <Code2 className="w-3.5 h-3.5 text-purple-500" />
-            LeetCode Username
-          </span>
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+          <Code2 className="w-3.5 h-3.5 text-indigo-500" />
+          <span>LeetCode Username</span>
         </label>
         <div className="relative group">
           <input
@@ -1872,16 +1864,16 @@ export const HRCandidateFinderPage: React.FC = () => {
             value={filters.username_search}
             onChange={e => setFilters(p => ({ ...p, username_search: e.target.value }))}
             placeholder="Search username..."
-            className={`${inpClass} pl-10 pr-9 border-purple-300 dark:border-purple-700/80 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 shadow-xs`}
+            className={`${inpClass} pl-10 pr-9 shadow-2xs`}
           />
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-purple-400 group-focus-within:text-purple-600 dark:group-focus-within:text-purple-300 transition-colors">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
             <Code2 className="w-4 h-4" />
           </div>
           {filters.username_search && (
             <button
               type="button"
               onClick={() => setFilters(p => ({ ...p, username_search: "" }))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-purple-600 dark:hover:text-purple-300 p-0.5 rounded-full transition-colors cursor-pointer z-10"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 p-0.5 rounded-full transition-colors cursor-pointer z-10"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1892,9 +1884,9 @@ export const HRCandidateFinderPage: React.FC = () => {
   );
 
   const renderCodingSection = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-      <div>
-        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">Programming Language</label>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 pt-1 pb-1">
+      <div className="sm:col-span-2 lg:col-span-3 xl:col-span-2">
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">Programming Language</label>
         <CustomSelectPopover
           value={filters.primary_language}
           onChange={val => setFilters(p => ({ ...p, primary_language: val }))}
@@ -1914,7 +1906,7 @@ export const HRCandidateFinderPage: React.FC = () => {
   );
 
   const renderContestSection = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1 pb-1">
       {renderRelationalFilter("Contest Rating", "contest_rating")}
       {renderRelationalFilter("Global Rank", "global_rank")}
       {renderRelationalFilter("Contests Attended", "contests_attended")}
@@ -1923,32 +1915,32 @@ export const HRCandidateFinderPage: React.FC = () => {
   );
 
   const renderResultsSection = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 pb-1">
       <div>
-        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">Top N Candidates</label>
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">Top N Candidates</label>
         <CustomSelectPopover
           value={filters.top_n}
           onChange={val => setFilters(p => ({ ...p, top_n: Number(val) }))}
           options={topNOptions}
-          icon={<BarChart2 className="w-4 h-4 text-slate-500" />}
+          icon={<BarChart2 className="w-4 h-4 text-indigo-500" />}
         />
       </div>
       <div>
-        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">Sort By</label>
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">Sort By</label>
         <CustomSelectPopover
           value={sortField}
           onChange={val => setSortField(val as any)}
           options={sortFieldOptions}
-          icon={<Filter className="w-4 h-4 text-slate-500" />}
+          icon={<Filter className="w-4 h-4 text-indigo-500" />}
         />
       </div>
       <div>
-        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">Order</label>
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">Order</label>
         <CustomSelectPopover
           value={sortAsc ? "asc" : "desc"}
           onChange={val => setSortAsc(val === "asc")}
           options={sortOrderOptions}
-          icon={<ChevronDown className="w-4 h-4 text-slate-500" />}
+          icon={<ChevronDown className="w-4 h-4 text-indigo-500" />}
         />
       </div>
     </div>
