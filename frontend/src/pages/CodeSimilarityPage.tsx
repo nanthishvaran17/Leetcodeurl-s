@@ -481,6 +481,30 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
   );
 };
 
+const NumberedCodeLines: React.FC<{
+  code: string;
+  maxLines?: number;
+  className?: string;
+}> = ({ code, maxLines, className = '' }) => {
+  const lines = useMemo(() => String(code || '').replace(/\r\n/g, '\n').split('\n'), [code]);
+  const visibleLines = maxLines && lines.length > maxLines ? lines.slice(0, maxLines) : lines;
+
+  return (
+    <div className={`w-full min-w-0 font-mono text-[11px] sm:text-xs leading-[1.55] ${className}`}>
+      {visibleLines.map((line, idx) => (
+        <div key={idx} className="flex items-start hover:bg-slate-200/50 dark:hover:bg-white/[0.04] px-2 sm:px-2.5 rounded-xs min-w-0">
+          <span className="w-6 sm:w-8 pr-2 sm:pr-3 text-right select-none text-slate-400 dark:text-slate-500 text-[10px] sm:text-[10.5px] shrink-0 pt-[1px]">
+            {idx + 1}
+          </span>
+          <span className="min-w-0 flex-1 text-slate-900 dark:text-slate-100 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+            {line || ' '}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const CodeSnapshotBlock: React.FC<{
   clusterId: string;
   questionLabel: string;
@@ -492,7 +516,6 @@ const CodeSnapshotBlock: React.FC<{
   const [showFull, setShowFull] = useState(false);
   const lines = useMemo(() => String(code || '').replace(/\r\n/g, '\n').split('\n'), [code]);
   const isLong = lines.length > 35;
-  const visibleLines = !isLong || showFull ? lines : lines.slice(0, 35);
 
   return (
     <div className="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0D1015] overflow-hidden">
@@ -526,17 +549,8 @@ const CodeSnapshotBlock: React.FC<{
         </div>
       </div>
 
-      <div className="overflow-x-auto stylish-scrollbar">
-        <div className="min-w-max py-3 px-2 font-mono text-[11.5px] leading-5">
-          {visibleLines.map((line, idx) => (
-            <div key={idx} className="flex hover:bg-slate-200/50 dark:hover:bg-white/[0.04] px-2 rounded-xs">
-              <span className="w-9 pr-3 text-right select-none text-slate-400 dark:text-slate-500 text-[10.5px] shrink-0">
-                {idx + 1}
-              </span>
-              <span className="text-slate-900 dark:text-slate-100 whitespace-pre">{line || ' '}</span>
-            </div>
-          ))}
-        </div>
+      <div className="overflow-y-auto overflow-x-hidden py-3 stylish-scrollbar">
+        <NumberedCodeLines code={code} maxLines={isLong && !showFull ? 35 : undefined} />
       </div>
 
       {isLong && !showFull && (
@@ -1165,8 +1179,8 @@ export const CodeSimilarityPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Mobile Compact Filter & Search Trigger Bar + Native Quick Drawers */}
-      <div className="sm:hidden rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-3 space-y-2.5">
+      {/* Mobile Compact Filter & Search Bar */}
+      <div className="sm:hidden rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-2.5">
         <div className="flex items-center gap-2">
           <div className="relative flex-1 min-w-0">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1205,54 +1219,6 @@ export const CodeSimilarityPage: React.FC = () => {
               </span>
             )}
           </button>
-        </div>
-
-        {/* Native Mobile Sheet Quick Selectors */}
-        <div className="grid grid-cols-2 gap-2">
-          <CustomDropdown
-            id="sim-mobile-session"
-            label=""
-            compact
-            icon={Calendar}
-            placeholder="Contest Session"
-            value={String(sessionId || data?.session?.id || 0)}
-            options={sessionDropdownOptions}
-            onChange={(val) => {
-              setSessionId(Number(val));
-              setExpandedClusters({});
-            }}
-          />
-          <CustomDropdown
-            id="sim-mobile-sensitivity"
-            label=""
-            compact
-            icon={ShieldCheck}
-            placeholder="Sensitivity"
-            value={String(minSimilarity)}
-            options={sensitivityDropdownOptions}
-            onChange={(val) => setMinSimilarity(Number(val))}
-          />
-          <CustomDropdown
-            id="sim-mobile-dept"
-            label=""
-            compact
-            icon={Building2}
-            placeholder="Department"
-            disabled={isHodLockedSingleDept}
-            value={dept}
-            options={deptDropdownOptions}
-            onChange={(val) => setDept(String(val))}
-          />
-          <CustomDropdown
-            id="sim-mobile-year"
-            label=""
-            compact
-            icon={GraduationCap}
-            placeholder="Academic Year"
-            value={year}
-            options={yearDropdownOptions}
-            onChange={(val) => setYear(String(val))}
-          />
         </div>
       </div>
 
@@ -2121,9 +2087,9 @@ export const CodeSimilarityPage: React.FC = () => {
                     #{inspectTarget.primaryStudent.submission_id || '—'}
                   </span>
                 </div>
-                <pre className="flex-1 min-h-0 p-3.5 text-xs leading-relaxed font-mono text-slate-900 dark:text-slate-100 overflow-auto stylish-scrollbar">
-                  <code>{inspectTarget.primaryStudent.code}</code>
-                </pre>
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 stylish-scrollbar">
+                  <NumberedCodeLines code={inspectTarget.primaryStudent.code} />
+                </div>
               </div>
 
               {/* Pane 2: Searchable Custom Peer Student Selector */}
@@ -2145,9 +2111,9 @@ export const CodeSimilarityPage: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <pre className="flex-1 min-h-0 p-3.5 text-xs leading-relaxed font-mono text-slate-900 dark:text-slate-100 overflow-auto stylish-scrollbar">
-                  <code>{inspectTarget.compareStudent ? inspectTarget.compareStudent.code : inspectTarget.cluster.canonical_code}</code>
-                </pre>
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 stylish-scrollbar">
+                  <NumberedCodeLines code={inspectTarget.compareStudent ? inspectTarget.compareStudent.code : inspectTarget.cluster.canonical_code} />
+                </div>
               </div>
             </div>
           </div>
