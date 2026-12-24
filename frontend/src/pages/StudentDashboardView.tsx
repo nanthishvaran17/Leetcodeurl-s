@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Award, Star, ExternalLink, TrendingUp, AlertCircle, Shield, Layers, Activity, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { formatRomanYearLabel } from '../utils/filterUtils';
 import { AnimatedWelcomeHeading } from '../components/AnimatedWelcomeHeading';
 import { StudentData } from '../components/LeaderboardTable';
 import { formatContestRating } from '../utils/ratingUtils';
@@ -113,7 +114,7 @@ export const StudentDashboardView: React.FC = () => {
               />
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium pb-0.5">Track your LeetCode progress, contests, and learning activity.</p>
               <p className="text-xs text-slate-600 dark:text-slate-300 font-mono font-semibold truncate">
-                {user?.registerNo ? `Reg No: ${user.registerNo}` : user?.email} · {safeDeptLabel(user?.department, 'Department')} {user?.year ? `· ${user.year} Year` : ''}
+                {user?.registerNo ? `Reg No: ${user.registerNo}` : user?.email} · {safeDeptLabel(user?.department, 'Department')} {user?.year ? `· ${formatRomanYearLabel(user.year, user.registerNo)}` : ''}
               </p>
             </div>
           </div>

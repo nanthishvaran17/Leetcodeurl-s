@@ -168,17 +168,8 @@ def run_high_speed_excel_import(db: Session, file_bytes: bytes, job_id: str, tra
         seen_reg_nos_in_file.add(reg_no)
         name = row.get("NAME")
         dept_str = row.get("DEPT")
-        year_str = row.get("YEAR")
-        
-        # Clean up year
-        valid_years = ["II", "III", "IV"]
-        if year_str in ["2", "2ND"]: year_str = "II"
-        elif year_str in ["3", "3RD"]: year_str = "III"
-        elif year_str in ["4", "4TH"]: year_str = "IV"
-        elif year_str not in valid_years:
-            # Dynamic year - let's just accept it if it's alphanumeric
-            if not str(year_str).isalnum():
-                year_str = "I" # Fallback
+        from backend.config.report_config import coerce_year_roman
+        year_str = coerce_year_roman(row.get("YEAR"), reg_no, default="I") or "I"
 
         url = str(row.get(primary_col, "")).strip() if primary_col and pd.notna(row.get(primary_col)) else ""  # type: ignore
         username, std_url, url_status = extract_leetcode_username(url)
@@ -1066,7 +1057,7 @@ def generate_student_performance_detail_excel(db: Session, current_user: Optiona
                     s.reg_no or "",
                     s.name or "",
                     (dept_obj.code if dept_obj else label_code),
-                    s.year_level or yr,
+                    coerce_year_roman(s.year_level or yr, s.reg_no, default="III"),
                     s.leetcode_url or "N/A",
                     s.username or "N/A",
                     (st.easy_solved if is_ver and st else 0) if (st and is_ver) else 0,
@@ -1154,8 +1145,9 @@ def generate_8_sheet_master_tracker(db: Session, current_user: Optional[User] = 
     for c_idx, h in enumerate(h1, start=1):
         cell = ws1.cell(row=1, column=c_idx, value=h)
         cell.font = font_header; cell.fill = header_fill; cell.alignment = center_align; cell.border = thin_border
+    from backend.config.report_config import coerce_year_roman
     for r_idx, s in enumerate(all_students, start=2):
-        row_v = [r_idx - 1, s.reg_no, s.name, s.department.code if s.department else "", s.year_level, s.section.name if s.section else "", s.email or "N/A", s.leetcode_url or "N/A", s.username or "N/A", "ACTIVE" if s.is_active else "INACTIVE", s.created_at.strftime("%Y-%m-%d") if hasattr(s, 'created_at') and s.created_at else "N/A"]
+        row_v = [r_idx - 1, s.reg_no, s.name, s.department.code if s.department else "", coerce_year_roman(s.year_level, s.reg_no, default="III"), s.section.name if s.section else "", s.email or "N/A", s.leetcode_url or "N/A", s.username or "N/A", "ACTIVE" if s.is_active else "INACTIVE", s.created_at.strftime("%Y-%m-%d") if hasattr(s, 'created_at') and s.created_at else "N/A"]
         for c_idx, val in enumerate(row_v, start=1):
             c = ws1.cell(row=r_idx, column=c_idx, value=val)
             c.font = font_data; c.border = thin_border

@@ -25,6 +25,7 @@ from backend.security import require_role
 from backend.routes.auth import get_current_user
 from backend.logger import logger
 from backend.constants import is_production_department
+from backend.config.report_config import coerce_year_roman
 
 def _is_real_dept(dept_code: Optional[str]) -> bool:
     if not dept_code:
@@ -746,7 +747,7 @@ def get_students(
             "id":                  s.id,
             "reg_no":              s.reg_no,
             "name":                s.name,
-            "year_level":          s.year_level,
+            "year_level":          coerce_year_roman(s.year_level, s.reg_no, default="III"),
             "department_id":       s.department_id,
             "department_name":     s.department.name if s.department else "",
             "department_code":     s.department.code if s.department else "",
@@ -927,7 +928,7 @@ def get_faculty_workload(
                 "id": s.id,
                 "reg_no": s.reg_no,
                 "name": s.name,
-                "year_level": s.year_level,
+                "year_level": coerce_year_roman(s.year_level, s.reg_no, default="III"),
                 "total_solved": st.total_solved if st else 0,
                 "is_active": (st.total_solved or 0) > 0 if st else False
             })
@@ -1824,7 +1825,7 @@ def get_report_data(
                     "reg_no": s.reg_no,
                     "name": s.name,
                     "department": s.department.code if s.department else "",
-                    "year_level": s.year_level,
+                    "year_level": coerce_year_roman(s.year_level, s.reg_no, default="III"),
                     "assigned_mentor": mentor_name,
                     "status": "0 Solves (Requires Follow-up)"
                 })
@@ -2348,7 +2349,7 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
                 "id": s.id,
                 "reg_no": s.reg_no,
                 "name": s.name,
-                "year_level": s.year_level,
+                "year_level": coerce_year_roman(s.year_level, s.reg_no, default="III"),
                 "leetcode_username": s.username or s.primary_leetcode_id or None,
                 "total_solved": st.total_solved if (st and st.total_solved is not None) else 0,
                 "easy_solved": st.easy_solved if (st and st.easy_solved is not None) else 0,

@@ -2,6 +2,7 @@
 Report Layer Central Configuration
 AY 2026-27 Standardized Batches, Department Coordinators, and Statuses.
 """
+import re
 from typing import Optional
 
 BATCH_YEAR_MAP = {
@@ -85,6 +86,46 @@ def normalize_year_roman(year_level: Optional[str] = None, reg_no: Optional[str]
             return "I"
 
     return "III"
+
+def coerce_year_roman(
+    year_level: Optional[str] = None,
+    reg_no: Optional[str] = None,
+    default: Optional[str] = None,
+) -> Optional[str]:
+    """
+    Converts an explicit year_level (e.g. '3', '3rd Year', 'III Year', 'III') to
+    canonical Roman numerals ('I', 'II', 'III', 'IV') BEFORE falling back to reg_no.
+    Never overwrites a valid explicit Roman numeral with reg_no cohort inference.
+    """
+    if year_level is not None:
+        raw = str(year_level).strip()
+        if raw and raw not in ("—", "-", "--", "N/A", "NONE", "NULL", "nan", "None"):
+            cleaned = re.sub(r"\b(?:YEARS?|YRS?)\b", "", raw.upper()).strip(" .-/\t\n")
+            if cleaned in YEAR_ROMAN_MAP:
+                return YEAR_ROMAN_MAP[cleaned]
+            if "2027" in cleaned or "2023-2027" in cleaned:
+                return "IV"
+            if "2028" in cleaned or "2024-2028" in cleaned:
+                return "III"
+            if "2029" in cleaned or "2025-2029" in cleaned:
+                return "II"
+            if "2030" in cleaned or "2026-2030" in cleaned:
+                return "I"
+
+    reg_clean = (reg_no or "").upper().strip()
+    if reg_clean and any(
+        tok in reg_clean
+        for tok in (
+            "732223", "732224", "732225", "73225", "732226",
+            "23CC", "23CI", "23CS", "23IT", "23AI", "23EC", "23EE", "23ME",
+            "24CC", "24CI", "24CS", "24IT", "24AI", "24EC", "24EE", "24ME",
+            "25CC", "25CI", "25CS", "25IT", "25AI", "25EC", "25EE", "25ME",
+            "26CC", "26CI", "26CS", "26IT", "26AI", "26EC", "26EE", "26ME",
+        )
+    ) or reg_clean.startswith(("23", "24", "25", "26")):
+        return normalize_year_roman(None, reg_clean)
+
+    return default
 
 def derive_student_batch(year_level: Optional[str]) -> str:
     """Derives standard academic batch from year level for AY 2026-27."""

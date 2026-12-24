@@ -11,6 +11,7 @@ from backend.routes.auth import get_current_user, get_current_user_from_request,
 from backend.services.audit_service import log_admin_action
 from backend.security import require_security_access, get_real_client_ip_str
 from backend.logger import logger
+from backend.config.report_config import coerce_year_roman
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Operations & Audit"])
 
@@ -1031,7 +1032,7 @@ def get_unassigned_students(
                 "name": s.name,
                 "department_id": s.department_id,
                 "department": s.department.code if s.department else "CSE",
-                "year_level": s.year_level,
+                "year_level": coerce_year_roman(s.year_level, s.reg_no, default="III"),
                 "section": s.section.name if s.section else None,
                 "username": s.username,
                 "total_solved": s.stats.total_solved if s.stats else 0
@@ -2473,7 +2474,7 @@ def get_admin_recycle_bin(
             "email": st.email or st.institutional_email or "",
             "phone_number": st.phone_number or "",
             "department": dept_code,
-            "year_level": st.year_level,
+            "year_level": coerce_year_roman(st.year_level, st.reg_no, default="III"),
             "college": st.college or "NEC",
             "username": st.username or "",
             "total_solved": st.stats.total_solved if st.stats and st.stats.total_solved is not None else 0,

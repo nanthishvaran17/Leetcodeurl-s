@@ -471,3 +471,29 @@ class Solution {
     finally:
         invalidate_role_access_cache()
         db.close()
+
+
+def test_universal_roman_numeral_year_enforcement():
+    from backend.config.report_config import coerce_year_roman
+    from backend.schemas import StudentCreate, StudentUpdate, SectionBase
+
+    # 1. Explicit numeric / ordinal / suffixed text converts to Roman, never Arabic digits
+    assert coerce_year_roman("1", "732226CS001") == "I"
+    assert coerce_year_roman("2", "732225CS001") == "II"
+    assert coerce_year_roman("3", "732224CC031") == "III"
+    assert coerce_year_roman("III Year", "732224CIL01") == "III"
+    assert coerce_year_roman("4th Year", "732223IT009") == "IV"
+    # Preserve explicit Roman even if reg_no has different cohort prefix
+    assert coerce_year_roman("II", "732224IT001") == "II"
+
+    # 2. Pydantic schemas enforce Roman numerals automatically
+    sec = SectionBase(name="A", department_id=1, year_level="3rd Year")
+    assert sec.year_level == "III"
+    st_in = StudentCreate(reg_no="732224CC031", name="NANTHISH S", department_id=1, year_level="3")
+    assert st_in.year_level == "III"
+    st_upd = StudentUpdate(year_level="III Year")
+    assert st_upd.year_level == "III"
+
+    # 3. ORM validator coerces Student/Section on instantiation
+    st_orm = Student(reg_no="732224CI044", name="RITHANYA S", department_id=1, year_level="3")
+    assert st_orm.year_level == "III"

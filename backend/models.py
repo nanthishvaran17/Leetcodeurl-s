@@ -56,6 +56,11 @@ class Section(Base):
     department = relationship("Department")
     students = relationship("Student", back_populates="section")
 
+    @validates("year_level")
+    def _validate_section_year_level(self, key: str, value: Optional[str]) -> str:
+        from backend.config.report_config import coerce_year_roman
+        return coerce_year_roman(value, default="III") or "III"
+
 class Student(Base):
     __tablename__ = "students"
     __table_args__ = (
@@ -78,6 +83,11 @@ class Student(Base):
     batch = Column(String(50), nullable=True, index=True)
     institutional_email = Column(String(150), unique=True, index=True, nullable=True)
     email_status = Column(String(50), default="pending") # pending, generated, needs_verification, error
+
+    @validates("year_level")
+    def _validate_student_year_level(self, key: str, value: Optional[str]) -> str:
+        from backend.config.report_config import coerce_year_roman
+        return coerce_year_roman(value, getattr(self, "reg_no", None), default="III") or "III"
     
     leetcode_url = Column(String(255), nullable=True)
     username = Column(String(100), index=True, unique=True, nullable=True)

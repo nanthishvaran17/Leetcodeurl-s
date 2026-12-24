@@ -5,6 +5,7 @@ import {
   ChevronLeft, ChevronRight, ChevronDown
 } from 'lucide-react';
 import api from '../services/api';
+import { formatRomanYearLabel } from '../utils/filterUtils';
 import { useNotification } from '../context/NotificationContext';
 import { Department } from '../context/DepartmentContext';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
@@ -759,7 +760,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
                               {safeDeptLabel(st.department, '—')}
                             </span>
                             <span className="px-2 py-0.5 rounded text-[10px] font-black bg-slate-100 text-slate-700 dark:bg-navy-800 dark:text-slate-300">
-                              Yr {st.year_level}
+                              {formatRomanYearLabel(st.year_level)}
                             </span>
                             <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200/60 text-slate-600 dark:bg-navy-800/80 dark:text-slate-400">
                               {st.college || 'NEC'}

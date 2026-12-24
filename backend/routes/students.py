@@ -23,6 +23,7 @@ from backend.websocket_manager import connection_manager
 
 router = APIRouter(prefix="/api/students", tags=["Students"])
 from backend.constants import get_academic_year_filter_clause, get_test_student_exclusion_clauses
+from backend.config.report_config import coerce_year_roman
 
 from sqlalchemy import func, or_, and_, not_, text
 
@@ -279,7 +280,7 @@ async def get_leaderboard_fast(
                     "secondary_leetcode_id": sec_id,
                     "secondary_leetcode_url": sec_url,
                     "secondary_status": getattr(st, "secondary_status", "none"),
-                    "year_level": st.year_level,
+                    "year_level": coerce_year_roman(st.year_level, st.reg_no, default="III"),
                     "department_id": st.department_id,
                     "department": {"id": st.department.id, "name": st.department.name, "code": st.department.code} if st.department else None,
                     "allocation": getattr(st, "allocation", None),

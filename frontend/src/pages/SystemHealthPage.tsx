@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { formatRomanYear, formatRomanYearLabel } from '../utils/filterUtils';
 import {
   Activity,
   CheckCircle2,
@@ -1075,7 +1076,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                 className="hidden sm:flex items-center gap-1.5 px-3 min-h-[44px] py-1 rounded-full text-xs font-bold text-indigo-300 bg-indigo-500/20 border border-indigo-400/30 hover:bg-indigo-500/30 cursor-pointer transition-all"
                 title="Open Command Palette"
               >
-                <span>Ctrl+K / Ctrl+K</span>
+                <span>Ctrl+K / Cmd+K</span>
               </button>
             </div>
 
@@ -2166,7 +2167,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                       <div>
                         <span className="font-black text-slate-900 dark:text-white">{st.name}</span>
                         <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-bold mt-0.5">
-                          {st.reg_no} - {st.department?.code || 'DEPT'} ({st.year_level || 'III'} Year)
+                          {st.reg_no} - {st.department?.code || 'DEPT'} ({formatRomanYearLabel(st.year_level, st.reg_no)})
                         </span>
                       </div>
                       <span className="text-[10px] font-mono font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-navy-900 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-navy-700">
@@ -3552,7 +3553,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500 uppercase block">Academic Year</span>
-                    <span className="font-bold text-navy-950">{forensicResult.student.year} Year (Batch {forensicResult.student.batch || (forensicResult.student.year === 'I' ? '2026-2030' : forensicResult.student.year === 'II' ? '2025-2029' : forensicResult.student.year === 'III' ? '2024-2028' : '2023-2027')})</span>
+                    <span className="font-bold text-navy-950">{formatRomanYearLabel(forensicResult.student.year, forensicResult.student.reg_no)} (Batch {forensicResult.student.batch || (formatRomanYear(forensicResult.student.year, forensicResult.student.reg_no) === 'I' ? '2026-2030' : formatRomanYear(forensicResult.student.year, forensicResult.student.reg_no) === 'II' ? '2025-2029' : formatRomanYear(forensicResult.student.year, forensicResult.student.reg_no) === 'III' ? '2024-2028' : '2023-2027')})</span>
                   </div>
                   <div className="col-span-2 pt-1 border-t border-slate-200">
                     <span className="text-[10px] text-slate-500 uppercase block">LeetCode Profile</span>

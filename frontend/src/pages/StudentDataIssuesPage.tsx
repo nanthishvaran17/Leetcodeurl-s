@@ -45,7 +45,7 @@ import api from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { triggerDownload } from '../utils/mobileDownload';
 import { DownloadState } from '../services/download/downloadTypes';
-import { normalizeAcademicYear, formatDepartmentCode } from '../utils/filterUtils';
+import { normalizeAcademicYear, formatDepartmentCode, formatRomanYear, formatRomanYearLabel } from '../utils/filterUtils';
 import { ExportStatus } from '../components/ExportStatus';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { useAuth } from '../context/AuthContext';
@@ -1072,7 +1072,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                       }}
                       className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer"
                     >
-                      <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={row.year}>{row.year}</td>
+                      <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={formatRomanYearLabel(row.year)}>{formatRomanYearLabel(row.year)}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-[10.5px] sm:text-xs">{row.total}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-rose-600 dark:text-rose-400 text-[10.5px] sm:text-xs">{row.sync_failed}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-purple-600 dark:text-purple-400 text-[10.5px] sm:text-xs">{row.missing_username}</td>
@@ -1345,7 +1345,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                           <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                             <span className="font-semibold text-slate-700 dark:text-slate-300">{student.reg_no}</span>
                             <span>{student.department_short}</span>
-                            <span>{student.year_level}</span>
+                            <span>{formatRomanYear(student.year_level, student.reg_no)}</span>
                           </div>
                         </div>
                       </div>
@@ -1590,7 +1590,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                       {/* Department & Year */}
                       <td className="py-3.5 px-3">
                         <span className="font-bold text-slate-900 dark:text-slate-200 block">{student.department_short}</span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{student.year_level}</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{formatRomanYear(student.year_level, student.reg_no)}</span>
                       </td>
 
                       {/* LeetCode Username & URL Verification Status */}

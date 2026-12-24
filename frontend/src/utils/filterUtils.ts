@@ -894,15 +894,36 @@ export const normalizeYear = (val: string | null | undefined, regNo?: string | n
 
 /**
  * Formats any raw academic year ('3', 'III', 'III Year', etc.) or regNo batch prefix
- * into consistent Roman numeral table display ('I Year' | 'II Year' | 'III Year' | 'IV Year').
+ * into canonical bare Roman numerals ('I' | 'II' | 'III' | 'IV').
  */
-export function formatRomanYearLabel(val: any, regNo?: string | null): string {
+export function formatRomanYear(val: any, regNo?: string | null): string {
   const rawText =
     typeof val === 'object' && val !== null
       ? String(val.year || val.name || '').trim()
       : String(val ?? '').trim();
+  const stripped = rawText
+    .replace(/\b(?:years?|yrs?)\b/gi, '')
+    .replace(/[.\-]/g, '')
+    .trim()
+    .toUpperCase();
+  if (/^(I|II|III|IV)$/.test(stripped)) return stripped;
+  const digitMap: Record<string, string> = {
+    '1': 'I', '1ST': 'I', FIRST: 'I',
+    '2': 'II', '2ND': 'II', SECOND: 'II',
+    '3': 'III', '3RD': 'III', THIRD: 'III',
+    '4': 'IV', '4TH': 'IV', FOURTH: 'IV',
+  };
+  if (digitMap[stripped]) return digitMap[stripped];
   const roman = normalizeYear(rawText, regNo);
-  if (roman) return `${roman} Year`;
-  const cleaned = rawText.replace(/\b(?:year|yr)\b/gi, '').trim();
-  return cleaned ? `${cleaned} Year` : '—';
+  if (roman) return roman;
+  return stripped && !/^(N\/A|NONE|NULL|—|-|--)$/i.test(stripped) ? stripped : '—';
+}
+
+/**
+ * Formats any raw academic year ('3', 'III', 'III Year', etc.) or regNo batch prefix
+ * into consistent Roman numeral table display ('I Year' | 'II Year' | 'III Year' | 'IV Year').
+ */
+export function formatRomanYearLabel(val: any, regNo?: string | null): string {
+  const roman = formatRomanYear(val, regNo);
+  return roman && roman !== '—' ? `${roman} Year` : '—';
 }

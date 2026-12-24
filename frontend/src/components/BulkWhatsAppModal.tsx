@@ -13,6 +13,7 @@ import { WHATSAPP_TEMPLATES } from './StudentWhatsAppModal';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
 import api, { clearApiCache } from '../services/api';
+import { formatRomanYear, formatRomanYearLabel } from '../utils/filterUtils';
 import { getPortalUrl } from '../config/apiConfig';
 import { studentLiveStore } from '../stores/studentLiveStore';
 import { clearAllStudentCaches } from '../utils/rosterCache';
@@ -302,7 +303,7 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
 மாணவர் விவரக் குறிப்பு (Student Dossier):
 - பதிவு எண் (Reg No): ${currentStudent.reg_no || 'N/A'}
 - துறை (Department): ${currentStudent.department_code || 'N/A'}
-- கல்வி ஆண்டு (Year): ${currentStudent.year_level || 'N/A'}
+- கல்வி ஆண்டு (Year): ${formatRomanYearLabel(currentStudent.year_level, currentStudent.reg_no)}
 - தீர்க்கப்பட்ட கணக்குகள் (Problems Solved): ${currentStudent.total_solved || 0}
 - கண்காணிப்பு தளம்: Nandha Intelligence Continuous Evaluation
 
@@ -321,7 +322,7 @@ ${staffDesignation} | நந்தா பொறியியல் கல்ல�
 STUDENT ACADEMIC & LEETCODE DOSSIER:
 - Register Number: ${currentStudent.reg_no || 'N/A'}
 - Department: ${currentStudent.department_code || 'N/A'}
-- Academic Year: ${currentStudent.year_level || 'N/A'}
+- Academic Year: ${formatRomanYearLabel(currentStudent.year_level, currentStudent.reg_no)}
 - Verified Solved Problems: ${currentStudent.total_solved || 0}
 - Institutional Monitoring: Nandha Intelligence Continuous Assessment
 
@@ -390,7 +391,7 @@ Portal: ${getPortalUrl('/')}`;
       `"${s.reg_no || ''}"`,
       `"${s.student_name || ''}"`,
       `"${s.department_code || ''}"`,
-      `"${s.year_level || ''}"`,
+      `"${formatRomanYear(s.year_level, s.reg_no)}"`,
       s.total_solved || 0,
       `"${getEffectivePhone(s)}"`,
       `"${s.assigned_faculty_name || 'Unassigned'}"`,
@@ -595,7 +596,7 @@ Portal: ${getPortalUrl('/')}`;
                         </h4>
                       </div>
                       <p className="text-xs font-mono font-bold text-slate-500 truncate">
-                        {currentStudent.reg_no} | {currentStudent.department_code} | {currentStudent.year_level}
+                        {currentStudent.reg_no} | {currentStudent.department_code} | {formatRomanYearLabel(currentStudent.year_level, currentStudent.reg_no)}
                       </p>
                       <div className="mt-1 space-y-1">
                         {!isEditingCurrentPhone && hasValidPhone ? (

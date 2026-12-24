@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import { Users, AlertTriangle, BarChart3, CheckCircle2, Search, XCircle, ShieldCheck, Award, TrendingUp, TrendingDown, Minus, Eye, Bell, FileText, Clock, AlertCircle, ArrowRight, ChevronDown, Check, Filter, Moon, Activity, ExternalLink, ArrowUpDown, X, SlidersHorizontal } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { formatRomanYear, formatRomanYearLabel } from '../utils/filterUtils';
 import { AnimatedWelcomeHeading } from '../components/AnimatedWelcomeHeading';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { formatContestRating } from '../utils/ratingUtils';
@@ -485,7 +486,7 @@ export const StaffDashboardView: React.FC = () => {
       `"${s.reg_no || ''}"`,
       `"${(s.name || '').replace(/"/g, '""')}"`,
       `"${safeDeptLabel(s.department, '—')}"`,
-      `"${(s.year_level || '').replace(/year/gi, '').trim() || '—'}"`,
+      `"${formatRomanYear(s.year_level, s.reg_no)}"`,
       `"${s.username || ''}"`,
       `"${s.status_label || (s.status_code === 'AT_RISK' ? 'At Risk' : (s.total_solved || 0) >= 100 ? 'Excellent' : 'Improving')}"`,
       s.weekly_solved || 0,
@@ -905,7 +906,7 @@ NEC LeetCode Intelligence Portal`;
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">Reg: {st.reg_no}</span> - <span className="font-bold text-slate-900 dark:text-white">{safeDeptLabel(st.department, 'CSE')}</span> ({(st.year_level || '').replace(/year/gi, '').trim() || 'III'} Year)
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">Reg: {st.reg_no}</span> - <span className="font-bold text-slate-900 dark:text-white">{safeDeptLabel(st.department, 'CSE')}</span> ({formatRomanYearLabel(st.year_level, st.reg_no)})
                   </p>
                   <div className="space-y-1.5 pt-1 min-h-[44px]">
                     {st.priority_reasons && st.priority_reasons.length > 0 ? (
@@ -1550,7 +1551,7 @@ NEC LeetCode Intelligence Portal`;
               const targetPct = Math.min(Math.round((solved / 100) * 100), 100);
               const statusLabel = st.status_label || (solved >= 100 ? 'Excellent' : (solved >= 30 ? 'Improving' : 'Needs Improvement'));
               const badgeColor = st.badge_color || (statusLabel === 'Excellent' ? 'emerald' : 'amber');
-              const cleanYr = (st.year_level || '').replace(/year/gi, '').trim();
+              const cleanYr = formatRomanYear(st.year_level, st.reg_no);
 
               return (
                 <div
@@ -1784,7 +1785,7 @@ NEC LeetCode Intelligence Portal`;
                   const targetPct = Math.min(Math.round((solved / 100) * 100), 100);
                   const statusLabel = st.status_label || (solved >= 100 ? 'Excellent' : (solved >= 30 ? 'Improving' : 'Needs Improvement'));
                   const badgeColor = st.badge_color || (statusLabel === 'Excellent' ? 'emerald' : 'amber');
-                  const cleanYr = (st.year_level || '').replace(/year/gi, '').trim();
+                  const cleanYr = formatRomanYear(st.year_level, st.reg_no);
 
                   return (
                     <tr key={st.id} className="group hover:bg-slate-50/80 dark:hover:bg-navy-850 transition-colors">

@@ -13,7 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNotification } from '../context/NotificationContext';
 import { AllocationConfirmationModal } from './admin/AllocationConfirmationModal';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
-import { normalizeAcademicYear, matchesAcademicYear, matchesDepartment, normalizeDepartment, formatRomanYearLabel } from '../utils/filterUtils';
+import { normalizeAcademicYear, matchesAcademicYear, matchesDepartment, normalizeDepartment, formatRomanYear, formatRomanYearLabel } from '../utils/filterUtils';
 import { isRoleEligibleForMentees, formatStaffName, getStaffInitials } from '../utils/staffRoleUtils';
 
 type WorkspaceTab = 'mentors' | 'assign';
@@ -1383,7 +1383,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                                       <td className="p-2.5 text-center font-mono text-slate-400">#{idx + 1}</td>
                                       <td className="p-2.5 font-mono font-bold text-slate-800 dark:text-slate-200">{s.reg_no}</td>
                                       <td className="p-2.5 font-bold text-slate-900 dark:text-white">{s.name}</td>
-                                      <td className="p-2.5 font-mono text-slate-600 dark:text-slate-300">{s.year_level || '—'}</td>
+                                      <td className="p-2.5 font-mono text-slate-600 dark:text-slate-300">{formatRomanYear(s.year_level, s.reg_no)}</td>
                                       <td className="p-2.5 font-mono font-semibold text-indigo-600 dark:text-indigo-300">
                                         {s.username ? `@${s.username}` : '—'}
                                       </td>
@@ -1848,7 +1848,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                             <td className="p-3 font-mono font-bold text-slate-800 dark:text-slate-200">{st.reg_no}</td>
                             <td className="p-3 font-extrabold text-slate-900 dark:text-white">{st.name}</td>
                             <td className="p-3 font-bold text-sky-700 dark:text-sky-400">{st.department || 'INSTITUTIONAL'}</td>
-                            <td className="p-3 font-mono text-slate-700 dark:text-slate-300">{st.year_level || '—'}</td>
+                            <td className="p-3 font-mono text-slate-700 dark:text-slate-300">{formatRomanYear(st.year_level, st.reg_no)}</td>
                             <td className="p-3 font-mono font-semibold text-indigo-600 dark:text-indigo-300">
                               {st.username ? `@${st.username}` : '—'}
                             </td>

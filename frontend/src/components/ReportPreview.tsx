@@ -39,7 +39,7 @@ import { downloadManager } from '../services/download/downloadManager';
 
 import { isNativeMobile, saveFileToMobileStorage, DocumentOpener } from '../services/download/downloadUtils';
 
-import { deriveYearLevelFromRegNo, normalizeDepartment } from '../utils/filterUtils';
+import { deriveYearLevelFromRegNo, normalizeDepartment, formatRomanYear } from '../utils/filterUtils';
 import { isGlobalAccessRole, isStaffRole } from '../services/auth/authTypes';
 
 import {
@@ -4849,7 +4849,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                 <h4 className="text-xs font-bold text-slate-900 truncate">{formatStudentName(lb.student_name || lb.student)}</h4>
 
-                                <p className="text-[10px] text-slate-500 font-mono leading-tight">{lb.reg_no} - {lb.dept} ({lb.year})</p>
+                                <p className="text-[10px] text-slate-500 font-mono leading-tight">{lb.reg_no} - {lb.dept} ({formatRomanYear(lb.year, lb.reg_no)})</p>
 
                               </div>
 
@@ -4953,7 +4953,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                             <td className="px-4 py-2.5 text-center align-middle font-bold text-indigo-600 dark:text-indigo-400">{lb.dept}</td>
 
-                            <td className="px-3 py-2.5 text-center align-middle font-bold text-slate-900 dark:text-slate-100">{lb.year}</td>
+                            <td className="px-3 py-2.5 text-center align-middle font-bold text-slate-900 dark:text-slate-100">{formatRomanYear(lb.year, lb.reg_no)}</td>
 
                             <td className="px-3 py-2.5 text-center align-middle font-bold">{lb.q1 === 1 ? <span className="text-emerald-600">1</span> : <span className="text-slate-400">0</span>}</td>
 
@@ -5176,7 +5176,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                             <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0">#{r.s_no || idx + 1}</span>
                             <div className="min-w-0">
                               <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(r.name)}</h4>
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">{r.reg_no} - {r.dept} ({r.year})</p>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">{r.reg_no} - {r.dept} ({formatRomanYear(r.year, r.reg_no)})</p>
                             </div>
                           </div>
                           <div className="text-right shrink-0">
@@ -5264,7 +5264,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                             <td className="px-3 py-2.5 text-center font-black text-indigo-700 dark:text-indigo-300">{r.dept}</td>
 
-                            <td className="px-3 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{r.year}</td>
+                            <td className="px-3 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{formatRomanYear(r.year, r.reg_no)}</td>
 
                             <td className="px-3 py-2.5 text-center bg-indigo-50/70 dark:bg-indigo-950/40">
 
@@ -5359,7 +5359,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                             </span>
                             <div className="min-w-0">
                               <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(r.name || r.student_name)}</h4>
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{r.reg_no} - {r.dept} ({r.year})</p>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{r.reg_no} - {r.dept} ({formatRomanYear(r.year, r.reg_no)})</p>
                             </div>
                           </div>
                           <div className="text-right shrink-0">
@@ -5451,7 +5451,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                               <td className="px-3 py-2.5 text-center font-black text-indigo-700 dark:text-indigo-300">{r.dept}</td>
 
-                              <td className="px-3 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{r.year}</td>
+                              <td className="px-3 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{formatRomanYear(r.year, r.reg_no)}</td>
 
                               <td className="px-3 py-2.5 text-center font-bold text-slate-800 dark:text-slate-200">{formatAccommodation(r.accommodation || r.accomodation || r.accommodation_type)}</td>
 
@@ -5713,7 +5713,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                 <h4 className="text-xs font-bold text-slate-900 truncate">{formatStudentName(s.name || s.student_name)}</h4>
 
-                                <p className="text-[10px] text-slate-500 font-mono leading-tight">{s.reg_no} - {s.dept} ({s.year})</p>
+                                <p className="text-[10px] text-slate-500 font-mono leading-tight">{s.reg_no} - {s.dept} ({formatRomanYear(s.year, s.reg_no)})</p>
 
                               </div>
 
@@ -5997,7 +5997,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                 <td className="px-3.5 py-2.5 text-center font-black text-indigo-700 dark:text-indigo-300">{s.dept}</td>
 
-                                <td className="px-3.5 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{s.year}</td>
+                                <td className="px-3.5 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{formatRomanYear(s.year, s.reg_no)}</td>
 
                                 <td className="px-3 py-2.5 text-center font-bold text-slate-800 dark:text-slate-200">{formatAccommodation(s.accommodation || s.accomodation)}</td>
 
@@ -6193,7 +6193,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                               <td className="px-3.5 py-2.5 text-center font-black text-indigo-700 dark:text-indigo-300">{s.dept}</td>
 
-                              <td className="px-3.5 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{s.year}</td>
+                              <td className="px-3.5 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{formatRomanYear(s.year, s.reg_no)}</td>
 
                               <td className="px-3 py-2.5 text-center font-bold text-slate-800 dark:text-slate-200">{formatAccommodation(s.accommodation || s.accomodation)}</td>
 
@@ -6658,7 +6658,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                     <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
 
-                                      Batch {b.year || 'IV'}
+                                      Batch {formatRomanYear(b.year) !== '—' ? formatRomanYear(b.year) : 'IV'}
 
                                     </span>
 
@@ -7326,7 +7326,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                     </span>
                                     <div className="min-w-0">
                                       <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(s.name || s.student_name)}</h4>
-                                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{s.reg_no} - {s.dept} ({s.year})</p>
+                                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{s.reg_no} - {s.dept} ({formatRomanYear(s.year, s.reg_no)})</p>
                                     </div>
                                   </div>
                                   <div className="text-right shrink-0">
@@ -7443,7 +7443,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                     <td className="px-3 py-2.5 text-center font-black text-indigo-700 dark:text-indigo-300">{s.dept}</td>
 
-                                    <td className="px-3 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{s.year}</td>
+                                    <td className="px-3 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{formatRomanYear(s.year, s.reg_no)}</td>
 
                                     <td className="px-3 py-2.5 text-center text-emerald-700 dark:text-emerald-300 font-black">{s.easy ?? '—'}</td>
 
@@ -7723,7 +7723,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                     {report.yearSummary.map((y: any, idx: number) => (
                       <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
                         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-white/[0.08]">
-                          <h4 className="text-xs font-black text-indigo-700 dark:text-indigo-300">{y.year}</h4>
+                          <h4 className="text-xs font-black text-indigo-700 dark:text-indigo-300">{formatRomanYear(y.year)} Year</h4>
                           <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800/60">{y.attendance_pct}% Active</span>
                         </div>
                         <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
@@ -7774,7 +7774,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                             <td className="px-4 py-2.5 text-center font-mono text-[11px] font-black text-slate-900 dark:text-slate-100">{idx + 1}</td>
 
-                            <td className="px-4 py-2.5 font-black text-indigo-700 dark:text-indigo-300">{y.year}</td>
+                            <td className="px-4 py-2.5 font-black text-indigo-700 dark:text-indigo-300">{formatRomanYear(y.year)} Year</td>
 
                             <td className="px-4 py-2.5 text-center font-black">{y.total}</td>
 
@@ -8077,7 +8077,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                 {formatStudentName(s.name || s.student_name)}
                               </h4>
                               <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">
-                                {s.reg_no} - {s.dept} ({s.year})
+                                {s.reg_no} - {s.dept} ({formatRomanYear(s.year, s.reg_no)})
                               </p>
                             </div>
                           </div>
@@ -8150,7 +8150,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                             <td className="px-3.5 py-2.5 text-center font-black text-indigo-700 dark:text-indigo-300">{s.dept}</td>
 
-                            <td className="px-3.5 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{s.year}</td>
+                            <td className="px-3.5 py-2.5 text-center font-black text-slate-900 dark:text-slate-100">{formatRomanYear(s.year, s.reg_no)}</td>
 
                             <td className="px-3.5 py-2.5 text-center font-mono font-black">{s.c1_solved ?? 0}</td>
 

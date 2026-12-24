@@ -1011,6 +1011,44 @@ def run_db_migrations():
         except Exception as e:
             print(f"SQLite migration failed: {e}")
 
+    # Universal Roman Numeral Academic Year Normalization (PostgreSQL & SQLite)
+    try:
+        from backend.config.report_config import coerce_year_roman
+        from backend.database import SessionLocal
+        from sqlalchemy import text as sa_text
+        session = SessionLocal()
+        try:
+            updated_students = 0
+            for st_id, yr_val, reg_val in session.execute(sa_text("SELECT id, year_level, reg_no FROM students")).fetchall():
+                roman = coerce_year_roman(yr_val, reg_val, default=None)
+                if roman and roman != (str(yr_val).strip() if yr_val is not None else ""):
+                    session.execute(
+                        sa_text("UPDATE students SET year_level = :roman WHERE id = :id"),
+                        {"roman": roman, "id": st_id},
+                    )
+                    updated_students += 1
+
+            updated_sections = 0
+            for sec_id, yr_val in session.execute(sa_text("SELECT id, year_level FROM sections")).fetchall():
+                roman = coerce_year_roman(yr_val, default=None)
+                if roman and roman != (str(yr_val).strip() if yr_val is not None else ""):
+                    session.execute(
+                        sa_text("UPDATE sections SET year_level = :roman WHERE id = :id"),
+                        {"roman": roman, "id": sec_id},
+                    )
+                    updated_sections += 1
+
+            if updated_students or updated_sections:
+                session.commit()
+                print(
+                    f"[DB Migration] Normalized year_level to Roman numerals: "
+                    f"{updated_students} students, {updated_sections} sections updated."
+                )
+        finally:
+            session.close()
+    except Exception as norm_err:
+        print(f"Year-level Roman normalization migration skipped/warning: {norm_err}")
+
 
 if __name__ == "__main__":
     run_db_migrations()

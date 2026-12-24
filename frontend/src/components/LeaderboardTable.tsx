@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { FixedSizeList as List } from 'react-window';
 
 import { studentLiveStore } from '../stores/studentLiveStore';
+import { formatRomanYearLabel } from '../utils/filterUtils';
 import { formatContestRating } from '../utils/ratingUtils';
 import { FastStudentRow, LEADERBOARD_TABLE_GRID_STYLE, getRankBadgeInfo } from './FastStudentRow';
 import { useFilteredStudents, useFilters } from '../context/FilterContext';
@@ -1004,7 +1005,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                       {viewingStudent.department?.name || viewingStudent.department?.code}
                     </span>
                     {' | '}
-                    {viewingStudent.year_level} Year
+                    {formatRomanYearLabel(viewingStudent.year_level, viewingStudent.reg_no)}
                   </p>
                 </div>
               </div>

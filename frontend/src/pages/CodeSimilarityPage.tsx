@@ -29,6 +29,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import api from '../services/api';
+import { formatRomanYear } from '../utils/filterUtils';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
@@ -319,7 +320,7 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
     const q = peerQuery.trim().toLowerCase();
     if (!q) return peers;
     return peers.filter((s) =>
-      `${s.name} ${s.reg_no} ${s.dept} ${s.year} ${s.submission_id || ''} ${s.similarity_pct}`
+      `${s.name} ${s.reg_no} ${s.dept} ${formatRomanYear(s.year, s.reg_no)} ${s.submission_id || ''} ${s.similarity_pct}`
         .toLowerCase()
         .includes(q)
     );
@@ -384,7 +385,7 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
                     </span>
                   </div>
                   <div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                    {s.dept} • {s.year}
+                    {s.dept} • {formatRomanYear(s.year, s.reg_no)}
                     {s.submission_id ? ` • #${s.submission_id}` : ''}
                   </div>
                 </div>
@@ -425,7 +426,7 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
           </div>
           {selectedPeer && (
             <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
-              {selectedPeer.dept} / {selectedPeer.year} • Match {selectedPeer.similarity_pct}%
+              {selectedPeer.dept} / {formatRomanYear(selectedPeer.year, selectedPeer.reg_no)} • Match {selectedPeer.similarity_pct}%
               {selectedPeer.submission_id ? ` • #${selectedPeer.submission_id}` : ''}
             </div>
           )}
@@ -917,13 +918,19 @@ export const CodeSimilarityPage: React.FC = () => {
     return opts;
   }, [data?.available_departments, isHodLockedSingleDept]);
 
-  const yearOptions = useMemo<FilterOptionMeta<string>[]>(() => [
-    { value: 'ALL', label: 'All Years' },
-    ...(data?.available_years || ['II Year', 'III Year', 'IV Year']).map((y) => ({
-      value: y,
-      label: /year/i.test(y) ? y : `${y} Year`,
-    })),
-  ], [data?.available_years]);
+  const yearOptions = useMemo<FilterOptionMeta<string>[]>(() => {
+    const rawList = data?.available_years || ['II', 'III', 'IV'];
+    const seen = new Set<string>();
+    const opts: FilterOptionMeta<string>[] = [{ value: 'ALL', label: 'All Years' }];
+    for (const raw of rawList) {
+      const roman = formatRomanYear(raw);
+      if (roman && roman !== '—' && !seen.has(roman)) {
+        seen.add(roman);
+        opts.push({ value: roman, label: `${roman} Year` });
+      }
+    }
+    return opts;
+  }, [data?.available_years]);
 
   const sensitivityOptions = useMemo<FilterOptionMeta<number>[]>(() => [
     { value: 80, label: '80%+ All Copy Categories (80–100%)', badge: '80%+', badgeTone: 'brand', description: 'Includes both 90–100% Critical Copy and 80–90% High Copy bands' },
@@ -1701,7 +1708,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                         <span>{st.reg_no}</span>
                                         {copiedKey === `m-reg-${st.student_id}` ? <Check size={10} className="text-emerald-500" /> : <Copy size={10} className="text-slate-400" />}
                                       </button>
-                                      <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">{st.dept} / {st.year}</span>
+                                      <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">{st.dept} / {formatRomanYear(st.year, st.reg_no)}</span>
                                     </div>
                                   </div>
                                 {st.review_status && st.review_status !== 'FLAGGED' && (
@@ -1827,7 +1834,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                     <td className="py-3.5 px-3 text-center whitespace-nowrap text-xs">
                                       <span className="font-bold text-slate-900 dark:text-white">{st.dept}</span>
                                       <span className="text-slate-400 dark:text-slate-500 mx-1">/</span>
-                                      <span className="font-semibold text-slate-600 dark:text-slate-300">{st.year}</span>
+                                      <span className="font-semibold text-slate-600 dark:text-slate-300">{formatRomanYear(st.year, st.reg_no)}</span>
                                     </td>
                                     <td className="py-3.5 px-3 min-w-[200px] max-w-[250px]">
                                       <div className="flex items-start gap-2 min-w-0">
@@ -2351,7 +2358,7 @@ export const CodeSimilarityPage: React.FC = () => {
                         {inspectTarget.primaryStudent.name} ({inspectTarget.primaryStudent.reg_no})
                       </div>
                       <div className="text-[11px] font-mono text-slate-500 dark:text-slate-300 truncate">
-                        {inspectTarget.primaryStudent.dept} / {inspectTarget.primaryStudent.year} • {inspectTarget.primaryStudent.lang} • {isSingleOriginalInspect ? 'Original Verified Code' : `Match ${inspectTarget.primaryStudent.similarity_pct}%`}
+                        {inspectTarget.primaryStudent.dept} / {formatRomanYear(inspectTarget.primaryStudent.year, inspectTarget.primaryStudent.reg_no)} • {inspectTarget.primaryStudent.lang} • {isSingleOriginalInspect ? 'Original Verified Code' : `Match ${inspectTarget.primaryStudent.similarity_pct}%`}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

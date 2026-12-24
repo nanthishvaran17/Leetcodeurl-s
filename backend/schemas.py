@@ -24,6 +24,12 @@ class SectionBase(BaseModel):
     department_id: int
     year_level: str
 
+    @field_validator("year_level", mode="before")
+    @classmethod
+    def _normalize_section_year(cls, v: Any) -> str:
+        from backend.config.report_config import coerce_year_roman
+        return coerce_year_roman(v, default="III") or "III"
+
 class SectionCreate(SectionBase):
     pass
 
@@ -54,6 +60,12 @@ class StudentBase(BaseModel):
     institutional_email: Optional[str] = None
     is_active: bool = True
 
+    @field_validator("year_level", mode="before")
+    @classmethod
+    def _normalize_student_year(cls, v: Any) -> str:
+        from backend.config.report_config import coerce_year_roman
+        return coerce_year_roman(v, default="III") or "III"
+
 
 class StudentCreate(StudentBase):
     pass
@@ -73,6 +85,14 @@ class StudentUpdate(BaseModel):
     gender: Optional[str] = None
     twelfth_cutoff: Optional[float] = None
     college: Optional[str] = None
+
+    @field_validator("year_level", mode="before")
+    @classmethod
+    def _normalize_update_year(cls, v: Any) -> Optional[str]:
+        if v is None:
+            return None
+        from backend.config.report_config import coerce_year_roman
+        return coerce_year_roman(v, default=str(v).strip())
     is_active: Optional[bool] = None
 
 class LeetCodeStatsOut(BaseModel):

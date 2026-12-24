@@ -163,7 +163,7 @@ def test_analyze_and_commit_import_flow():
         st1 = db.query(Student).filter(Student.reg_no == "TEST99901").first()
         assert st1 is not None
         assert st1.name == "TEST STUDENT ALPHA"
-        assert st1.year_level == "II Year"
+        assert st1.year_level == "II"
 
         st2 = db.query(Student).filter(Student.reg_no == "TEST99902").first()
         assert st2 is not None

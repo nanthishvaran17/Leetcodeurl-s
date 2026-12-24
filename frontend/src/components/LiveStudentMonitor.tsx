@@ -4,6 +4,7 @@ import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid
 } from 'recharts';
 import api from '../services/api';
+import { formatRomanYearLabel } from '../utils/filterUtils';
 import { triggerHaptic } from '../utils/haptics';
 import { formatContestRating } from '../utils/ratingUtils';
 import { useTypewriterPlaceholder } from '../hooks/useTypewriterPlaceholder';
@@ -146,7 +147,7 @@ export const LiveStudentMonitor: React.FC<LiveStudentMonitorProps> = ({ initialI
                     <span className="text-xs font-mono text-slate-400 font-bold">({student.reg_no})</span>
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    {safeDeptLabel(student.department, '—')} - {student.year} - Username:{' '}
+                    {safeDeptLabel(student.department, '—')} - {formatRomanYearLabel(student.year)} - Username:{' '}
                     <a href={student.profile_url} target="_blank" rel="noreferrer" className="text-brand-500 underline hover:text-brand-400 font-bold">{student.username}</a>
                   </p>
                 </div>
