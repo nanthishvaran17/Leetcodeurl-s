@@ -406,6 +406,7 @@ def build_normalized_forensic_report(
         slug_title = ""
         if c_row and getattr(c_row, "problem_slug", None):
             slug_title = str(c_row.problem_slug).replace("-", " ").title()
+            slug_title = re.sub(r"\b(Ii|Iii|Iv|Vi|Vii|Viii)\b", lambda m: m.group(1).upper(), slug_title)
         q_title = title_by_idx.get(q_idx) or slug_title or f"Question {q_idx}"
 
         sub_id_val = getattr(c_row, "submission_id", None) if c_row else None

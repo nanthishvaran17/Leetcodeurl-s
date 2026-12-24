@@ -60,6 +60,72 @@ def _wrap_code_for_pdf(code: str, max_cols: int = 92) -> str:
     return "\n".join(wrapped_lines)
 
 
+_CODE_KEYWORDS = frozenset({
+    "public", "private", "protected", "class", "interface", "extends", "implements",
+    "static", "final", "void", "return", "if", "else", "for", "while", "do",
+    "switch", "case", "default", "break", "continue", "new", "try", "catch",
+    "finally", "throw", "throws", "import", "package", "this", "super",
+    "def", "from", "as", "in", "not", "and", "or", "is", "lambda", "yield",
+    "with", "pass", "elif", "raise", "global", "nonlocal", "async", "await",
+    "const", "let", "var", "function", "export", "struct", "typedef", "using",
+    "namespace", "template", "typename", "inline", "virtual", "override",
+})
+_CODE_TYPES_LITERALS = frozenset({
+    "int", "long", "double", "float", "char", "boolean", "bool", "byte", "short",
+    "String", "Integer", "Long", "Double", "Boolean", "Character", "Object",
+    "Arrays", "Math", "List", "ArrayList", "Map", "HashMap", "Set", "HashSet",
+    "Queue", "Deque", "Stack", "PriorityQueue", "Collections",
+    "vector", "string", "pair", "map", "unordered_map", "set", "unordered_set",
+    "auto", "size_t", "std", "true", "false", "null", "None", "True", "False", "nullptr",
+})
+_TOKEN_RE = re.compile(
+    r'("(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//.*$|/\*.*?\*/|#(?!(?:include|define|ifdef|endif|pragma)\b).*$|\b\d+(?:\.\d+)?[lLfFuU]*\b|\b[A-Za-z_][A-Za-z0-9_]*\b)'
+)
+
+
+def _highlight_code_line_html(line_text: str, line_no: int, is_python: bool = False) -> str:
+    """Renders one source line into XML-safe, syntax-colored HTML for ReportLab Paragraph."""
+    stripped_cr = line_text.replace("\r", "")
+    indent_len = len(stripped_cr) - len(stripped_cr.lstrip(" "))
+    indent_html = "&nbsp;" * indent_len
+    body = stripped_cr[indent_len:]
+
+    out: List[str] = [f'<font color="#94A3B8">{line_no:02d}&nbsp;|&nbsp;</font>', indent_html]
+    pos = 0
+    for m in _TOKEN_RE.finditer(body):
+        start, end = m.span()
+        if start > pos:
+            plain = xml_escape(body[pos:start]).replace(" ", "&nbsp;")
+            out.append(f'<font color="#334155">{plain}</font>')
+        tok = m.group(0)
+        esc_tok = xml_escape(tok).replace(" ", "&nbsp;")
+        if tok.startswith(("//", "/*")) or (is_python and tok.startswith("#")):
+            out.append(f'<font color="#64748B"><i>{esc_tok}</i></font>')
+            # Remainder of line after // or # comment stays comment-colored
+            if tok.startswith("//") or (is_python and tok.startswith("#")):
+                pos = len(body)
+                break
+        elif tok.startswith(('"', "'")):
+            out.append(f'<font color="#047857">{esc_tok}</font>')
+        elif tok[0].isdigit():
+            out.append(f'<font color="#B45309">{esc_tok}</font>')
+        elif tok in _CODE_KEYWORDS:
+            out.append(f'<font color="#1D4ED8"><b>{esc_tok}</b></font>')
+        elif tok in _CODE_TYPES_LITERALS:
+            out.append(f'<font color="#7C3AED"><b>{esc_tok}</b></font>')
+        else:
+            out.append(f'<font color="#0F172A">{esc_tok}</font>')
+        pos = end
+
+    if pos < len(body):
+        tail = xml_escape(body[pos:]).replace(" ", "&nbsp;")
+        out.append(f'<font color="#334155">{tail}</font>')
+    elif not body:
+        out.append("&nbsp;")
+
+    return "".join(out)
+
+
 def _format_lang_label(raw_lang: Optional[str]) -> str:
     s = (raw_lang or "").strip().lower()
     if not s or s == "not recorded":
@@ -222,10 +288,10 @@ def generate_forensic_audit_pdf(
         'DocHeader',
         parent=styles['Normal'],
         fontName='Helvetica-Bold',
-        fontSize=11,
-        leading=14,
+        fontSize=10.5,
+        leading=13.5,
         alignment=1,
-        textColor=colors.HexColor('#1E3A8A')
+        textColor=colors.HexColor('#1B365D')
     )
 
     sec_header_style = ParagraphStyle(
@@ -234,7 +300,7 @@ def generate_forensic_audit_pdf(
         fontName='Helvetica-Bold',
         fontSize=9.5,
         leading=12,
-        textColor=colors.HexColor('#0F172A')
+        textColor=colors.HexColor('#1B365D')
     )
 
     body_style = ParagraphStyle(
@@ -285,7 +351,7 @@ def generate_forensic_audit_pdf(
     college_text = [
         Paragraph("NANDHA ENGINEERING COLLEGE (AUTONOMOUS)", title_style),
         Spacer(1, 2),
-        Paragraph("Approved by AICTE, New Delhi • Affiliated to Anna University, Chennai • Accredited by NAAC with 'A+' Grade", sub_style),
+        Paragraph("Approved by AICTE, New Delhi • Affiliated to Anna University, Chennai • Accredited by NAAC 'A+'", sub_style),
         Paragraph("Erode - 638 052, Tamil Nadu, India • www.nandhaengg.org", sub_style),
         Spacer(1, 4),
         Paragraph("OFFICIAL LEETCODE CONTEST FORENSIC VERIFICATION AUDIT REPORT", doc_header_style)
@@ -294,7 +360,7 @@ def generate_forensic_audit_pdf(
     if logo_img or jubilee_img:
         header_table = Table(
             [[logo_img or "", college_text, jubilee_img or ""]],
-            colWidths=[65, 400, 65]
+            colWidths=[60, 410, 60]
         )
         header_table.setStyle(TableStyle([
             ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
@@ -305,8 +371,8 @@ def generate_forensic_audit_pdf(
     else:
         story.extend(college_text)
 
-    story.append(Spacer(1, 10))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#1E3A8A'), spaceAfter=10))
+    story.append(Spacer(1, 8))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#1B365D'), spaceAfter=8))
 
     # 2. Metadata Bar
     from backend.exporters.student_pdf_exporter import derive_student_batch_and_year
@@ -444,8 +510,8 @@ def generate_forensic_audit_pdf(
 
     t_q = Table(q_rows, colWidths=[58, 222, 85, 75, 90])
     t_q.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#0F172A')),
-        ('BOX', (0,0), (-1,-1), 0.9, colors.black),
+        ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
+        ('BOX', (0,0), (-1,-1), 0.9, colors.HexColor('#0F172A')),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
         ('ALIGN', (0,0), (0,-1), 'CENTER'),
         ('ALIGN', (2,0), (-1,-1), 'CENTER'),
@@ -461,11 +527,11 @@ def generate_forensic_audit_pdf(
         story.append(Paragraph(f"3. VERIFIED CONTEST SUBMISSION CODE ({len(solved_details)} SELECTED)", sec_header_style))
         story.append(Spacer(1, 4))
 
-        code_pre_style = ParagraphStyle(
-            'CodePreStyle',
+        code_line_style = ParagraphStyle(
+            'CodeLineStyle',
             fontName='Courier',
             fontSize=7.4,
-            leading=9.6,
+            leading=10.2,
             textColor=colors.HexColor('#0F172A'),
         )
         code_hdr_style = ParagraphStyle(
@@ -479,8 +545,11 @@ def generate_forensic_audit_pdf(
 
         for qd in solved_details:
             q_num = qd.get("q_num", 1)
-            q_title_txt = xml_escape(str(qd.get("title") or f"Question {q_num}"))
-            q_lang_txt = xml_escape(_format_lang_label(qd.get("lang")))
+            q_title_txt = re.sub(r"\b(Ii|Iii|Iv|Vi|Vii|Viii)\b", lambda m: m.group(1).upper(), str(qd.get("title") or f"Question {q_num}"))
+            q_title_txt = xml_escape(q_title_txt)
+            q_lang_label = _format_lang_label(qd.get("lang"))
+            q_lang_txt = xml_escape(q_lang_label)
+            is_python_code = "python" in q_lang_label.lower()
             sub_id_txt = f"Sub #{xml_escape(str(qd['submission_id']))}" if qd.get("submission_id") else "Verified AC"
             rt_mem_parts = [p for p in [qd.get("runtime"), qd.get("memory")] if p]
             meta_suffix = "  |  ".join([sub_id_txt] + [xml_escape(str(p)) for p in rt_mem_parts])
@@ -494,12 +563,16 @@ def generate_forensic_audit_pdf(
             table_rows = [[header_para]]
             wrapped_line_count = 1
             if raw_code and str(raw_code).strip():
-                wrapped_lines = _wrap_code_for_pdf(str(raw_code), max_cols=94).split("\n")
+                wrapped_lines = _wrap_code_for_pdf(str(raw_code), max_cols=90).split("\n")
                 wrapped_line_count = len(wrapped_lines)
                 chunk_size = 8
                 for c_idx in range(0, len(wrapped_lines), chunk_size):
-                    chunk_text = "\n".join(wrapped_lines[c_idx:c_idx + chunk_size])
-                    table_rows.append([Preformatted(chunk_text, code_pre_style)])
+                    chunk_lines = wrapped_lines[c_idx:c_idx + chunk_size]
+                    colored_html = "<br/>".join(
+                        _highlight_code_line_html(ln, c_idx + offset + 1, is_python=is_python_code)
+                        for offset, ln in enumerate(chunk_lines)
+                    )
+                    table_rows.append([Paragraph(colored_html, code_line_style)])
             else:
                 table_rows.append([Paragraph(
                     f"<i>Verified Accepted (AC) submission recorded for {xml_escape(str(contest_name))} ({xml_escape(str(session_date))}) in {q_lang_txt}. Direct source code requires active LeetCode session sync; no placeholder/dummy code generated.</i>",
@@ -508,14 +581,14 @@ def generate_forensic_audit_pdf(
 
             code_box = Table(table_rows, colWidths=[530], repeatRows=1)
             code_box.setStyle(TableStyle([
-                ('BACKGROUND', (0,0), (0,0), colors.HexColor('#0F172A')),
-                ('BACKGROUND', (0,1), (0,-1), colors.HexColor('#F8FAFC')),
-                ('BOX', (0,0), (-1,-1), 0.9, colors.black),
-                ('LINEBELOW', (0,0), (0,0), 0.8, colors.black),
+                ('BACKGROUND', (0,0), (0,0), colors.HexColor('#1B365D')),
+                ('BACKGROUND', (0,1), (0,-1), colors.HexColor('#FFFFFF')),
+                ('BOX', (0,0), (-1,-1), 0.9, colors.HexColor('#0F172A')),
+                ('LINEBELOW', (0,0), (0,0), 0.8, colors.HexColor('#1B365D')),
                 ('TOPPADDING', (0,0), (0,0), 5),
                 ('BOTTOMPADDING', (0,0), (0,0), 5),
-                ('TOPPADDING', (0,1), (0,-1), 2),
-                ('BOTTOMPADDING', (0,1), (0,-1), 2),
+                ('TOPPADDING', (0,1), (0,-1), 1.5),
+                ('BOTTOMPADDING', (0,1), (0,-1), 1.5),
                 ('TOPPADDING', (0,1), (0,1), 6),
                 ('BOTTOMPADDING', (0,-1), (0,-1), 6),
                 ('LEFTPADDING', (0,0), (-1,-1), 7),
@@ -556,8 +629,8 @@ def generate_forensic_audit_pdf(
 
     t_audit = Table(audit_data, colWidths=[105, 185, 100, 140])
     t_audit.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F1F5F9')),
-        ('BOX', (0,0), (-1,-1), 0.9, colors.black),
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
+        ('BOX', (0,0), (-1,-1), 0.9, colors.HexColor('#0F172A')),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
         ('TOPPADDING', (0,0), (-1,-1), 4),
         ('BOTTOMPADDING', (0,0), (-1,-1), 4),
@@ -565,35 +638,39 @@ def generate_forensic_audit_pdf(
         ('RIGHTPADDING', (0,0), (-1,-1), 6),
     ]))
 
-    # 8. Institutional Signatures & QR Code
-    qr = qrcode.QRCode(box_size=2, border=1)
-    frontend_url = os.getenv("FRONTEND_URL", os.getenv("FRONTEND_ORIGIN", "https://nandha-leetcode.duckdns.org")).rstrip("/")
-    qr.add_data(f"{frontend_url}/verify/{trace_id}")
+    # 8. Digital Cryptographic QR Verification Seal (clean single seal block — zero manual signature placeholders)
+    qr = qrcode.QRCode(box_size=3, border=1)
+    frontend_url = os.getenv("FRONTEND_URL", os.getenv("FRONTEND_ORIGIN", "http://10.11.16.250")).rstrip("/")
+    verify_url = f"{frontend_url}/verify/{trace_id}"
+    qr.add_data(verify_url)
     qr.make(fit=True)
-    qr_img = qr.make_image(fill_color="#0F172A", back_color="white")
+    qr_img = qr.make_image(fill_color="#1B365D", back_color="white")
     qr_buf = io.BytesIO()
     qr_img.save(qr_buf)
     qr_buf.seek(0)
-    rl_qr = RLImage(qr_buf, width=48, height=48)
+    rl_qr = RLImage(qr_buf, width=54, height=54)
 
-    sig_data = [
-        [
-            Paragraph("<b>Verified By</b><br/><font size='7' color='#64748B'>Department Faculty Coordinator</font>", body_style),
-            Paragraph("<b>Approved By</b><br/><font size='7' color='#64748B'>Head of Department (HOD)</font>", body_style),
-            Paragraph("<b>Institutional Seal</b><br/><font size='7' color='#64748B'>Principal / Dean Academic</font>", body_style),
-            rl_qr
-        ]
-    ]
-
-    t_sig = Table(sig_data, colWidths=[145, 145, 160, 80])
-    t_sig.setStyle(TableStyle([
-        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
+    qr_info_html = (
+        f"<b><font color='#1B365D' size='9'>DIGITAL QR VERIFICATION SEAL</font></b><br/>"
+        f"<font size='7.8' color='#334155'>Scan this QR code or open the link below to independently verify contest authenticity, solved count, and submission integrity.</font><br/>"
+        f"<font size='7.5' color='#1D4ED8'><u>{xml_escape(verify_url)}</u></font>"
+    )
+    t_qr = Table(
+        [[rl_qr, Paragraph(qr_info_html, body_style)]],
+        colWidths=[68, 462],
+    )
+    t_qr.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#EFF6FF')),
+        ('BOX', (0,0), (-1,-1), 0.85, colors.HexColor('#1B365D')),
+        ('ALIGN', (0,0), (0,0), 'CENTER'),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('LINEABOVE', (0,0), (2,0), 1, colors.HexColor('#0F172A')),
-        ('TOPPADDING', (0,0), (-1,-1), 8),
+        ('TOPPADDING', (0,0), (-1,-1), 6),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ('LEFTPADDING', (0,0), (-1,-1), 8),
+        ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]))
 
-    story.append(KeepTogether([t_audit, Spacer(1, 14), t_sig]))
+    story.append(KeepTogether([t_audit, Spacer(1, 10), t_qr]))
 
     footer_meta = f"{contest_name} ({session_date}) • {student_reg}"
     doc.build(story, canvasmaker=_make_numbered_border_canvas(trace_id, footer_meta, pdf_doc_title))
