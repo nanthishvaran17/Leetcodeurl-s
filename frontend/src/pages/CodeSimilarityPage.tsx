@@ -177,48 +177,47 @@ const MATCH_BADGE_META: Record<string, { label: string; cls: string }> = {
 const REVIEW_BADGE_META: Record<string, { label: string; cls: string }> = {
   QUESTION_RAISED: {
     label: 'Question Raised',
-    cls: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+    cls: 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/80',
   },
   CONFIRMED_COPY: {
     label: 'Confirmed Copy',
-    cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
+    cls: 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700/80',
   },
   DISMISSED: {
     label: 'Cleared',
-    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+    cls: 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/80',
   },
   FLAGGED: {
     label: 'Needs Review',
-    cls: 'bg-amber-50/90 text-amber-800 border-amber-200/90 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800/80',
+    cls: 'bg-slate-100 text-slate-700 border-slate-300/90 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/12',
   },
 };
 
-const matchPctBadgeClass = (pct: number): string => {
-  if (pct >= 100) {
-    return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800';
-  }
-  if (pct >= 95) {
-    return 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800';
-  }
-  return 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/70 dark:text-brand-300 dark:border-brand-800';
+const matchPctTextClass = (pct: number): string => {
+  if (pct >= 100) return 'text-rose-600 dark:text-rose-400 font-black';
+  if (pct >= 95) return 'text-amber-600 dark:text-amber-400 font-extrabold';
+  return 'text-brand-600 dark:text-brand-400 font-bold';
 };
 
-const LANG_BADGE_MAP: Record<string, string> = {
-  java: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800/80',
-  'python 3': 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80',
-  python3: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80',
-  python: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80',
-  'c++': 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/80',
-  cpp: 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/80',
-  c: 'bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
-  javascript: 'bg-yellow-50 text-yellow-800 border-yellow-200 dark:bg-yellow-950/60 dark:text-yellow-300 dark:border-yellow-800/80',
-  typescript: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/80',
+const LANG_DOT_MAP: Record<string, string> = {
+  java: 'bg-orange-500',
+  'python 3': 'bg-sky-500',
+  python3: 'bg-sky-500',
+  python: 'bg-sky-500',
+  'c++': 'bg-indigo-500',
+  cpp: 'bg-indigo-500',
+  c: 'bg-slate-500',
+  javascript: 'bg-yellow-500',
+  typescript: 'bg-blue-500',
 };
 
-const langBadgeClass = (lang?: string | null): string => {
+const langDotClass = (lang?: string | null): string => {
   const key = (lang || '').trim().toLowerCase();
-  return LANG_BADGE_MAP[key] || 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700';
+  return LANG_DOT_MAP[key] || 'bg-slate-400';
 };
+
+const langBadgeClass = (): string =>
+  'bg-slate-100/90 text-slate-800 border-slate-200/90 dark:bg-[#1B1F27] dark:text-slate-200 dark:border-white/10';
 
 const QUESTION_PRESETS = [
   'Please explain the exact time complexity and variable choices used in this submission during mentor review.',
@@ -1401,12 +1400,16 @@ export const CodeSimilarityPage: React.FC = () => {
                 type="button"
                 onClick={() => setLangFilter((prev) => (prev === item.lang ? 'ALL' : item.lang))}
                 title={`${item.students} unique students • ${item.submissions} submissions`}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border cursor-pointer transition-all ${langFilter === item.lang
-                  ? 'ring-2 ring-brand-500/30 shadow-2xs ' + langBadgeClass(item.lang)
-                  : langBadgeClass(item.lang) + ' opacity-85 hover:opacity-100'
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-all inline-flex items-center gap-1.5 ${langFilter === item.lang
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
+                  : 'bg-slate-50 dark:bg-[#111318] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
               >
-                {item.lang} ({item.students} {item.students === 1 ? 'student' : 'students'})
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${langFilter === item.lang ? 'bg-white' : langDotClass(item.lang)}`} />
+                <span className="font-mono">{item.lang}</span>
+                <span className={`font-sans ${langFilter === item.lang ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'}`}>
+                  ({item.students})
+                </span>
               </button>
             ))}
           </div>
@@ -1586,9 +1589,9 @@ export const CodeSimilarityPage: React.FC = () => {
                                       {filteredLangs.map((clItem) => (
                                         <span
                                           key={`${st.student_id}-${clItem.q_idx}`}
-                                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${langBadgeClass(clItem.lang)}`}
+                                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${langBadgeClass()}`}
                                         >
-                                          {clItem.q_label}: {clItem.lang}
+                                          <span className="font-bold text-brand-600 dark:text-brand-400">{clItem.q_label}:</span> {clItem.lang}
                                         </span>
                                       ))}
                                     </div>
@@ -1596,15 +1599,16 @@ export const CodeSimilarityPage: React.FC = () => {
                                 })()}
 
                                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
-                                    <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border whitespace-nowrap ${matchPctBadgeClass(st.similarity_pct)}`}>
+                                  <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                                    <span className={`text-xs font-mono tabular-nums whitespace-nowrap ${matchPctTextClass(st.similarity_pct)}`}>
                                       {st.similarity_pct}%
                                     </span>
-                                    <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(st.lang || cluster.lang)}`}>
-                                      {st.lang || cluster.lang}
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                                      <span className={`w-1.5 h-1.5 rounded-full ${langDotClass(st.lang || cluster.lang)}`} />
+                                      <span>{st.lang || cluster.lang}</span>
                                     </span>
                                     {st.submission_id && (
-                                      <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate">
+                                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
                                         #{st.submission_id}
                                       </span>
                                     )}
@@ -1667,20 +1671,18 @@ export const CodeSimilarityPage: React.FC = () => {
                                   : [{ q_idx: cluster.q_idx, q_label: cluster.question_label, lang: solvedLang }];
                                 return (
                                   <tr key={st.student_id} className="group hover:bg-brand-50/35 dark:hover:bg-white/[0.03] transition-colors">
-                                    <td className="py-3.5 pl-4 pr-2 text-center">
-                                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-100 dark:bg-white/[0.06] font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                                        {idx + 1}
-                                      </span>
+                                    <td className="py-3.5 pl-4 pr-2 text-center font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
+                                      {idx + 1}
                                     </td>
                                     <td className="py-3.5 px-2.5 max-w-[210px]">
-                                      <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug truncate" title={st.name}>
+                                      <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug truncate uppercase" title={st.name}>
                                         {st.name}
                                       </div>
                                       <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono mt-1">
                                         <button
                                           type="button"
                                           onClick={() => handleCopy(`d-reg-${st.student_id}`, st.reg_no)}
-                                          className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1B1F27] text-slate-800 dark:text-slate-200 font-semibold border border-slate-200/70 dark:border-white/10 hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                          className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-navy-800 text-slate-800 dark:text-slate-100 font-bold border border-slate-300/80 dark:border-navy-700 hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-1 cursor-pointer transition-colors"
                                           title="Copy register number"
                                         >
                                           <span>{st.reg_no}</span>
@@ -1693,14 +1695,14 @@ export const CodeSimilarityPage: React.FC = () => {
                                         )}
                                       </div>
                                     </td>
-                                    <td className="py-3.5 px-2.5 text-center whitespace-nowrap">
-                                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-[#1B1F27] text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-white/10">
-                                        {st.dept} • {st.year}
-                                      </span>
+                                    <td className="py-3.5 px-2.5 text-center whitespace-nowrap text-xs">
+                                      <span className="font-bold text-slate-900 dark:text-white">{st.dept}</span>
+                                      <span className="text-slate-400 dark:text-slate-500 mx-1">/</span>
+                                      <span className="font-semibold text-slate-600 dark:text-slate-300">{st.year}</span>
                                     </td>
                                     <td className="py-3.5 px-2.5 min-w-[190px] max-w-[260px]">
                                       <div className="flex items-start gap-2 min-w-0">
-                                        <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300 border border-brand-200 dark:border-brand-800 shrink-0 mt-0.5">
+                                        <span className="inline-flex px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/70 shrink-0 mt-0.5">
                                           {cluster.question_label}
                                         </span>
                                         <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug line-clamp-2" title={cluster.problem_title}>
@@ -1710,8 +1712,9 @@ export const CodeSimilarityPage: React.FC = () => {
                                     </td>
                                     <td className="py-3.5 px-2 text-center whitespace-nowrap">
                                       <div className="inline-flex flex-col items-center gap-0.5">
-                                        <span className={`inline-flex px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${langBadgeClass(solvedLang)}`}>
-                                          {solvedLang}
+                                        <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200">
+                                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${langDotClass(solvedLang)}`} />
+                                          <span>{solvedLang}</span>
                                         </span>
                                         {st.runtime_display && st.runtime_display !== '—' && (
                                           <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
@@ -1721,7 +1724,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                       </div>
                                     </td>
                                     <td className="py-3.5 px-2 text-center whitespace-nowrap">
-                                      <span className={`inline-flex px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold border tabular-nums ${matchPctBadgeClass(st.similarity_pct)}`}>
+                                      <span className={`text-xs font-mono tabular-nums ${matchPctTextClass(st.similarity_pct)}`}>
                                         {st.similarity_pct}%
                                       </span>
                                     </td>
@@ -1743,10 +1746,12 @@ export const CodeSimilarityPage: React.FC = () => {
                                           <span
                                             key={`${st.student_id}-${clItem.q_idx}`}
                                             title={`${clItem.q_label} solved in ${clItem.lang}`}
-                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(clItem.lang)} ${clItem.q_idx === cluster.q_idx ? 'ring-1 ring-current/25' : 'opacity-85'}`}
+                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-medium border whitespace-nowrap ${langBadgeClass()}`}
                                           >
-                                            <span className="font-bold">{clItem.q_label}:</span>
-                                            <span>{clItem.lang}</span>
+                                            <span className={clItem.q_idx === cluster.q_idx ? 'font-bold text-brand-600 dark:text-brand-400' : 'font-semibold text-slate-500 dark:text-slate-400'}>
+                                              {clItem.q_label}:
+                                            </span>
+                                            <span className="font-semibold">{clItem.lang}</span>
                                           </span>
                                         ))}
                                       </div>
