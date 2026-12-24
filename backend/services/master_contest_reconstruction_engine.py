@@ -42,13 +42,38 @@ class MasterContestReconstructionEngine:
     """
 
     def __init__(self, db: Optional[Session] = None):
+        import weakref
         self._db_external = db is not None
         self.db = db or SessionLocal()
         self.truth_engine = ContestTruthEngine(db_connection=self.db)
+        self._finalizer = (
+            weakref.finalize(self, self._close_session_safe, self.db)
+            if not self._db_external
+            else None
+        )
+
+    @staticmethod
+    def _close_session_safe(session: Optional[Session]) -> None:
+        if session is not None:
+            try:
+                session.close()
+            except Exception:
+                pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
+        return False
 
     def close(self):
         if not self._db_external and self.db:
-            self.db.close()
+            if getattr(self, "_finalizer", None) is not None:
+                self._finalizer.detach()
+                self._finalizer = None
+            self._close_session_safe(self.db)
+            self.db = None  # type: ignore
 
     def resolve_target_contest(self, contest_number: Optional[int] = None) -> Tuple[WeeklySession, ContestProblemSet]:
         """Resolves target weekly contest session and official canonical 4-problem set."""

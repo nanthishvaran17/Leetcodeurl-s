@@ -29,7 +29,13 @@ async def get_leaderboard(
 ):
     current_user = get_current_user_optional(request, request_db)
     user_scope = f"{current_user.id}:{current_user.role}" if current_user else "public"
-    
+    _user_pk = getattr(current_user, "id", None) if current_user else None
+    _user_model = type(current_user) if current_user else None
+
+    from backend.database import engine as _prod_engine
+    if request_db is not None and request_db.get_bind() is _prod_engine:
+        request_db.close()
+
     cache_key = f"leaderboard:{user_scope}:{dept_id}:{year_level}:{section_id}:{search}:{sort_by}:{page}:{limit}:{paginated}"
     def _compute():
         from backend.database import SessionLocal
@@ -50,8 +56,13 @@ async def get_leaderboard(
                 LeetCodeProfileStats.total_solved.isnot(None)
             )
 
-            if current_user:
-                query = apply_role_based_student_filter(query, current_user, db)
+            scoped_user = (
+                db.get(_user_model, _user_pk)
+                if (_user_model is not None and _user_pk not in (None, 0, 999999))
+                else current_user
+            )
+            if scoped_user:
+                query = apply_role_based_student_filter(query, scoped_user, db)
 
             if dept_id:
                 query = query.filter(Student.department_id == dept_id)

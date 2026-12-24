@@ -77,11 +77,11 @@ async def trigger_sunday_session(
                 execute_full_sunday_pipeline()
             finally:
                 try:
-                    # Use a new connection to release if necessary, or just let session close release it
-                    with get_db() as lock_db:
+                    # Use a fresh session to release the advisory lock cleanly
+                    from backend.database import get_db_session
+                    with get_db_session() as lock_db:
                         lock_db.execute(text("SELECT pg_advisory_unlock(13371337)"))
-                        lock_db.commit()
-                except:
+                except Exception:
                     pass
 
         asyncio.create_task(asyncio.to_thread(run_and_unlock))

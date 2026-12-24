@@ -4125,38 +4125,38 @@ def send_contest_student_reminders(
 
         {custom_note_html}
 
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin-bottom: 24px;">
-            <h4 style="margin: 0 0 14px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 14px; margin-bottom: 22px;">
+            <h4 style="margin: 0 0 12px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
                 Contest Participation Summary
             </h4>
-            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed;">
                 <tr>
-                    <td style="padding: 6px 0; color: #64748b; width: 35%; font-weight: 600;">Student Name:</td>
-                    <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{student.name}</td>
+                    <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 38%; font-weight: 600; vertical-align: top; word-break: break-word;">Student Name:</td>
+                    <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; width: 62%; vertical-align: top; word-break: break-word;">{student.name}</td>
                 </tr>
                 <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Roll / Reg No:</td>
-                    <td style="padding: 6px 0; color: #0f172a; font-family: monospace;">{student.reg_no}</td>
+                    <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Roll / Reg No:</td>
+                    <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-family: monospace; vertical-align: top; word-break: break-all;">{student.reg_no}</td>
                 </tr>
                 <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest:</td>
-                    <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{contest_name}</td>
+                    <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Contest:</td>
+                    <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; vertical-align: top; word-break: break-word;">{contest_name}</td>
                 </tr>
                 <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest Date:</td>
-                    <td style="padding: 6px 0; color: #0f172a;">{contest_date} ({start_time} – {end_time} IST)</td>
+                    <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Contest Date:</td>
+                    <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: top; word-break: break-word;">{contest_date} ({start_time} – {end_time} IST)</td>
                 </tr>
                 <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">LeetCode Username:</td>
-                    <td style="padding: 6px 0; color: #0f172a; font-family: monospace;">{username}</td>
+                    <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">LeetCode Username:</td>
+                    <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-family: monospace; vertical-align: top; word-break: break-all;">{username}</td>
                 </tr>
                 <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Participation Status:</td>
-                    <td style="padding: 6px 0; color: {status_color}; font-weight: 800;">{status_display}</td>
+                    <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Participation Status:</td>
+                    <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: {status_color}; font-weight: 800; vertical-align: top; word-break: break-word;">{status_display}</td>
                 </tr>
                 <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Problems Solved:</td>
-                    <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">{solved_str}</td>
+                    <td style="padding: 9px 10px 9px 0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Problems Solved:</td>
+                    <td style="padding: 9px 0 9px 10px; color: #0f172a; font-weight: 700; vertical-align: top; word-break: break-word;">{solved_str}</td>
                 </tr>
             </table>
         </div>

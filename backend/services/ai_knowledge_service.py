@@ -325,29 +325,21 @@ class AIKnowledgeEngine:
                 official_att = dataset.get("metrics", {}).get("officialAttended", 0)
                 total_solved = dataset.get("metrics", {}).get("totalSolvedProblems", 0)
 
-                html_body = f"""
-                <div style="font-family: Arial, sans-serif; max-width: 650px; margin: 0 auto; color: #1e293b; line-height: 1.6;">
-                    <div style="background-color: #0f172a; padding: 20px; border-radius: 8px 8px 0 0; text-align: center; color: white;">
-                        <h2 style="margin: 0; color: #f8fafc;">NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h2>
-                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #94a3b8;">Department of Computer Science & Engineering (Cyber Security / IoT)</p>
-                    </div>
-                    <div style="padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; background-color: #ffffff;">
-                        <h3 style="color: #0f172a; margin-top: 0;">Official HOD Weekly LeetCode Performance Report</h3>
-                        <p>Dear Administrator / HOD,</p>
-                        <p>The validated weekly performance summary for <b>{contest_name}</b> ({sess_date}) has been compiled from snapshot <code>{snapshot_id}</code>.</p>
-                        <table style="width: 100%; border-collapse: collapse; margin: 18px 0;">
-                            <tr style="background-color: #f8fafc;"><td style="padding: 8px; border: 1px solid #e2e8f0;"><b>Reporting Period</b></td><td style="padding: 8px; border: 1px solid #e2e8f0;">{sess_date} ({contest_name})</td></tr>
-                            <tr><td style="padding: 8px; border: 1px solid #e2e8f0;"><b>Total Enrolled Students</b></td><td style="padding: 8px; border: 1px solid #e2e8f0;">{total_enrolled}</td></tr>
-                            <tr style="background-color: #f8fafc;"><td style="padding: 8px; border: 1px solid #e2e8f0;"><b>Contest Participation</b></td><td style="padding: 8px; border: 1px solid #e2e8f0;">{official_att} Public Attended</td></tr>
-                            <tr><td style="padding: 8px; border: 1px solid #e2e8f0;"><b>Total Problems Solved</b></td><td style="padding: 8px; border: 1px solid #e2e8f0;">{total_solved:,}</td></tr>
-                            <tr style="background-color: #f8fafc;"><td style="padding: 8px; border: 1px solid #e2e8f0;"><b>Data Snapshot Hash</b></td><td style="padding: 8px; border: 1px solid #e2e8f0;"><code>{snapshot_id}</code></td></tr>
-                        </table>
-                        <p>Attached are the approved <b>4-Sheet Institutional Excel Workbook</b> and <b>Multi-Page PDF Report</b>.</p>
-                        <br/>
-                        <p style="font-size: 12px; color: #64748b;">Nandha Engineering College • Autonomous LeetCode Analytics Platform</p>
-                    </div>
-                </div>
+                from backend.services.email_templates import generate_professional_template
+                from backend.services.email_templates import generate_professional_template
+                ai_content = f"""
+                    <p style="margin-top: 0; margin-bottom: 14px;">Dear Administrator / HOD,</p>
+                    <p style="margin-top: 0; margin-bottom: 16px;">The validated weekly performance summary for <b>{contest_name}</b> ({sess_date}) has been compiled from snapshot <code style="word-break: break-all;">{snapshot_id}</code>.</p>
+                    <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width: 100%; margin: 18px 0;">
+                        <tr><td>Reporting Period</td><td>{sess_date} ({contest_name})</td></tr>
+                        <tr><td>Total Enrolled Students</td><td>{total_enrolled}</td></tr>
+                        <tr><td>Contest Participation</td><td style="color: #16a34a; font-weight: 700;">{official_att} Public Attended</td></tr>
+                        <tr><td>Total Problems Solved</td><td>{total_solved:,}</td></tr>
+                        <tr><td>Data Snapshot Hash</td><td style="word-break: break-all;"><code>{snapshot_id}</code></td></tr>
+                    </table>
+                    <p style="margin-bottom: 0; line-height: 1.6;">Attached are the approved <b>Institutional Excel Workbook</b> and <b>Multi-Page PDF Report</b>.</p>
                 """
+                html_body = generate_professional_template("Official HOD Weekly LeetCode Performance Report", ai_content)
 
                 provider_info = get_active_email_provider()
                 provider_label = provider_info.get("provider", "EMAIL_API")

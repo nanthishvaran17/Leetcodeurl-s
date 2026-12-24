@@ -239,16 +239,28 @@ def _get_dashboard_summary_impl(db: Session, current_user):
     cache.set(cache_key, resp, ttl_seconds=60, tags=["sessions", "students", "dashboard"])
     return resp
 
-@router.post("/trigger-start")
-async def trigger_session_start(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+async def _bg_run_start_snapshot(session_id: int) -> None:
+    from backend.database import SessionLocal
     from backend.services.weekly_session_manager import trigger_start_snapshot_0800
+    with SessionLocal() as bg_db:
+        await trigger_start_snapshot_0800(bg_db, session_id)
+
+async def _bg_run_final_snapshot(session_id: int) -> None:
+    from backend.database import SessionLocal
+    from backend.services.weekly_session_manager import trigger_final_snapshot_0930
+    with SessionLocal() as bg_db:
+        await trigger_final_snapshot_0930(bg_db, session_id)
+
+@router.post("/trigger-start")
+def trigger_session_start(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     session = get_or_create_current_session(db)
-    background_tasks.add_task(trigger_start_snapshot_0800, db, session.id)  # type: ignore
-    return {"message": "Session start (8:00 AM baseline snapshot) triggered in background.", "session_id": session.id}
+    session_id = int(cast(Any, session).id)
+    background_tasks.add_task(_bg_run_start_snapshot, session_id)
+    return {"message": "Session start (8:00 AM baseline snapshot) triggered in background.", "session_id": session_id}
 
 @router.post("/trigger-end")
-async def trigger_session_end(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    from backend.services.weekly_session_manager import trigger_final_snapshot_0930
+def trigger_session_end(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     session = get_or_create_current_session(db)
-    background_tasks.add_task(trigger_final_snapshot_0930, db, session.id)  # type: ignore
-    return {"message": "Session end (9:30 AM snapshot & progress evaluation) triggered in background.", "session_id": session.id}
+    session_id = int(cast(Any, session).id)
+    background_tasks.add_task(_bg_run_final_snapshot, session_id)
+    return {"message": "Session end (9:30 AM snapshot & progress evaluation) triggered in background.", "session_id": session_id}

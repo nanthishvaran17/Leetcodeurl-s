@@ -759,10 +759,13 @@ class NotificationService:
                 stale_tokens = []
                 fcm_messages = []
                 fcm_token_objs = []
+                # Build plain-data FCM payloads while DB is still open, then release DB before network I/O
+                fcm_targets = []
                 for t_obj in active_tokens:
+                    tok_str = str(t_obj.device_token)
                     fcm_msg = messaging.Message(
                         notification=messaging.Notification(title=title, body=body),
-                        token=t_obj.device_token,
+                        token=tok_str,
                         data={
                             "notificationId": eff_event_id,
                             "eventId": eff_event_id,
@@ -832,14 +835,20 @@ class NotificationService:
                         )
                     )
                     fcm_messages.append(fcm_msg)
-                    fcm_token_objs.append(t_obj)
+                    fcm_targets.append(tok_str)
+
+                # Release SQLAlchemy session BEFORE calling external Firebase/FCM network I/O
+                try:
+                    db.close()
+                except Exception:
+                    pass
 
                 # Batch dispatch in chunks of 500 via messaging.send_each so Sunday 8 AM / global broadcasts
                 # complete in <1s without blocking or timing out.
                 BATCH_SIZE = 500
                 for start_idx in range(0, len(fcm_messages), BATCH_SIZE):
                     msg_chunk = fcm_messages[start_idx : start_idx + BATCH_SIZE]
-                    tok_chunk = fcm_token_objs[start_idx : start_idx + BATCH_SIZE]
+                    tok_chunk = fcm_targets[start_idx : start_idx + BATCH_SIZE]
                     if hasattr(messaging, "send_each"):
                         try:
                             batch_resp = messaging.send_each(msg_chunk)
@@ -863,12 +872,23 @@ class NotificationService:
                             if _is_stale_fcm_exception(fcm_err):
                                 stale_tokens.append(tok_chunk[idx])
 
-                # Clean up stale/invalid tokens
+                # Clean up stale/invalid tokens in a dedicated short-lived session
                 if stale_tokens:
-                    for st in stale_tokens:
-                        st.is_active = False
-                    db.commit()
+                    with SessionLocal() as cleanup_db:
+                        cleanup_db.query(FCMDevice).filter(FCMDevice.device_token.in_(stale_tokens)).update(
+                            {"is_active": False}, synchronize_session=False
+                        )
+                        cleanup_db.query(FCMDeviceToken).filter(FCMDeviceToken.device_token.in_(stale_tokens)).update(
+                            {"is_active": False}, synchronize_session=False
+                        )
+                        cleanup_db.commit()
                     logger.info(f"[NOTIF_ENGINE] Deactivated {len(stale_tokens)} stale FCM tokens.")
+
+            # Also ensure DB connection is released before SMTP email dispatch below
+            try:
+                db.close()
+            except Exception:
+                pass
 
 
             # 4. Formal Institutional Email Dispatch (Emoji-free & Professional)

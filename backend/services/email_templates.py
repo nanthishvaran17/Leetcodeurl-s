@@ -1,6 +1,129 @@
 import html as _html
+import re as _re
 from typing import Optional, Dict, Any
 from backend.config import settings
+
+
+_TD_BASE_STYLE = (
+    "padding: 11px 13px; border-bottom: 1px solid #e2e8f0; "
+    "font-size: 13.5px; line-height: 1.5; vertical-align: top; "
+    "word-break: break-word; overflow-wrap: anywhere; box-sizing: border-box;"
+)
+_TD_LABEL_STYLE = (
+    "padding: 11px 13px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; "
+    "width: 38%; background-color: #f8fafc; color: #334155; font-weight: 700; "
+    "font-size: 12.5px; line-height: 1.45; vertical-align: top; "
+    "word-break: break-word; overflow-wrap: anywhere; box-sizing: border-box;"
+)
+_TD_VAL_STYLE = (
+    "padding: 11px 13px; border-bottom: 1px solid #e2e8f0; "
+    "width: 62%; color: #0f172a; font-weight: 500; "
+    "font-size: 13.5px; line-height: 1.5; vertical-align: top; "
+    "word-break: break-word; overflow-wrap: anywhere; box-sizing: border-box;"
+)
+_TH_BASE_STYLE = (
+    "padding: 10px 12px; border-bottom: 2px solid #cbd5e1; background-color: #f8fafc; "
+    "color: #334155; font-weight: 700; font-size: 12px; text-align: left; "
+    "line-height: 1.4; vertical-align: top; word-break: break-word; "
+    "overflow-wrap: anywhere; box-sizing: border-box;"
+)
+
+
+def _merge_inline_style(tag_attrs: str, default_style: str) -> str:
+    """Ensures an HTML tag carries baseline inline CSS even when <style> blocks are stripped by mobile mail apps."""
+    m = _re.search(r'\bstyle\s*=\s*(["\'])(.*?)\1', tag_attrs, flags=_re.IGNORECASE | _re.DOTALL)
+    if not m:
+        return f'{tag_attrs} style="{default_style}"'
+    existing = m.group(2).strip()
+    if "padding" in existing.lower():
+        if "word-break" not in existing.lower():
+            existing = existing.rstrip(";") + "; word-break: break-word; overflow-wrap: anywhere;"
+        return tag_attrs[:m.start(2)] + existing + tag_attrs[m.end(2):]
+    merged = f"{default_style.rstrip(';')} ; {existing}" if existing else default_style
+    return tag_attrs[:m.start(2)] + merged + tag_attrs[m.end(2):]
+
+
+def _harden_email_fragment(fragment_html: str) -> str:
+    """
+    Upgrades `.data-table`, `.security-notice`, `.btn`, and `<p>` blocks inside email content with
+    inline padding, borders, and mobile-safe wrapping so clients that strip <style> / @media
+    (Android Gmail IMAP/POP, Outlook Android, Samsung Mail, etc.) never collapse cells together.
+    """
+    if not fragment_html:
+        return fragment_html
+
+    def _harden_data_table(tbl_match: _re.Match) -> str:
+        tbl_html = tbl_match.group(0)
+        # Count max cells in first row to distinguish 2-column key-value tables from multi-column tables
+        first_tr = _re.search(r"<tr\b[^>]*>(.*?)</tr>", tbl_html, flags=_re.IGNORECASE | _re.DOTALL)
+        col_count = len(_re.findall(r"<(?:td|th)\b", first_tr.group(1), flags=_re.IGNORECASE)) if first_tr else 2
+        is_kv = col_count == 2 and not _re.search(r"<th\b", tbl_html, flags=_re.IGNORECASE)
+
+        def _harden_tr(tr_m: _re.Match) -> str:
+            tr_html = tr_m.group(0)
+            cell_idx = 0
+
+            def _harden_cell(c_m: _re.Match) -> str:
+                nonlocal cell_idx
+                tag = c_m.group(1).lower()
+                attrs = c_m.group(2) or ""
+                idx_now = cell_idx
+                cell_idx += 1
+                if tag == "th":
+                    return f"<th{_merge_inline_style(attrs, _TH_BASE_STYLE)}>"
+                if is_kv:
+                    dflt = _TD_LABEL_STYLE if idx_now == 0 else _TD_VAL_STYLE
+                else:
+                    dflt = _TD_BASE_STYLE
+                return f"<td{_merge_inline_style(attrs, dflt)}>"
+
+            return _re.sub(r"<(td|th)\b([^>]*)>", _harden_cell, tr_html, flags=_re.IGNORECASE)
+
+        hardened = _re.sub(r"<tr\b[^>]*>.*?</tr>", _harden_tr, tbl_html, flags=_re.IGNORECASE | _re.DOTALL)
+        # Wrap wide 3+ column tables in horizontal-scroll container for narrow 320px-380px screens
+        if col_count >= 3:
+            hardened = f'<div style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 14px 0;">{hardened}</div>'
+        return hardened
+
+    out = _re.sub(
+        r'<table\b[^>]*\bclass\s*=\s*["\'][^"\']*\bdata-table\b[^"\']*["\'][^>]*>.*?</table>',
+        _harden_data_table,
+        fragment_html,
+        flags=_re.IGNORECASE | _re.DOTALL,
+    )
+
+    def _harden_notice(div_m: _re.Match) -> str:
+        attrs = div_m.group(1) or ""
+        notice_default = (
+            "background-color: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; "
+            "padding: 14px 16px; border-radius: 6px; margin: 20px 0; color: #92400e; "
+            "font-size: 13.5px; line-height: 1.55; word-break: break-word; overflow-wrap: anywhere; box-sizing: border-box;"
+        )
+        return f"<div{_merge_inline_style(attrs, notice_default)}>"
+
+    out = _re.sub(
+        r'<div\b([^>]*\bclass\s*=\s*["\'][^"\']*\bsecurity-notice\b[^"\']*["\'][^>]*)>',
+        _harden_notice,
+        out,
+        flags=_re.IGNORECASE,
+    )
+
+    def _harden_btn(a_m: _re.Match) -> str:
+        attrs = a_m.group(1) or ""
+        btn_default = (
+            "display: inline-block; background-color: #2563eb; color: #ffffff !important; "
+            "text-decoration: none; padding: 13px 26px; border-radius: 8px; font-weight: 700; "
+            "font-size: 15px; line-height: 1.3; text-align: center; box-sizing: border-box;"
+        )
+        return f"<a{_merge_inline_style(attrs, btn_default)}>"
+
+    out = _re.sub(
+        r'<a\b([^>]*\bclass\s*=\s*["\'][^"\']*\bbtn\b[^"\']*["\'][^>]*)>',
+        _harden_btn,
+        out,
+        flags=_re.IGNORECASE,
+    )
+    return out
 
 def generate_professional_template(
     title: str,
@@ -51,21 +174,23 @@ def generate_professional_template(
         if show_logo else ""
     )
 
+    content = _harden_email_fragment(content)
     button_html = ""
     if action_button:
+        hardened_btn = _harden_email_fragment(action_button)
         # Check if action_button is a raw tag or full element
-        if action_button.strip().startswith("<table") or action_button.strip().startswith("<div"):
+        if hardened_btn.strip().startswith("<table") or hardened_btn.strip().startswith("<div"):
             button_html = f"""
-            <div style="margin-top: 20px; text-align: center;">
-                {action_button}
+            <div style="margin-top: 22px; text-align: center;">
+                {hardened_btn}
             </div>
             """
         else:
             button_html = f"""
-            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 20px;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 22px;">
                 <tr>
-                    <td align="center" style="padding: 0;">
-                        {action_button}
+                    <td align="center" style="padding: 4px 0;">
+                        {hardened_btn}
                     </td>
                 </tr>
             </table>
@@ -74,8 +199,8 @@ def generate_professional_template(
             display_url = fallback_url.split('?')[0] if '?' in fallback_url else fallback_url
             button_html += f"""
             <div style="margin-top: 20px; text-align: center; font-size: 13px; color: #475569;">
-                <p style="margin: 0 0 6px 0; font-weight: 600; color: #334155;">Or copy and paste this link into your browser:</p>
-                <div style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 14px; word-break: break-all; font-family: monospace; font-size: 12px; color: #2563eb; text-align: center; margin: 0 auto; max-width: 520px; line-height: 1.5;">
+                <p style="margin: 0 0 8px 0; font-weight: 600; color: #334155;">Or copy and paste this link into your browser:</p>
+                <div style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 14px; word-break: break-all; font-family: monospace; font-size: 12px; color: #2563eb; text-align: center; margin: 0 auto; max-width: 520px; line-height: 1.55;">
                     <a href="{fallback_url}" style="color: #2563eb; text-decoration: underline; word-break: break-all; font-family: monospace; font-size: 12px;">{display_url}</a>
                 </div>
             </div>
@@ -133,20 +258,21 @@ def generate_professional_template(
             width: 100% !important;
             background-color: #f4f7f6;
             margin: 0;
-            padding: 20px 0;
+            padding: 18px 8px;
+            box-sizing: border-box;
         }}
         .email-container {{
             width: 100% !important;
             max-width: 600px !important;
             margin: 0 auto !important;
             background-color: #ffffff;
-            border-radius: 8px;
+            border-radius: 10px;
             overflow: hidden;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
         }}
         .header {{
             background-color: #0f172a;
-            padding: 24px;
+            padding: 24px 20px;
             text-align: center;
             border-bottom: 4px solid #3b82f6;
         }}
@@ -271,27 +397,30 @@ def generate_professional_template(
         }}
         /* Responsive styles for mobile devices */
         @media only screen and (max-width: 600px) {{
-            .email-wrapper {{ padding: 0 !important; }}
-            .email-container {{ width: 100% !important; max-width: 100% !important; border-radius: 0 !important; box-shadow: none !important; }}
-            .email-content {{ padding: 16px 12px !important; font-size: 13px !important; }}
-            .email-content h2 {{ font-size: 16px !important; margin-bottom: 12px !important; }}
-            .header {{ padding: 16px 12px !important; }}
-            .header h1 {{ font-size: 14px !important; letter-spacing: 0.2px !important; }}
-            .header .sub-header {{ font-size: 12px !important; }}
-            .header-logo {{ width: 90px !important; max-width: 90px !important; margin-bottom: 10px !important; }}
-            .footer {{ padding: 14px 12px !important; font-size: 11px !important; }}
-            .footer p {{ font-size: 11px !important; margin-bottom: 4px !important; }}
-            .btn {{ display: block !important; width: 100% !important; padding: 12px 10px !important; box-sizing: border-box !important; font-size: 14px !important; }}
+            .email-wrapper {{ padding: 10px 6px !important; }}
+            .email-container {{ width: 100% !important; max-width: 100% !important; border-radius: 8px !important; box-shadow: none !important; }}
+            .email-content {{ padding: 20px 15px !important; font-size: 14px !important; line-height: 1.65 !important; }}
+            .email-content p {{ margin-top: 0 !important; margin-bottom: 14px !important; line-height: 1.6 !important; }}
+            .email-content li {{ margin-bottom: 8px !important; line-height: 1.55 !important; }}
+            .email-content h2 {{ font-size: 17px !important; margin-bottom: 14px !important; }}
+            .header {{ padding: 18px 14px !important; }}
+            .header h1 {{ font-size: 15px !important; letter-spacing: 0.2px !important; line-height: 1.4 !important; }}
+            .header .sub-header {{ font-size: 12.5px !important; }}
+            .header-logo {{ width: 84px !important; max-width: 84px !important; height: 84px !important; margin-bottom: 10px !important; }}
+            .footer {{ padding: 18px 14px !important; font-size: 11.5px !important; }}
+            .footer p {{ font-size: 11.5px !important; margin-bottom: 6px !important; }}
+            .btn {{ display: block !important; width: 100% !important; max-width: 100% !important; padding: 13px 14px !important; margin: 8px 0 !important; box-sizing: border-box !important; font-size: 14.5px !important; }}
 
-            /* Keep side-by-side 2-column layout on mobile — no stacking */
+            /* Clean spacing inside key-value and report tables on small phones */
             .data-table {{
                 table-layout: fixed !important;
                 width: 100% !important;
+                margin: 16px 0 !important;
             }}
             .data-table td, .data-table th {{
-                padding: 9px 11px !important;
-                font-size: 12px !important;
-                line-height: 1.45 !important;
+                padding: 10px 11px !important;
+                font-size: 12.5px !important;
+                line-height: 1.5 !important;
                 word-break: break-word !important;
                 overflow-wrap: anywhere !important;
                 display: table-cell !important;
@@ -299,19 +428,26 @@ def generate_professional_template(
             }}
             .data-table td:first-child, .data-table th:first-child, .stack-label {{
                 width: 38% !important;
-                font-size: 11px !important;
+                font-size: 11.5px !important;
                 font-weight: 700 !important;
+                padding-right: 12px !important;
                 border-right: 1px solid #e2e8f0 !important;
             }}
             .data-table td:nth-child(2), .data-table th:nth-child(2), .stack-value {{
                 width: 62% !important;
-                font-size: 12px !important;
+                font-size: 12.5px !important;
+                padding-left: 12px !important;
             }}
             .safe-wrap {{
                 word-break: break-word !important;
                 overflow-wrap: anywhere !important;
                 max-width: 100% !important;
             }}
+        }}
+        @media only screen and (max-width: 400px) {{
+            .email-wrapper {{ padding: 6px 4px !important; }}
+            .email-content {{ padding: 16px 12px !important; }}
+            .data-table td, .data-table th {{ padding: 9px 9px !important; font-size: 12px !important; }}
         }}
 
         /* Dark mode overrides */
@@ -382,7 +518,7 @@ def generate_professional_template(
     </style>
 </head>
 <body style="background-color: #f4f7f6; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif;">
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-wrapper" style="background-color: #f4f7f6; margin: 0; padding: 20px 0; width: 100%;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-wrapper" style="background-color: #f4f7f6; margin: 0; padding: 18px 8px; width: 100%; box-sizing: border-box;">
         <tr>
             <td align="center" style="padding: 0;">
                 <!--[if mso]>
@@ -390,17 +526,17 @@ def generate_professional_template(
                 <tr>
                 <td>
                 <![endif]-->
-                <table role="presentation" class="email-container" align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; width: 100%; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
+                <table role="presentation" class="email-container" align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; width: 100%; margin: 0 auto; background-color: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);">
                     <tr>
-                        <td class="header" style="background-color: #0f172a; padding: 24px; text-align: center; border-bottom: 4px solid #3b82f6;">
+                        <td class="header" style="background-color: #0f172a; padding: 22px 18px; text-align: center; border-bottom: 4px solid #3b82f6;">
                             {logo_html}
-                            <h1 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.4; word-break: break-word; overflow-wrap: anywhere;">{institution_title}</h1>
-                            <div class="sub-header" style="color: #38bdf8; margin: 4px 0 0 0; font-size: 14px; font-weight: 500;">{system_subtitle}</div>
+                            <h1 style="color: #ffffff; margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.4px; line-height: 1.4; word-break: break-word; overflow-wrap: anywhere;">{institution_title}</h1>
+                            <div class="sub-header" style="color: #38bdf8; margin: 6px 0 0 0; font-size: 13.5px; font-weight: 500; line-height: 1.4;">{system_subtitle}</div>
                         </td>
                     </tr>
                     <tr>
-                        <td class="email-content" style="padding: 28px 20px; line-height: 1.6; font-size: 15px; color: #1e293b; word-break: break-word; overflow-wrap: anywhere;">
-                            <h2 style="color: #0f172a; margin-top: 0; margin-bottom: 16px; font-size: 20px; line-height: 1.3; word-break: break-word; overflow-wrap: anywhere;">{title}</h2>
+                        <td class="email-content" style="padding: 24px 18px; line-height: 1.65; font-size: 14.5px; color: #1e293b; word-break: break-word; overflow-wrap: anywhere;">
+                            <h2 style="color: #0f172a; margin-top: 0; margin-bottom: 16px; font-size: 19px; line-height: 1.35; word-break: break-word; overflow-wrap: anywhere;">{title}</h2>
                             {content}
                             {button_html}
                         </td>

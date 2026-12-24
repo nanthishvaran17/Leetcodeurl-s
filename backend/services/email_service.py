@@ -1412,11 +1412,11 @@ def build_otp_email_template(otp: str, purpose: str = "dev_studio") -> Tuple[str
     <div style="font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #64748b; text-transform: uppercase; text-align: center; margin-top: 24px; margin-bottom: 12px;">
         {code_label}
     </div>
-    <div class="otp-pulse-card" data-otp="{otp}" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border: 1.5px solid #38bdf8; border-radius: 14px; padding: 20px 14px; text-align: center; box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.35);">
-        <div style="font-size: 14px; font-family: 'Courier New', Courier, monospace; letter-spacing: 6px; font-weight: 900; color: #38bdf8; margin-top: 4px; margin-bottom: 8px;">
+    <div class="otp-pulse-card" data-otp="{otp}" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border: 1.5px solid #38bdf8; border-radius: 14px; padding: 20px 14px; margin: 16px 0; text-align: center; box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.35); box-sizing: border-box;">
+        <div style="font-size: 24px; font-family: 'Courier New', Courier, monospace; letter-spacing: 6px; font-weight: 900; color: #38bdf8; margin-top: 4px; margin-bottom: 10px; word-break: break-all;">
             {otp}
         </div>
-        <div style="font-size: 11px; color: #94a3b8; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;">
+        <div style="font-size: 11px; color: #94a3b8; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; line-height: 1.4;">
             {code_helper}
         </div>
     </div>
@@ -2019,46 +2019,32 @@ def build_institutional_email_body(
         </div>
         """
 
-    custom_block = f"<p style='font-style: italic; color: #4f46e5;'>{custom_message}</p>" if custom_message else ""
+    custom_block = f"<p style='font-style: italic; color: #4f46e5; margin: 0 0 14px 0;'>{custom_message}</p>" if custom_message else ""
+    portal_base = (getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').strip().rstrip('/')
+    portal_url = f"{portal_base}/"
 
-    html = f"""
-    <!DOCTYPE html>
-    <html>
-    <body style="font-family: Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 650px; margin: 0 auto; padding: 20px;">
-        <div style="background-color: #0f172a; color: #ffffff; padding: 24px 20px; text-align: center; border-radius: 12px 12px 0 0; border-bottom: 4px solid #3b82f6;">
-            <img src="cid:nec_logo.png" alt="Nandha Engineering College" width="96" height="96" style="display:block; width:96px; max-width:96px; height:96px; margin:0 auto 16px; border-radius:50%; border:2px solid rgba(56,189,248,0.35); outline:none; text-decoration:none;">
-            <h2 style="margin: 0; font-size: 20px; letter-spacing: 0.5px;">NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h2>
-            <p style="margin: 6px 0 0 0; font-size: 13px; color: #38bdf8; font-weight: bold;">LeetCode Weekly Performance Report</p>
-        </div>
+    content = f"""
+        <p style="margin-top: 0; margin-bottom: 14px;">Dear Sir/Madam,</p>
+        <p style="margin-top: 0; margin-bottom: 18px;">Please find attached the official Nandha Engineering College LeetCode Weekly Performance Report for <strong>{date_str}</strong>.</p>
+        {custom_block}
+        {warning_block}
 
-        <div style="border: 1px solid #e2e8f0; border-top: none; padding: 24px; border-radius: 0 0 12px 12px;">
-            <p>Dear Sir/Madam,</p>
-            <p>Please find attached the official Nandha Engineering College LeetCode Weekly Performance Report for <strong>{date_str}</strong>.</p>
-            
-            {custom_block}
-            {warning_block}
+        <h3 style="color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin: 18px 0 12px 0; font-size: 15px;">Weekly Summary Highlights</h3>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 20px; table-layout: fixed;">
+            <tr><td>Total Enrolled Students</td><td style="font-weight: bold;">{total_students}</td></tr>
+            <tr><td>Verified Active Solvers</td><td style="font-weight: bold; color: #16a34a;">{active_solvers}</td></tr>
+            <tr><td>Top College Ranker (#1)</td><td style="font-weight: bold; color: #4f46e5;">{top_performer}</td></tr>
+        </table>
 
-            <h3 style="color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px;">Weekly Summary Highlights</h3>
-            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-                <tr><td style="padding: 8px 0; color: #64748b;">Total Enrolled Students:</td><td style="font-weight: bold; text-align: right;">{total_students}</td></tr>
-                <tr><td style="padding: 8px 0; color: #64748b;">Verified Active Solvers:</td><td style="font-weight: bold; text-align: right; color: #16a34a;">{active_solvers}</td></tr>
-                <tr><td style="padding: 8px 0; color: #64748b;">Top College Ranker (#1):</td><td style="font-weight: bold; text-align: right; color: #4f46e5;">{top_performer}</td></tr>
-            </table>
-
-            <p style="font-size: 12px; color: #64748b;">The attached official reports (Excel, PDF, Word, CSV) were generated from the finalized official snapshot.</p>
-
-            <div style="text-align: center; margin: 24px 0 18px 0;">
-                <a href="{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').rstrip('/')}/" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 12px 26px; border-radius: 6px; font-weight: bold; font-size: 14px;">Open Live Portal</a>
-                <p style="margin: 10px 0 0 0; font-size: 12px; color: #475569;">Portal Link: <a href="{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').rstrip('/')}/" style="color: #2563eb;">{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').rstrip('/')}/</a></p>
-            </div>
-
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-            <p style="font-size: 12px; color: #94a3b8; margin: 0;">Nandha Engineering College • LeetCode Institutional Tracking System</p>
-        </div>
-    </body>
-    </html>
+        <p style="font-size: 13px; color: #64748b; line-height: 1.55; margin-bottom: 0;">The attached official reports (Excel, PDF, Word, CSV) were generated from the finalized official snapshot.</p>
     """
-    return html
+    action_btn = f'<a href="{portal_url}" class="btn" target="_blank">Open Live Portal</a>'
+    return generate_professional_template(
+        "LeetCode Weekly Performance Report",
+        content,
+        action_button=action_btn,
+        fallback_url=portal_url,
+    )
 
 
 def queue_weekly_report_dispatches(
@@ -2357,7 +2343,7 @@ def send_manual_report_email(
     custom_block = f"<div style='background: #f0fdf4; border-left: 4px solid #16a34a; padding: 12px; margin: 15px 0; font-style: italic; color: #166534;'>{custom_message}</div>" if custom_message else ""
 
     attached_docs_html = "".join([
-        f"<li><code style='background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 12px;'>{fname}</code> ({len(fbytes):,} bytes)</li>"
+        f"<li style='margin-bottom: 8px; line-height: 1.5; word-break: break-all;'><code style='background: #e2e8f0; padding: 3px 7px; border-radius: 4px; font-size: 12px; word-break: break-all;'>{fname}</code> ({len(fbytes):,} bytes)</li>"
         for fname, fbytes in attachments_bundle
     ])
 

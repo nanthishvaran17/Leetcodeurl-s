@@ -255,11 +255,10 @@ def export_weekly_performance_excel(dataset: dict, include_extra_sheets: bool = 
             try:
                 from backend.database import SessionLocal
                 from backend.models import WeeklySession
-                _db = SessionLocal()
-                ws_obj = _db.query(WeeklySession).filter(WeeklySession.id == int(sid)).first()
-                if ws_obj and ws_obj.session_date:
-                    raw_rep_date = str(ws_obj.session_date).strip()
-                _db.close()
+                with SessionLocal() as _db:
+                    ws_obj = _db.query(WeeklySession).filter(WeeklySession.id == int(sid)).first()
+                    if ws_obj and ws_obj.session_date:
+                        raw_rep_date = str(ws_obj.session_date).strip()
             except Exception:
                 pass
 

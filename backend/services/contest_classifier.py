@@ -251,14 +251,12 @@ def get_official_contest_problems(contest_id: str) -> List[Dict[str, Any]]:
         from backend.database import SessionLocal
         from backend.models import Contest
         import json
-        db = SessionLocal()
-        c_obj = db.query(Contest).filter(Contest.contest_slug == canonical_id).first()
-        if c_obj and c_obj.problem_list:
-            probs = json.loads(c_obj.problem_list) if isinstance(c_obj.problem_list, str) else c_obj.problem_list
-            if isinstance(probs, list) and len(probs) > 0 and not any("weekly-contest-" in (p.get("title_slug") or p.get("slug") or "") for p in probs):
-                db.close()
-                return probs
-        db.close()
+        with SessionLocal() as db:
+            c_obj = db.query(Contest).filter(Contest.contest_slug == canonical_id).first()
+            if c_obj and c_obj.problem_list:
+                probs = json.loads(c_obj.problem_list) if isinstance(c_obj.problem_list, str) else c_obj.problem_list
+                if isinstance(probs, list) and len(probs) > 0 and not any("weekly-contest-" in (p.get("title_slug") or p.get("slug") or "") for p in probs):
+                    return probs
     except Exception as e:
         logger.warning(f"Could not load official problems from DB for {canonical_id}: {e}")
 

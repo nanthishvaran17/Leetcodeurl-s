@@ -505,112 +505,121 @@ class CollegeReportGenerator:
 
         return f"""
         <!DOCTYPE html>
-        <html>
+        <html lang="en">
         <head>
             <meta charset="utf-8">
-            <style>
-                body {{ font-family: Arial, Helvetica, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #333; }}
-                .container {{ max-width: 900px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.08); border: 1px solid #e1e4e8; }}
-                .header {{ background: #002060; color: #ffffff; padding: 28px 20px; text-align: center; }}
-                .header h1 {{ margin: 0; font-size: 20px; letter-spacing: 0.5px; font-weight: bold; }}
-                .header h2 {{ margin: 6px 0 0 0; font-size: 15px; font-weight: normal; color: #d0e0ff; }}
-                .header p {{ margin: 6px 0 0 0; font-size: 13px; color: #a0c0ff; }}
-                .content {{ padding: 24px; }}
-                .kpi-grid {{ display: flex; gap: 12px; margin: 16px 0 24px 0; }}
-                .kpi-card {{ flex: 1; background: #f8fafc; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #e2e8f0; }}
-                .kpi-num {{ font-size: 24px; font-weight: bold; margin-bottom: 4px; }}
-                .kpi-label {{ font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; letter-spacing: 0.5px; }}
-                table {{ width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }}
-                th {{ background: #0066CC; color: white; padding: 10px 8px; font-weight: 600; border: 1px solid #0052a3; }}
-                .section-title {{ font-size: 15px; font-weight: bold; color: #002060; margin: 24px 0 10px 0; border-bottom: 2px solid #002060; padding-bottom: 4px; display: flex; justify-content: space-between; }}
-                .footer {{ background: #f8fafc; padding: 16px 24px; font-size: 12px; color: #64748b; text-align: center; border-top: 1px solid #e2e8f0; }}
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <style type="text/css">
+                body {{ font-family: Arial, Helvetica, sans-serif; background: #f4f6f9; margin: 0; padding: 14px 8px; color: #333; -webkit-text-size-adjust: 100%; }}
+                .container {{ max-width: 900px; width: 100%; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.08); border: 1px solid #e1e4e8; }}
+                .header {{ background: #002060; color: #ffffff; padding: 24px 18px; text-align: center; }}
+                .header h1 {{ margin: 0; font-size: 19px; letter-spacing: 0.4px; font-weight: bold; line-height: 1.35; }}
+                .header h2 {{ margin: 6px 0 0 0; font-size: 14px; font-weight: normal; color: #d0e0ff; line-height: 1.4; }}
+                .header p {{ margin: 6px 0 0 0; font-size: 12.5px; color: #a0c0ff; line-height: 1.4; }}
+                .content {{ padding: 20px 16px; }}
+                table.report-tbl {{ width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }}
+                table.report-tbl th {{ background: #0066CC; color: white; padding: 10px 8px; font-weight: 600; border: 1px solid #0052a3; white-space: nowrap; }}
+                table.report-tbl td {{ padding: 9px 8px; border: 1px solid #e2e8f0; }}
+                .section-title {{ font-size: 14px; font-weight: bold; color: #002060; margin: 22px 0 10px 0; border-bottom: 2px solid #002060; padding-bottom: 5px; }}
+                .footer {{ background: #f8fafc; padding: 16px 18px; font-size: 12px; color: #64748b; text-align: center; border-top: 1px solid #e2e8f0; line-height: 1.5; }}
+                @media only screen and (max-width: 600px) {{
+                    body {{ padding: 8px 4px !important; }}
+                    .content {{ padding: 16px 12px !important; }}
+                    .kpi-cell {{ display: block !important; width: 100% !important; box-sizing: border-box !important; padding: 5px 0 !important; }}
+                }}
             </style>
         </head>
-        <body>
+        <body style="font-family: Arial, Helvetica, sans-serif; background: #f4f6f9; margin: 0; padding: 14px 8px; color: #333;">
             <div class="container">
-                <div class="header">
-                    <h1>NANDHA ENGINEERING COLLEGE, ERODE - 638 052.</h1>
-                    <h2>{department_name}</h2>
-                    <p>Leetcode Performance - Weekly Report ({contest_title}) • Date: {report_date}</p>
-                    <p style="font-size: 11px; margin-top: 4px; color: #ffffff;">Name & Designation of Academic Coordinator: <strong>Academic Coordinator</strong></p>
+                <div class="header" style="background: #002060; color: #ffffff; padding: 22px 16px; text-align: center;">
+                    <h1 style="margin: 0; font-size: 18px; line-height: 1.35;">NANDHA ENGINEERING COLLEGE, ERODE - 638 052.</h1>
+                    <h2 style="margin: 6px 0 0 0; font-size: 14px; font-weight: normal; color: #d0e0ff;">{department_name}</h2>
+                    <p style="margin: 6px 0 0 0; font-size: 12.5px; color: #a0c0ff;">Leetcode Performance - Weekly Report ({contest_title}) • Date: {report_date}</p>
+                    <p style="font-size: 11px; margin-top: 6px; color: #ffffff;">Name &amp; Designation of Academic Coordinator: <strong>Academic Coordinator</strong></p>
                 </div>
 
-                <div class="content">
-                    <div class="kpi-grid">
-                        <div class="kpi-card">
-                            <div class="kpi-num" style="color: #002060;">{total_students}</div>
-                            <div class="kpi-label">Total Roster</div>
-                        </div>
-                        <div class="kpi-card">
-                            <div class="kpi-num" style="color: #16a34a;">{actual_count}</div>
-                            <div class="kpi-label">ACTUAL Attended</div>
-                        </div>
-                        <div class="kpi-card">
-                            <div class="kpi-num" style="color: #d97706;">{virtual_count}</div>
-                            <div class="kpi-label">VIRTUAL</div>
-                        </div>
-                        <div class="kpi-card">
-                            <div class="kpi-num" style="color: #dc2626;">{not_attended_count}</div>
-                            <div class="kpi-label">Not Attended</div>
-                        </div>
-                    </div>
+                <div class="content" style="padding: 20px 16px;">
+                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin: 10px 0 20px 0; border-collapse: separate; border-spacing: 6px;">
+                        <tr>
+                            <td class="kpi-cell" width="25%" style="background: #f8fafc; border-radius: 8px; padding: 12px 10px; text-align: center; border: 1px solid #e2e8f0; vertical-align: top;">
+                                <div style="font-size: 22px; font-weight: bold; margin-bottom: 4px; color: #002060;">{total_students}</div>
+                                <div style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; letter-spacing: 0.4px;">Total Roster</div>
+                            </td>
+                            <td class="kpi-cell" width="25%" style="background: #f8fafc; border-radius: 8px; padding: 12px 10px; text-align: center; border: 1px solid #e2e8f0; vertical-align: top;">
+                                <div style="font-size: 22px; font-weight: bold; margin-bottom: 4px; color: #16a34a;">{actual_count}</div>
+                                <div style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; letter-spacing: 0.4px;">ACTUAL Attended</div>
+                            </td>
+                            <td class="kpi-cell" width="25%" style="background: #f8fafc; border-radius: 8px; padding: 12px 10px; text-align: center; border: 1px solid #e2e8f0; vertical-align: top;">
+                                <div style="font-size: 22px; font-weight: bold; margin-bottom: 4px; color: #d97706;">{virtual_count}</div>
+                                <div style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; letter-spacing: 0.4px;">VIRTUAL</div>
+                            </td>
+                            <td class="kpi-cell" width="25%" style="background: #f8fafc; border-radius: 8px; padding: 12px 10px; text-align: center; border: 1px solid #e2e8f0; vertical-align: top;">
+                                <div style="font-size: 22px; font-weight: bold; margin-bottom: 4px; color: #dc2626;">{not_attended_count}</div>
+                                <div style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; letter-spacing: 0.4px;">Not Attended</div>
+                            </td>
+                        </tr>
+                    </table>
 
                     <div class="section-title">
-                        <span> Batch-wise Performance Summary</span>
+                        <span>Batch-wise Performance Summary</span>
                     </div>
-                    <table>
+                    <div style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 18px;">
+                    <table class="report-tbl" style="width: 100%; border-collapse: collapse; font-size: 12px; min-width: 560px;">
                         <thead>
                             <tr>
-                                <th rowspan="2">Batch</th>
-                                <th colspan="5">Problems Solved</th>
-                                <th colspan="4">Contest Attended</th>
-                                <th colspan="2">Rating / Ranking</th>
+                                <th rowspan="2" style="background: #0066CC; color: white; padding: 9px 7px; border: 1px solid #0052a3;">Batch</th>
+                                <th colspan="5" style="background: #0066CC; color: white; padding: 9px 7px; border: 1px solid #0052a3;">Problems Solved</th>
+                                <th colspan="4" style="background: #0066CC; color: white; padding: 9px 7px; border: 1px solid #0052a3;">Contest Attended</th>
+                                <th colspan="2" style="background: #0066CC; color: white; padding: 9px 7px; border: 1px solid #0052a3;">Rating / Ranking</th>
                             </tr>
                             <tr style="background: #004c99;">
-                                <th>&gt;500</th>
-                                <th>250-500</th>
-                                <th>&lt;250</th>
-                                <th>&lt;100</th>
-                                <th>Not Started</th>
-                                <th>4Q</th>
-                                <th>3Q</th>
-                                <th>2Q</th>
-                                <th>1Q</th>
-                                <th>Rating &gt;1500</th>
-                                <th>Rank &lt;20000</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">&gt;500</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">250-500</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">&lt;250</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">&lt;100</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">Not Started</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">4Q</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">3Q</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">2Q</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">1Q</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">Rating &gt;1500</th>
+                                <th style="background: #004c99; color: white; padding: 8px 6px; border: 1px solid #003d80;">Rank &lt;20000</th>
                             </tr>
                         </thead>
                         <tbody>
                             {summary_table_rows}
                         </tbody>
                     </table>
+                    </div>
 
                     <div class="section-title">
-                        <span> Top 10 Live Contest Performers</span>
+                        <span>Top 10 Live Contest Performers</span>
                     </div>
-                    <table>
+                    <div style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 18px;">
+                    <table class="report-tbl" style="width: 100%; border-collapse: collapse; font-size: 12px; min-width: 520px;">
                         <thead>
                             <tr>
-                                <th>#</th>
-                                <th>Student Name</th>
-                                <th>Reg No</th>
-                                <th>Global Rank</th>
-                                <th>Solved</th>
-                                <th>Score</th>
-                                <th>Contest Rating</th>
+                                <th style="background: #0066CC; color: white; padding: 9px 8px; border: 1px solid #0052a3;">#</th>
+                                <th style="background: #0066CC; color: white; padding: 9px 8px; border: 1px solid #0052a3;">Student Name</th>
+                                <th style="background: #0066CC; color: white; padding: 9px 8px; border: 1px solid #0052a3;">Reg No</th>
+                                <th style="background: #0066CC; color: white; padding: 9px 8px; border: 1px solid #0052a3;">Global Rank</th>
+                                <th style="background: #0066CC; color: white; padding: 9px 8px; border: 1px solid #0052a3;">Solved</th>
+                                <th style="background: #0066CC; color: white; padding: 9px 8px; border: 1px solid #0052a3;">Score</th>
+                                <th style="background: #0066CC; color: white; padding: 9px 8px; border: 1px solid #0052a3;">Contest Rating</th>
                             </tr>
                         </thead>
                         <tbody>
                             {top_rankers_rows}
                         </tbody>
                     </table>
+                    </div>
 
-                    <div style="margin-top: 24px; padding: 14px; background: #e0f2fe; border-left: 4px solid #0284c7; border-radius: 6px; font-size: 12px; color: #0369a1;">
-                        <strong> Excel Attachment Included:</strong> Contains complete sheet with Management Summary and full 17-column student-wise verification breakdown.
+                    <div style="margin-top: 20px; padding: 14px 16px; background: #e0f2fe; border-left: 4px solid #0284c7; border-radius: 6px; font-size: 12.5px; line-height: 1.5; color: #0369a1;">
+                        <strong>Excel Attachment Included:</strong> Contains complete sheet with Management Summary and full 17-column student-wise verification breakdown.
                     </div>
                 </div>
 
-                <div class="footer">
+                <div class="footer" style="background: #f8fafc; padding: 16px 18px; font-size: 12px; color: #64748b; text-align: center; border-top: 1px solid #e2e8f0;">
                     Automated LeetCode Weekly Contest Tracker • Nandha Engineering College Autonomous System
                 </div>
             </div>

@@ -560,10 +560,11 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
     patch_url = f"{base_url}/api/system/emergency-alerts/email-action?token={q_token}&intent=apply_patch"
     if patch.get("unified_diff") and not patch.get("applied"):
         apply_patch_btn_html = (
-            f'<a href="{patch_url}" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; '
-            f'text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; margin:4px;">'
+            f'<tr><td align="center" style="padding:5px 0;">'
+            f'<a href="{patch_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; '
+            f'text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; min-width:230px; box-sizing:border-box;">'
             f'Apply Verified Code Fix Automatically'
-            f'</a>'
+            f'</a></td></tr>'
         )
 
     subject = f"URGENT: Server / System Emergency Alert ({record.get('subsystem', 'SERVER')}) [{inc_id}]"
@@ -634,21 +635,25 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
     """
 
     action_button = f"""
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top:16px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top:18px;">
         <tr>
-            <td align="center" style="padding:4px 0;">
-                <a href="{heal_url}" target="_blank" style="display:inline-block; background-color:#059669; color:#ffffff !important; text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; margin:4px;">
+            <td align="center" style="padding:5px 0;">
+                <a href="{heal_url}" class="btn" target="_blank" style="display:inline-block; background-color:#059669; color:#ffffff !important; text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; min-width:230px; box-sizing:border-box;">
                     Auto-Fix &amp; Resolve Problem
                 </a>
-                {apply_patch_btn_html}
-                <a href="{mute_url}" target="_blank" style="display:inline-block; background-color:#1e293b; color:#ffffff !important; text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; margin:4px;">
+            </td>
+        </tr>
+        {apply_patch_btn_html}
+        <tr>
+            <td align="center" style="padding:5px 0;">
+                <a href="{mute_url}" class="btn" target="_blank" style="display:inline-block; background-color:#1e293b; color:#ffffff !important; text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; min-width:230px; box-sizing:border-box;">
                     Stop / Mute Future Alerts (Cut-Off)
                 </a>
             </td>
         </tr>
         <tr>
-            <td align="center" style="padding:8px 0 0 0;">
-                <a href="{action_url}" class="btn" target="_blank" style="display:inline-block; background-color:#4f46e5; color:#ffffff !important; text-decoration:none !important; padding:13px 26px; border-radius:8px; font-weight:700; font-size:14px;">
+            <td align="center" style="padding:6px 0 0 0;">
+                <a href="{action_url}" class="btn" target="_blank" style="display:inline-block; background-color:#4f46e5; color:#ffffff !important; text-decoration:none !important; padding:13px 26px; border-radius:8px; font-weight:700; font-size:14px; min-width:230px; box-sizing:border-box;">
                     Broadcast Notice to Staff
                 </a>
             </td>

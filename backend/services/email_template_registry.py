@@ -876,13 +876,13 @@ def _build_real_preview_content(
         </div>
         {greeting_p}
         <p style="color:#334155; font-size:14px; line-height:1.6;">{intro_html}</p>
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin:20px 0;">
-            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:13px;">
-                <tr><td style="padding:8px 0; color:#64748b; font-weight:600; width:35%;">Staff Name:</td><td style="padding:8px 0; color:#0f172a; font-weight:700;">{esc(ctx.get('staff_name'))}</td></tr>
-                <tr><td style="padding:8px 0; color:#64748b; font-weight:600;">Designation / Role:</td><td style="padding:8px 0; color:#4f46e5; font-weight:700;">{esc(ctx.get('staff_role'))}</td></tr>
-                <tr><td style="padding:8px 0; color:#64748b; font-weight:600;">Department:</td><td style="padding:8px 0; color:#0f172a; font-weight:600;">{esc(ctx.get('staff_dept'))}</td></tr>
-                <tr><td style="padding:8px 0; color:#64748b; font-weight:600;">Email Address:</td><td style="padding:8px 0; color:#0f172a; font-family:monospace;">{esc(ctx.get('staff_email'))}</td></tr>
-                <tr><td style="padding:8px 0; color:#64748b; font-weight:600;">Assigned By:</td><td style="padding:8px 0; color:#0f172a; font-weight:600;">{esc(ctx.get('created_by'))}</td></tr>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px 14px; margin:20px 0;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:13.5px; table-layout:fixed;">
+                <tr><td style="padding:9px 10px 9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; width:38%; vertical-align:top;">Staff Name:</td><td style="padding:9px 0 9px 10px; border-bottom:1px solid #e2e8f0; color:#0f172a; font-weight:700; width:62%; vertical-align:top; word-break:break-word;">{esc(ctx.get('staff_name'))}</td></tr>
+                <tr><td style="padding:9px 10px 9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; vertical-align:top;">Designation / Role:</td><td style="padding:9px 0 9px 10px; border-bottom:1px solid #e2e8f0; color:#4f46e5; font-weight:700; vertical-align:top; word-break:break-word;">{esc(ctx.get('staff_role'))}</td></tr>
+                <tr><td style="padding:9px 10px 9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; vertical-align:top;">Department:</td><td style="padding:9px 0 9px 10px; border-bottom:1px solid #e2e8f0; color:#0f172a; font-weight:600; vertical-align:top; word-break:break-word;">{esc(ctx.get('staff_dept'))}</td></tr>
+                <tr><td style="padding:9px 10px 9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; vertical-align:top;">Email Address:</td><td style="padding:9px 0 9px 10px; border-bottom:1px solid #e2e8f0; color:#0f172a; font-family:monospace; vertical-align:top; word-break:break-all;">{esc(ctx.get('staff_email'))}</td></tr>
+                <tr><td style="padding:9px 10px 9px 0; color:#64748b; font-weight:600; vertical-align:top;">Assigned By:</td><td style="padding:9px 0 9px 10px; color:#0f172a; font-weight:600; vertical-align:top; word-break:break-word;">{esc(ctx.get('created_by'))}</td></tr>
             </table>
         </div>
         <p style="color:#64748b; font-size:12px; margin-top:16px;">{notice_html}</p>
@@ -1025,15 +1025,15 @@ def _build_real_preview_content(
         content = f"""
         {greeting_p}
         <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">{intro_html}</p>
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 20px; margin-bottom: 24px;">
-            <h4 style="margin: 0 0 14px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Contest Details</h4>
-            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-                <tr><td style="padding: 6px 0; color: #64748b; width: 40%; font-weight: 600;">Contest:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{esc(ctx.get('contest_name'))}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest Date:</td><td style="padding: 6px 0; color: #0f172a;">{esc(ctx.get('contest_date'))}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Official Contest Window:</td><td style="padding: 6px 0; color: #0f172a;">{esc(ctx.get('start_time'))} &ndash; {esc(ctx.get('end_time'))} IST</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">LeetCode Username:</td><td style="padding: 6px 0; color: #0f172a; font-family: monospace;">{esc(ctx.get('leetcode_username'))}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Participation Status:</td><td style="padding: 6px 0; color: #b91c1c; font-weight: 700;">Not Attended</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600; vertical-align: top;">Verification Status:</td><td style="padding: 6px 0; color: #334155; line-height: 1.5;">No valid public contest participation evidence was found during the official contest window.</td></tr>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 14px; margin-bottom: 22px;">
+            <h4 style="margin: 0 0 12px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Contest Details</h4>
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed;">
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 40%; font-weight: 600; vertical-align: top;">Contest:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; width: 60%; vertical-align: top; word-break: break-word;">{esc(ctx.get('contest_name'))}</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top;">Contest Date:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: top;">{esc(ctx.get('contest_date'))}</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top;">Official Contest Window:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: top;">{esc(ctx.get('start_time'))} &ndash; {esc(ctx.get('end_time'))} IST</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top;">LeetCode Username:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-family: monospace; vertical-align: top; word-break: break-all;">{esc(ctx.get('leetcode_username'))}</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top;">Participation Status:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #b91c1c; font-weight: 700; vertical-align: top;">Not Attended</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; color: #64748b; font-weight: 600; vertical-align: top;">Verification Status:</td><td style="padding: 9px 0 9px 10px; color: #334155; line-height: 1.5; vertical-align: top; word-break: break-word;">No valid public contest participation evidence was found during the official contest window.</td></tr>
             </table>
         </div>
         {notice_card}
@@ -1053,15 +1053,15 @@ def _build_real_preview_content(
         content = f"""
         {greeting_p}
         <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">{intro_html}</p>
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin-bottom: 24px;">
-            <h4 style="margin: 0 0 14px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Contest Participation Summary</h4>
-            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-                <tr><td style="padding: 6px 0; color: #64748b; width: 35%; font-weight: 600;">Student Name:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{esc(ctx.get('student_name'))}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Roll / Reg No:</td><td style="padding: 6px 0; color: #0f172a; font-family: monospace;">{esc(ctx.get('reg_no'))}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{esc(ctx.get('contest_name'))}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest Date:</td><td style="padding: 6px 0; color: #0f172a;">{esc(ctx.get('contest_date'))} (08:00 &ndash; 09:30 IST)</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Participation Status:</td><td style="padding: 6px 0; color: #9333ea; font-weight: 800;">{esc(ctx.get('status_display'))}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Problems Solved:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 700;">{esc(ctx.get('solved'))}</td></tr>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 14px; margin-bottom: 22px;">
+            <h4 style="margin: 0 0 12px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Contest Participation Summary</h4>
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed;">
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 38%; font-weight: 600; vertical-align: top;">Student Name:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; width: 62%; vertical-align: top; word-break: break-word;">{esc(ctx.get('student_name'))}</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top;">Roll / Reg No:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-family: monospace; vertical-align: top; word-break: break-all;">{esc(ctx.get('reg_no'))}</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top;">Contest:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; vertical-align: top; word-break: break-word;">{esc(ctx.get('contest_name'))}</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top;">Contest Date:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: top;">{esc(ctx.get('contest_date'))} (08:00 &ndash; 09:30 IST)</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top;">Participation Status:</td><td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #9333ea; font-weight: 800; vertical-align: top;">{esc(ctx.get('status_display'))}</td></tr>
+                <tr><td style="padding: 9px 10px 9px 0; color: #64748b; font-weight: 600; vertical-align: top;">Problems Solved:</td><td style="padding: 9px 0 9px 10px; color: #0f172a; font-weight: 700; vertical-align: top;">{esc(ctx.get('solved'))}</td></tr>
             </table>
         </div>
         {notice_card}

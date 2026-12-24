@@ -246,30 +246,19 @@ def test_email_dispatch(
     today_str = datetime.date.today().strftime("%Y-%m-%d")
     subject = f"LeetCode Weekly Tracker — Sample Report Email — {today_str}"
 
-    html_body = f"""
-    <!DOCTYPE html>
-    <html>
-    <body style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <div style="background-color: #0f172a; color: #ffffff; padding: 20px; text-align: center; border-radius: 12px 12px 0 0;">
-            <h2 style="margin: 0; font-size: 18px;">NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h2>
-            <p style="margin: 4px 0 0 0; font-size: 12px; color: #38bdf8;">LeetCode Pre-flight Sample Report Email</p>
-        </div>
-        <div style="border: 1px solid #e2e8f0; border-top: none; padding: 24px; border-radius: 0 0 12px 12px; background-color: #ffffff;">
-            <p>Hello <b>{getattr(current_user, 'username', 'Admin')}</b>,</p>
-            <p style="color: #16a34a; font-weight: bold;"> Sample test report email dispatched successfully!</p>
-            <p>This automated email confirms that your SMTP server configuration, database delivery tracking, attachment generator, and Asia/Kolkata Sunday automation pipeline are fully ready.</p>
-            <ul style="font-size: 13px; color: #475569;">
-                <li><b>Recipient:</b> {target_email}</li>
-                <li><b>Trigger Type:</b> MANUAL (Admin Test Report)</li>
-                <li><b>Timezone:</b> Asia/Kolkata (IST)</li>
-                <li><b>Status:</b> DELIVERED & AUDITED</li>
-            </ul>
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-            <p style="font-size: 11px; color: #94a3b8; margin: 0;">Nandha Engineering College • Official LeetCode Performance Tracker</p>
-        </div>
-    </body>
-    </html>
+    from backend.services.email_templates import generate_professional_template
+    content = f"""
+        <p style="margin-top: 0; margin-bottom: 14px;">Hello <b>{getattr(current_user, 'username', 'Admin')}</b>,</p>
+        <p style="color: #16a34a; font-weight: bold; margin: 0 0 14px 0;">Sample test report email dispatched successfully!</p>
+        <p style="margin: 0 0 16px 0; line-height: 1.6;">This automated email confirms that your email delivery configuration, database tracking, attachment generator, and Asia/Kolkata Sunday automation pipeline are fully ready.</p>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width: 100%;">
+            <tr><td>Recipient</td><td style="word-break: break-all;">{target_email}</td></tr>
+            <tr><td>Trigger Type</td><td>MANUAL (Admin Test Report)</td></tr>
+            <tr><td>Timezone</td><td>Asia/Kolkata (IST)</td></tr>
+            <tr><td>Status</td><td style="color: #16a34a; font-weight: 700;">DELIVERED &amp; AUDITED</td></tr>
+        </table>
     """
+    html_body = generate_professional_template("Pre-flight Sample Report Verification", content)
 
     from backend.services.email_service import generate_canonical_report_files, send_email
     reports = generate_canonical_report_files(db)
@@ -1228,22 +1217,35 @@ async def probe_all_services_live(
     probes["dataIntegrity"] = {"name": "Sentinel Integrity Guard", "status": "HEALTHY", "latencyMs": 1, "lastChecked": now_ist, "error": None}
 
     # Parallel Probe Execution for potentially slow operations (DB & Contest Engine)
-    async def probe_db():
+    # Use isolated SessionLocal instances inside worker threads to avoid cross-thread Session sharing
+    # and release the outer request Session before awaiting concurrent probes.
+    from backend.database import SessionLocal, engine as _prod_engine
+    admin_name_val = getattr(current_user, 'username', 'Admin')
+    admin_email_val = getattr(current_user, 'email', 'nanthishvaran17@gmail.com')
+    admin_role_val = getattr(current_user, 'role', 'admin')
+    is_prod_db = db is not None and db.get_bind() is _prod_engine
+    if is_prod_db:
+        db.close()
+
+    def _probe_db_sync():
         t0 = time.time()
-        db.execute(text("SELECT 1"))
-        st_count = db.query(Student).count()
+        with SessionLocal() as p_db:
+            p_db.execute(text("SELECT 1"))
+            st_count = p_db.query(Student).count()
         db_lat = max(1, round((time.time() - t0) * 1000))
         return {"name": "Cloud Production Database", "status": "HEALTHY", "latencyMs": db_lat, "lastChecked": now_ist, "records": st_count, "error": None}
 
-    async def probe_contest():
+    def _probe_contest_sync():
         t0 = time.time()
-        last_sess = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+        with SessionLocal() as p_db:
+            last_sess = p_db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+            latest_name = last_sess.contest_name if last_sess else None
         contest_lat = max(1, round((time.time() - t0) * 1000))
-        return {"name": "GraphQL Contest Engine", "status": "HEALTHY", "latencyMs": contest_lat, "lastChecked": now_ist, "latestSession": last_sess.contest_name if last_sess else None, "error": None}
+        return {"name": "GraphQL Contest Engine", "status": "HEALTHY", "latencyMs": contest_lat, "lastChecked": now_ist, "latestSession": latest_name, "error": None}
 
     async def safe_probe(probe_func, default_name):
         try:
-            return await asyncio.wait_for(asyncio.to_thread(lambda: asyncio.run(probe_func())), timeout=5.0)
+            return await asyncio.wait_for(asyncio.to_thread(probe_func), timeout=5.0)
         except asyncio.TimeoutError:
             return {"name": default_name, "status": "TIMEOUT", "latencyMs": 5000, "lastChecked": now_ist, "error": "Probe timed out after 5 seconds"}
         except Exception as e:
@@ -1251,8 +1253,8 @@ async def probe_all_services_live(
 
     # Await them all concurrently
     db_result, contest_result = await asyncio.gather(
-        safe_probe(probe_db, "Cloud Production Database"),
-        safe_probe(probe_contest, "GraphQL Contest Engine")
+        safe_probe(_probe_db_sync, "Cloud Production Database"),
+        safe_probe(_probe_contest_sync, "GraphQL Contest Engine")
     )
     
     probes["database"] = db_result
@@ -1262,12 +1264,12 @@ async def probe_all_services_live(
     if any(p.get("status") != "HEALTHY" for p in probes.values()):
         overall_status = "DEGRADED"
 
-    # Write durable AdminAuditLog
+    # Write durable AdminAuditLog using a short-lived session (or injected test db)
     audit = AdminAuditLog(
         audit_id=f"AUDIT-PROBE-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S%f')}-{secrets.token_hex(4).upper()}",
-        admin_name=getattr(current_user, 'username', 'Admin'),
-        admin_email=getattr(current_user, 'email', 'nanthishvaran17@gmail.com'),
-        admin_role=getattr(current_user, 'role', 'admin'),
+        admin_name=admin_name_val,
+        admin_email=admin_email_val,
+        admin_role=admin_role_val,
         action="PROBE_ALL_SERVICES",
         action_type="HEALTH_CHECK",
         target_type="SYSTEM",
@@ -1276,8 +1278,13 @@ async def probe_all_services_live(
         status="SUCCESS",
         created_at=datetime.datetime.now(datetime.timezone.utc)
     )
-    db.add(audit)
-    db.commit()
+    if is_prod_db:
+        with SessionLocal() as audit_db:
+            audit_db.add(audit)
+            audit_db.commit()
+    else:
+        db.add(audit)
+        db.commit()
 
     from backend.cache import cache
     cache.delete("settings:operations_overview")
@@ -1285,7 +1292,7 @@ async def probe_all_services_live(
     return {
         "status": overall_status,
         "probedAt": now_ist,
-        "probedBy": getattr(current_user, 'username', 'Admin'),
+        "probedBy": admin_name_val,
         "services": probes
     }
 

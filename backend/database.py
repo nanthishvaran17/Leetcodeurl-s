@@ -86,17 +86,20 @@ if "postgresql" in db_url or "postgres" in db_url:
             "max_overflow": max_overflow,
             "pool_timeout": int(os.environ.get("DB_POOL_TIMEOUT", 30)),
             "pool_pre_ping": True,
+            "pool_use_lifo": True,
             "pool_recycle": int(os.environ.get("DB_POOL_RECYCLE", 60)), # Aggressive recycle to avoid idle drops
             "connect_args": pg_connect_args
         })
 else:
     engine_kwargs.update({
         "poolclass": QueuePool,
-        "pool_size": 25,
-        "max_overflow": 20,
+        "pool_size": 30,
+        "max_overflow": 30,
         "pool_timeout": 30,
+        "pool_pre_ping": True,
+        "pool_use_lifo": True,
         "pool_recycle": 300,
-        "connect_args": {"check_same_thread": False, "timeout": 60}
+        "connect_args": {"check_same_thread": False, "timeout": 15}
     })
 
 engine = create_engine(
@@ -105,6 +108,28 @@ engine = create_engine(
     **engine_kwargs
 )
 
+import time as _time_mod
+import threading as _threading_mod
+_POOL_RECOVERY_LOCK = _threading_mod.Lock()
+_LAST_POOL_DISPOSE_AT = 0.0
+
+def _maybe_recover_exhausted_pool(exc: Exception) -> None:
+    """Safely disposes saturated QueuePool on TimeoutError with a 10s cooldown so requests heal without cascading hangs."""
+    global _LAST_POOL_DISPOSE_AT
+    exc_name = type(exc).__name__.lower()
+    exc_str = str(exc).lower()
+    if "queuepool" not in exc_str and "timeouterror" not in exc_name:
+        return
+    now_ts = _time_mod.monotonic()
+    with _POOL_RECOVERY_LOCK:
+        if now_ts - _LAST_POOL_DISPOSE_AT < 10.0:
+            return
+        _LAST_POOL_DISPOSE_AT = now_ts
+    try:
+        engine.dispose()
+    except Exception:
+        pass
+
 from sqlalchemy import event
 
 @event.listens_for(engine, "connect")
@@ -112,7 +137,7 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
     if "sqlite" in db_url:
         try:
             cursor = dbapi_connection.cursor()
-            cursor.execute("PRAGMA busy_timeout=60000")  # 60s busy timeout for concurrent import resilience
+            cursor.execute("PRAGMA busy_timeout=15000")  # Keep below pool_timeout (30s) to prevent QueuePool pileups
             try:
                 cursor.execute("PRAGMA journal_mode=WAL")
             except Exception:
@@ -188,7 +213,7 @@ if "postgresql" in db_url or "postgres" in db_url:
 
 
 def get_db():
-    """FastAPI dependency that provides a database session with disconnect resilience."""
+    """FastAPI dependency that provides a database session with disconnect and pool-saturation resilience."""
     db = SessionLocal()
     try:
         yield db
@@ -198,7 +223,10 @@ def get_db():
         except Exception:
             pass
         exc_str = str(exc).lower()
-        if "operationalerror" in type(exc).__name__.lower() or any(k in exc_str for k in ("connection", "closed", "timeout")):
+        exc_name = type(exc).__name__.lower()
+        if "queuepool" in exc_str or ("timeouterror" in exc_name and "pool" in exc_str):
+            _maybe_recover_exhausted_pool(exc)
+        elif "operationalerror" in exc_name or any(k in exc_str for k in ("connection", "closed")):
             try:
                 bind = db.get_bind()
                 raw_conn = getattr(bind, "raw_connection", None)
@@ -230,11 +258,12 @@ def get_db_session():
     try:
         yield db
         db.commit()
-    except Exception:
+    except Exception as exc:
         try:
             db.rollback()
         except Exception:
             pass
+        _maybe_recover_exhausted_pool(exc)
         raise
     finally:
         try:

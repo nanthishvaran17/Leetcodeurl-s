@@ -566,8 +566,8 @@ def notify_admin_staff_created(admin_email: str, staff_data: dict, admin_data: d
     acc_info_html = f'<table role="presentation" border="0" cellpadding="0" cellspacing="0" class="data-table" style="width:100%; border-collapse:separate; border-spacing:0; border:1px solid #e2e8f0; border-radius:6px; margin:16px 0; overflow:hidden; table-layout:fixed;">{"".join(acc_rows)}</table>'
     
     # Audit Info Rows
-    audit_label_style = "padding:6px 12px; color:#64748b; font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; width:35%; vertical-align:top;"
-    audit_value_style = "padding:6px 12px; color:#334155; vertical-align:top; word-break:break-word; overflow-wrap:anywhere;"
+    audit_label_style = "padding:8px 10px 8px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; width:35%; vertical-align:top; word-break:break-word;"
+    audit_value_style = "padding:8px 0 8px 10px; border-bottom:1px solid #e2e8f0; color:#334155; vertical-align:top; word-break:break-word; overflow-wrap:anywhere;"
     
     audit_rows = [
         f"<tr><td class='stack-label' style='{audit_label_style}'>EVENT:</td><td style='{audit_value_style} font-weight:bold; color:#0f172a;'>Staff Account Created</td></tr>"
@@ -667,27 +667,27 @@ def notify_reporting_manager_staff_assigned(manager_email: str, manager_name: st
         {tpl['intro_html']}
     </p>
 
-    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin:20px 0;">
-        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:13px;">
+    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px 14px; margin:20px 0;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:13.5px; table-layout:fixed;">
             <tr>
-                <td style="padding:8px 0; color:#64748b; font-weight:600; width:35%;">Staff Name:</td>
-                <td style="padding:8px 0; color:#0f172a; font-weight:700;">{staff_name}</td>
+                <td style="padding:9px 10px 9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; width:38%; vertical-align:top; word-break:break-word;">Staff Name:</td>
+                <td style="padding:9px 0 9px 10px; border-bottom:1px solid #e2e8f0; color:#0f172a; font-weight:700; width:62%; vertical-align:top; word-break:break-word; overflow-wrap:anywhere;">{staff_name}</td>
             </tr>
             <tr>
-                <td style="padding:8px 0; color:#64748b; font-weight:600;">Designation / Role:</td>
-                <td style="padding:8px 0; color:#4f46e5; font-weight:700;">{staff_role}</td>
+                <td style="padding:9px 10px 9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; vertical-align:top; word-break:break-word;">Designation / Role:</td>
+                <td style="padding:9px 0 9px 10px; border-bottom:1px solid #e2e8f0; color:#4f46e5; font-weight:700; vertical-align:top; word-break:break-word;">{staff_role}</td>
             </tr>
             <tr>
-                <td style="padding:8px 0; color:#64748b; font-weight:600;">Department:</td>
-                <td style="padding:8px 0; color:#0f172a; font-weight:600;">{staff_dept}</td>
+                <td style="padding:9px 10px 9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; vertical-align:top; word-break:break-word;">Department:</td>
+                <td style="padding:9px 0 9px 10px; border-bottom:1px solid #e2e8f0; color:#0f172a; font-weight:600; vertical-align:top; word-break:break-word;">{staff_dept}</td>
             </tr>
             <tr>
-                <td style="padding:8px 0; color:#64748b; font-weight:600;">Email Address:</td>
-                <td style="padding:8px 0; color:#0f172a; font-family:monospace;">{staff_email}</td>
+                <td style="padding:9px 10px 9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; vertical-align:top; word-break:break-word;">Email Address:</td>
+                <td style="padding:9px 0 9px 10px; border-bottom:1px solid #e2e8f0; color:#0f172a; font-family:monospace; vertical-align:top; word-break:break-all;">{staff_email}</td>
             </tr>
             <tr>
-                <td style="padding:8px 0; color:#64748b; font-weight:600;">Assigned By:</td>
-                <td style="padding:8px 0; color:#0f172a; font-weight:600;">{created_by}</td>
+                <td style="padding:9px 10px 9px 0; color:#64748b; font-weight:600; vertical-align:top; word-break:break-word;">Assigned By:</td>
+                <td style="padding:9px 0 9px 10px; color:#0f172a; font-weight:600; vertical-align:top; word-break:break-word;">{created_by}</td>
             </tr>
         </table>
     </div>

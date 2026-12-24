@@ -1003,22 +1003,22 @@ class AIControlEngine:
 
         if action_type == "SEND_EMAIL_ALERT":
             from backend.services.email_service import send_email
+            from backend.services.email_templates import generate_professional_template
             target_emails = action.get("recipient_emails") or ["nanthishvaran17@gmail.com"]
             sent_count = 0
             for email_addr in set(target_emails):
                 if not email_addr:
                     continue
-                html_body = (
-                    f"<div style='font-family: sans-serif; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; max-width: 600px; margin: auto; background: #ffffff;'>"
-                    f"<h2 style='color: #4f46e5; margin-top: 0;'>{action.get('email_subject')}</h2>"
-                    f"<p style='color: #334155; font-size: 14px; line-height: 1.6;'>{action.get('email_preview')}</p>"
-                    f"<div style='background: #f8fafc; padding: 12px 16px; border-radius: 8px; font-size: 12px; color: #475569; margin: 16px 0;'>"
-                    f"<strong>Affected Records ({action.get('affected_records')}):</strong><br/>"
+                inner_content = (
+                    f"<p style='color: #334155; font-size: 14px; line-height: 1.6; margin: 0 0 16px 0;'>{action.get('email_preview')}</p>"
+                    f"<div style='background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 8px; font-size: 13px; color: #334155; margin: 16px 0; line-height: 1.6; word-break: break-word;'>"
+                    f"<strong style='display: block; margin-bottom: 6px; color: #0f172a;'>Affected Records ({action.get('affected_records')}):</strong>"
                     f"{'<br/>'.join(['• ' + str(t) for t in action.get('target_details', [])])}"
                     f"</div>"
-                    f"<hr style='border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;'/>"
-                    f"<p style='font-size: 11px; color: #94a3b8;'>Official Automated Notice • Nandha Engineering College AI Operations Control Center</p>"
-                    f"</div>"
+                )
+                html_body = generate_professional_template(
+                    str(action.get("email_subject") or "AI Operations Warning Notice"),
+                    inner_content,
                 )
                 ok, err = send_email(
                     recipient=email_addr,

@@ -63,6 +63,8 @@ async def get_leaderboard_fast(
     """
     current_user = get_current_user_optional(request, request_db) if request else None
     bind_id = id(request_db.get_bind()) if hasattr(request_db, "get_bind") else 0
+    _user_pk = getattr(current_user, "id", None) if current_user else None
+    _user_model = type(current_user) if current_user else None
     from backend.services.authorization_service import is_user_global_admin
     if not current_user:
         user_scope = f"{bind_id}:public"
@@ -71,6 +73,10 @@ async def get_leaderboard_fast(
     else:
         user_scope = f"{bind_id}:{current_user.id}:{current_user.role}"
     cache_key = f"leaderboard_fast_v7:{user_scope}:{dept_id}:{year_level}:{limit}"
+
+    from backend.database import engine as _prod_engine
+    if request_db is not None and request_db.get_bind() is _prod_engine:
+        request_db.close()
 
     if refresh:
         cache.delete(cache_key)
@@ -108,8 +114,13 @@ async def get_leaderboard_fast(
                 )
             )
 
-            if current_user:
-                query = apply_role_based_student_filter(query, current_user, db)
+            scoped_user = (
+                db.get(_user_model, _user_pk)
+                if (_user_model is not None and _user_pk not in (None, 0, 999999))
+                else current_user
+            )
+            if scoped_user:
+                query = apply_role_based_student_filter(query, scoped_user, db)
             if dept_id:
                 query = query.filter(Student.department_id == dept_id)
             if year_level and year_level.strip().upper() not in ('ALL', 'ALL YEARS', ''):
@@ -373,6 +384,8 @@ async def get_students(
     current_user = get_current_user_optional(request, request_db)
     user_id = current_user.id if current_user else 0
     role_clean = (current_user.role or "").strip().lower() if current_user else ""
+    _user_pk = getattr(current_user, "id", None) if current_user else None
+    _user_model = type(current_user) if current_user else None
 
     from backend.database import engine as _prod_engine
     bind_id = id(request_db.get_bind()) if request_db is not None else 0
@@ -391,7 +404,12 @@ async def get_students(
 
         # Centralized Authorization Scope
         if current_user:
-            query = apply_role_based_student_filter(query, current_user, db)
+            scoped_user = (
+                db.get(_user_model, _user_pk)
+                if (_user_model is not None and _user_pk not in (None, 0, 999999) and db.get_bind() is _prod_engine)
+                else current_user
+            )
+            query = apply_role_based_student_filter(query, scoped_user, db)
 
         # Resolve effective department ID if passed as string code or name
         effective_dept_id = dept_id
@@ -845,6 +863,8 @@ async def get_students(
             val = _execute_query(request_db)
             cache.set(cache_key, val, ttl_seconds=60, tags=["students", "leaderboard"])
             return val
+        if request_db is not None:
+            request_db.close()
         return await cache.async_get_or_compute(cache_key, _compute, ttl_seconds=60, stale_ttl_seconds=300, tags=["students", "leaderboard"])
     else:
         return _execute_query(request_db)
@@ -3029,6 +3049,11 @@ async def validate_leetcode_account(
                     "ranking": student.stats.public_profile_ranking or student.stats.contest_global_ranking,
                 }
             }
+
+    # Release DB connection BEFORE waiting on external LeetCode GraphQL API
+    from backend.database import engine as _prod_engine
+    if db is not None and db.get_bind() is _prod_engine:
+        db.close()
 
     # Step 2 — LeetCode fetch (checks fast in-memory cache first for sub-0.1s response)
     try:

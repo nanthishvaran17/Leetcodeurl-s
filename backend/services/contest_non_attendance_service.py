@@ -86,34 +86,34 @@ def build_non_attendance_email_content(
         {tpl['intro_html']}
     </p>
 
-    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 20px; margin-bottom: 24px;">
-        <h4 style="margin: 0 0 14px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 14px; margin-bottom: 22px;">
+        <h4 style="margin: 0 0 12px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
             Contest Details
         </h4>
-        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed;">
             <tr>
-                <td style="padding: 6px 0; color: #64748b; width: 40%; font-weight: 600;">Contest:</td>
-                <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{contest_name}</td>
+                <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 40%; font-weight: 600; vertical-align: top; word-break: break-word;">Contest:</td>
+                <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; width: 60%; vertical-align: top; word-break: break-word; overflow-wrap: anywhere;">{contest_name}</td>
             </tr>
             <tr>
-                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest Date:</td>
-                <td style="padding: 6px 0; color: #0f172a;">{contest_date}</td>
+                <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Contest Date:</td>
+                <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: top; word-break: break-word;">{contest_date}</td>
             </tr>
             <tr>
-                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Official Contest Window:</td>
-                <td style="padding: 6px 0; color: #0f172a;">{start_time} – {end_time} IST</td>
+                <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Official Contest Window:</td>
+                <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: top; word-break: break-word;">{start_time} – {end_time} IST</td>
             </tr>
             <tr>
-                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">LeetCode Username:</td>
-                <td style="padding: 6px 0; color: #0f172a; font-family: monospace;">{clean_username}</td>
+                <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">LeetCode Username:</td>
+                <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-family: monospace; vertical-align: top; word-break: break-all;">{clean_username}</td>
             </tr>
             <tr>
-                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Participation Status:</td>
-                <td style="padding: 6px 0; color: #b91c1c; font-weight: 700;">Not Attended</td>
+                <td style="padding: 9px 10px 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Participation Status:</td>
+                <td style="padding: 9px 0 9px 10px; border-bottom: 1px solid #e2e8f0; color: #b91c1c; font-weight: 700; vertical-align: top; word-break: break-word;">Not Attended</td>
             </tr>
             <tr>
-                <td style="padding: 6px 0; color: #64748b; font-weight: 600; vertical-align: top;">Verification Status:</td>
-                <td style="padding: 6px 0; color: #334155; line-height: 1.5;">No valid public contest participation evidence was found during the official contest window.</td>
+                <td style="padding: 9px 10px 9px 0; color: #64748b; font-weight: 600; vertical-align: top; word-break: break-word;">Verification Status:</td>
+                <td style="padding: 9px 0 9px 10px; color: #334155; line-height: 1.5; vertical-align: top; word-break: break-word;">No valid public contest participation evidence was found during the official contest window.</td>
             </tr>
         </table>
     </div>

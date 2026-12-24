@@ -263,21 +263,27 @@ def sync_contest_submission_codes_for_session(
                     q_sec = getattr(r, f"q{q_idx}_observed_seconds", None)
                     sync_tasks.append((st, q_idx, slug, q_sec))
 
+        if close_db_on_exit and db is not None:
+            try:
+                db.expunge_all()
+            except Exception:
+                pass
+            db.close()
+            close_db_on_exit = False
+
         logger.info(f"[AUTO_CODE_SYNC] {len(sync_tasks)} question codes need syncing ({skipped_count} already cached).")
 
         def process_single_task(task_item):
             student, q_idx, slug, q_sec = task_item
-            t_db = SessionLocal()
-            try:
-                # 1. Resolve submission ID
-                sub_id = None
-                detected_lang = None
-                runtime_disp = None
-                memory_disp = None
+            sub_id = None
+            detected_lang = None
+            runtime_disp = None
+            memory_disp = None
 
-                # First try local LeetCodeSubmission in DB with thread-safe session
-                try:
-                    local_sub = t_db.query(LeetCodeSubmission).filter(
+            # 1. Read any cached submission metadata with a short-lived DB session (closed before HTTP I/O)
+            try:
+                with SessionLocal() as read_db:
+                    local_sub = read_db.query(LeetCodeSubmission).filter(
                         LeetCodeSubmission.student_id == int(student.id),
                         (LeetCodeSubmission.title_slug == str(slug)) | (LeetCodeSubmission.title_slug.like(f"%{slug}%"))
                     ).order_by(LeetCodeSubmission.id.desc()).first()
@@ -288,45 +294,47 @@ def sync_contest_submission_codes_for_session(
                         memory_disp = local_sub.memory_display
                         if getattr(local_sub, "submission_id", None):
                             sub_id = str(local_sub.submission_id).strip()
-                except Exception:
-                    pass
+            except Exception:
+                pass
 
-                # Next query LeetCode GraphQL recentAcSubmissionList for exact submission_id
-                try:
-                    q = """
-                    query userRecentAc($username: String!) {
-                      recentAcSubmissionList(username: $username, limit: 30) {
-                        id
-                        titleSlug
-                        timestamp
-                      }
-                    }
-                    """
-                    with httpx.Client(timeout=8, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}) as client:
-                        r = client.post("https://leetcode.com/graphql", json={"query": q, "variables": {"username": student.username}})
-                        if r.status_code == 200:
-                            subs = r.json().get("data", {}).get("recentAcSubmissionList") or []
-                            for s in subs:
-                                tslug = (s.get("titleSlug") or "").strip().lower()
-                                if tslug == slug or slug in tslug or tslug in slug:
-                                    sub_id = s.get("id")
-                                    break
-                except Exception:
-                    pass
+            # 2. Query LeetCode GraphQL recentAcSubmissionList with ZERO DB connection held open
+            try:
+                q = """
+                query userRecentAc($username: String!) {
+                  recentAcSubmissionList(username: $username, limit: 30) {
+                    id
+                    titleSlug
+                    timestamp
+                  }
+                }
+                """
+                with httpx.Client(timeout=8, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}) as client:
+                    r = client.post("https://leetcode.com/graphql", json={"query": q, "variables": {"username": student.username}})
+                    if r.status_code == 200:
+                        subs = r.json().get("data", {}).get("recentAcSubmissionList") or []
+                        for s in subs:
+                            tslug = (s.get("titleSlug") or "").strip().lower()
+                            if tslug == slug or slug in tslug or tslug in slug:
+                                sub_id = s.get("id")
+                                break
+            except Exception:
+                pass
 
-                if not sub_id:
-                    return False, student.reg_no, q_idx, "No verified submission_id found"
+            if not sub_id:
+                return False, student.reg_no, q_idx, "No verified submission_id found"
 
-                # 2. Fetch verbatim code from LeetCode API (never synthesize fake placeholder code)
-                verbatim_data = fetch_submission_verbatim_from_api(sub_id)
-                if not verbatim_data or not verbatim_data.get("code"):
-                    return False, student.reg_no, q_idx, "Verbatim code unavailable (requires LeetCode session)"
+            # 3. Fetch verbatim code from LeetCode API with ZERO DB connection held open
+            verbatim_data = fetch_submission_verbatim_from_api(sub_id)
+            if not verbatim_data or not verbatim_data.get("code"):
+                return False, student.reg_no, q_idx, "Verbatim code unavailable (requires LeetCode session)"
 
-                code_str = verbatim_data["code"]
-                lang_str = verbatim_data.get("lang") or detected_lang or "java"
-                contest_sub = verbatim_data.get("contest_submission")
+            code_str = verbatim_data["code"]
+            lang_str = verbatim_data.get("lang") or detected_lang or "java"
+            contest_sub = verbatim_data.get("contest_submission")
 
-                # 3. Save to database using this thread's isolated session
+            # 4. Save to database using a dedicated short-lived session
+            t_db = SessionLocal()
+            try:
                 row = t_db.query(ContestSubmissionCode).filter(
                     ContestSubmissionCode.session_id == session_id,
                     ContestSubmissionCode.student_id == student.id,

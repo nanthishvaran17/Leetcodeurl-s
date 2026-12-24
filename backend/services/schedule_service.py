@@ -683,7 +683,12 @@ async def execute_scheduled_report_pipeline(
                 target_bundles = _resolve_bundles_for_dept(spec["department"])
                 attachments_for_rec = [(b["filename"], b["bytes"]) for b in target_bundles]
                 dept_rows_html = "".join(
-                    f"<tr><td>{b['dept']}</td><td><code>{b['filename']}</code></td><td style='font-weight:bold;'>{b['rows_count']} Students</td><td>{(b.get('metrics') or {}).get('officialAttended', 0)} Attended</td></tr>"
+                    f"<tr>"
+                    f"<td style='padding:10px 10px; border-bottom:1px solid #e2e8f0; font-weight:700; white-space:nowrap;'>{b['dept']}</td>"
+                    f"<td style='padding:10px 10px; border-bottom:1px solid #e2e8f0; word-break:break-all; font-size:12px;'><code>{b['filename']}</code></td>"
+                    f"<td style='padding:10px 10px; border-bottom:1px solid #e2e8f0; font-weight:bold; white-space:nowrap;'>{b['rows_count']} Students</td>"
+                    f"<td style='padding:10px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap;'>{(b.get('metrics') or {}).get('officialAttended', 0)} Attended</td>"
+                    f"</tr>"
                     for b in target_bundles
                 )
                 scope_label = (
@@ -1054,13 +1059,13 @@ async def prepare_weekly_approval_prompt(
 
             dept_rows_html = "".join(
                 f"<tr>"
-                f"<td><strong>{d['dept']}</strong></td>"
-                f"<td style='font-size:12px;'>{d['filename']}</td>"
-                f"<td>{d['students']}</td>"
-                f"<td>{d['official_attended']}</td>"
+                f"<td style='padding:10px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap;'><strong>{d['dept']}</strong></td>"
+                f"<td style='padding:10px 10px; border-bottom:1px solid #e2e8f0; font-size:12px; word-break:break-all;'>{d['filename']}</td>"
+                f"<td style='padding:10px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap;'>{d['students']}</td>"
+                f"<td style='padding:10px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap;'>{d['official_attended']}</td>"
                 f"</tr>"
                 for d in dept_summaries
-            ) or "<tr><td colspan='4'>Verified department workbooks ready in Admin popup</td></tr>"
+            ) or "<tr><td colspan='4' style='padding:10px 12px;'>Verified department workbooks ready in Admin popup</td></tr>"
 
             subject = f"09:50 AM Alert: Confirm & Send {contest_name} Weekly Contest Reports"
             title = f"Action Required: Weekly Contest Excels Ready ({contest_name})"

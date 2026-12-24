@@ -798,7 +798,11 @@ async def test_admin_otp_delivery(db: Session = Depends(get_db), current_user: U
     _require_admin_user(current_user)
     auth_email = get_authoritative_admin_email()
     masked_target = mask_email_str(auth_email)
-    
+
+    from backend.database import engine as _prod_engine
+    if db is not None and db.get_bind() is _prod_engine:
+        db.close()
+
     from backend.services.email_service import send_fast_otp_email
     test_otp = f"{secrets.randbelow(900000) + 100000}"
     
@@ -943,15 +947,24 @@ async def send_otp(req: SendOtpRequest, request: Request, db: Session = Depends(
         logger.warning(f"[OTP] stage=rate_limited recipient={masked_target} error={ve}")
         raise HTTPException(status_code=429, detail=str(ve))
 
-    logger.info(f"[OTP] requestId={otp_rec.request_id} recipient={masked_target} stage=otp_stored")
+    otp_req_id = str(otp_rec.request_id)
+    otp_rec_id = otp_rec.id
+    otp_expires_iso = otp_rec.expires_at.isoformat() + "Z"
+    user_pk = getattr(user, "id", None) if user else None
+    from backend.database import SessionLocal, engine as _prod_engine
+    is_prod_db = db is not None and db.get_bind() is _prod_engine
+    if is_prod_db:
+        db.close()
+
+    logger.info(f"[OTP] requestId={otp_req_id} recipient={masked_target} stage=otp_stored")
 
     # =========================================================================
-    # STEP 3: DISPATCH EMAIL VIA REAL SMTP DISPATCHER
+    # STEP 3: DISPATCH EMAIL VIA REAL SMTP DISPATCHER (NO DB LOCK HELD)
     # =========================================================================
     from backend.services.email_service import send_fast_otp_email
 
     email_sent, status_code_or_err, msg_id = await asyncio.to_thread(
-        send_fast_otp_email, target_recipient, plain_otp, str(otp_rec.request_id), "admin_login"
+        send_fast_otp_email, target_recipient, plain_otp, otp_req_id, "admin_login"
     )
 
     from backend.services.otp_service import update_otp_delivery_status
@@ -959,30 +972,46 @@ async def send_otp(req: SendOtpRequest, request: Request, db: Session = Depends(
     t1 = _utcnow()
     elapsed_ms = (t1 - t0).total_seconds() * 1000
 
-    # CRITICAL: Verify provider accepted the email before returning success to UI
-    if not email_sent:
-        update_otp_delivery_status(db, str(otp_rec.request_id), "DELIVERY_FAILED", None)
-        logger.error(f"[OTP_PROVIDER_RESPONSE] requestId={otp_rec.request_id} accepted=false error='{status_code_or_err}' elapsed={elapsed_ms:.0f}ms")
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Verification code could not be sent. Please try again."
-        )
+    if is_prod_db:
+        with SessionLocal() as post_db:
+            if not email_sent:
+                update_otp_delivery_status(post_db, otp_req_id, "DELIVERY_FAILED", None)
+                logger.error(f"[OTP_PROVIDER_RESPONSE] requestId={otp_req_id} accepted=false error='{status_code_or_err}' elapsed={elapsed_ms:.0f}ms")
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Verification code could not be sent. Please try again."
+                )
+            update_otp_delivery_status(post_db, otp_req_id, "PROVIDER_ACCEPTED", msg_id if msg_id else None)
+            try:
+                from backend.services.audit_service import log_admin_action
+                post_user = post_db.get(User, user_pk) if user_pk else None
+                log_admin_action(
+                    post_db, action="ADMIN_OTP_SENT", action_type="SECURITY",
+                    description=f"Admin OTP code dispatched to registered address {masked_target} ({elapsed_ms:.0f}ms)",
+                    current_user=post_user, target_type="EmailOTPRecord", target_id=str(otp_rec_id)
+                )
+            except Exception:
+                pass
+    else:
+        if not email_sent:
+            update_otp_delivery_status(db, otp_req_id, "DELIVERY_FAILED", None)
+            logger.error(f"[OTP_PROVIDER_RESPONSE] requestId={otp_req_id} accepted=false error='{status_code_or_err}' elapsed={elapsed_ms:.0f}ms")
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Verification code could not be sent. Please try again."
+            )
+        update_otp_delivery_status(db, otp_req_id, "PROVIDER_ACCEPTED", msg_id if msg_id else None)
+        try:
+            from backend.services.audit_service import log_admin_action
+            log_admin_action(
+                db, action="ADMIN_OTP_SENT", action_type="SECURITY",
+                description=f"Admin OTP code dispatched to registered address {masked_target} ({elapsed_ms:.0f}ms)",
+                current_user=user, target_type="EmailOTPRecord", target_id=str(otp_rec_id)
+            )
+        except Exception:
+            pass
 
-    update_otp_delivery_status(db, str(otp_rec.request_id), "PROVIDER_ACCEPTED", msg_id if msg_id else None)
-    logger.info(f"[OTP_PROVIDER_RESPONSE] requestId={otp_rec.request_id} accepted=true providerMessageId={msg_id} elapsed={elapsed_ms:.0f}ms")
-
-    # =========================================================================
-    # STEP 4: LOG AUDIT & RETURN SUCCESS
-    # =========================================================================
-    try:
-        from backend.services.audit_service import log_admin_action
-        log_admin_action(
-            db, action="ADMIN_OTP_SENT", action_type="SECURITY",
-            description=f"Admin OTP code dispatched to registered address {masked_target} ({elapsed_ms:.0f}ms)",
-            current_user=user, target_type="EmailOTPRecord", target_id=str(otp_rec.id)
-        )
-    except Exception:
-        pass
+    logger.info(f"[OTP_PROVIDER_RESPONSE] requestId={otp_req_id} accepted=true providerMessageId={msg_id} elapsed={elapsed_ms:.0f}ms")
 
     is_fallback = str(msg_id).startswith("<fallback-")
     if is_fallback:
@@ -993,8 +1022,8 @@ async def send_otp(req: SendOtpRequest, request: Request, db: Session = Depends(
         "status": "success",
         "message": f"Verification code accepted by email service. Check {masked_target}." if not is_fallback else f"Verification code generated for {masked_target}.",
         "expires_in": 300,
-        "expires_at": otp_rec.expires_at.isoformat() + "Z",
-        "request_id": otp_rec.request_id,
+        "expires_at": otp_expires_iso,
+        "request_id": otp_req_id,
         "masked_email": masked_target,
         "message_id": msg_id,
         "email": target_recipient,
@@ -2329,23 +2358,45 @@ async def forgot_password_request(req: ForgotPasswordRequest, request: Request, 
     db.add(otp_rec)
     db.commit()
 
-    # Send OTP
+    otp_rec_id = otp_rec.id
+    user_pk = user.id
+    user_uname = user.username
+    from backend.database import SessionLocal, engine as _prod_engine
+    is_prod_db = db is not None and db.get_bind() is _prod_engine
+    if is_prod_db:
+        db.close()
+
+    # Send OTP with zero DB connection held open across SMTP I/O
     from backend.services.email_service import send_fast_otp_email
     email_sent, _, _ = await asyncio.to_thread(
-        send_fast_otp_email, email_clean, plain_otp, str(otp_rec.id), "password_reset"
+        send_fast_otp_email, email_clean, plain_otp, str(otp_rec_id), "password_reset"
     )
-    
-    if not email_sent:
-        db.delete(otp_rec)
-        db.commit()
-        raise HTTPException(status_code=502, detail="Verification code could not be sent. Please try again.")
 
-    from backend.services.audit_service import log_admin_action
-    log_admin_action(
-        db, action="PASSWORD_RESET_OTP_SENT", action_type="SECURITY",
-        description=f"OTP sent for password reset for {user.username}",
-        current_user=None, target_type="User", target_id=str(user.id)
-    )
+    if is_prod_db:
+        with SessionLocal() as post_db:
+            if not email_sent:
+                stale_otp = post_db.get(PasswordResetOTP, otp_rec_id)
+                if stale_otp:
+                    post_db.delete(stale_otp)
+                    post_db.commit()
+                raise HTTPException(status_code=502, detail="Verification code could not be sent. Please try again.")
+            from backend.services.audit_service import log_admin_action
+            log_admin_action(
+                post_db, action="PASSWORD_RESET_OTP_SENT", action_type="SECURITY",
+                description=f"OTP sent for password reset for {user_uname}",
+                current_user=None, target_type="User", target_id=str(user_pk)
+            )
+    else:
+        if not email_sent:
+            db.delete(otp_rec)
+            db.commit()
+            raise HTTPException(status_code=502, detail="Verification code could not be sent. Please try again.")
+        from backend.services.audit_service import log_admin_action
+        log_admin_action(
+            db, action="PASSWORD_RESET_OTP_SENT", action_type="SECURITY",
+            description=f"OTP sent for password reset for {user_uname}",
+            current_user=None, target_type="User", target_id=str(user_pk)
+        )
     
     return {"success": True, "message": "Verification code sent to registered email."}
 

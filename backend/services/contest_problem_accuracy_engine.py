@@ -220,16 +220,15 @@ class ContestProblemAccuracyEngine:
                 from backend.database import SessionLocal
                 from backend.models import Contest
                 import json
-                db_c = SessionLocal()
-                c_row = db_c.query(Contest).filter((Contest.contest_slug == c_id) | (Contest.contest_number == c_num)).first()
-                if c_row and c_row.problem_list:
-                    probs_db = json.loads(c_row.problem_list) if isinstance(c_row.problem_list, str) else c_row.problem_list
-                    if isinstance(probs_db, list) and len(probs_db) == 4 and not any("weekly-contest-" in (p.get("title_slug") or p.get("slug") or "") for p in probs_db):
-                        raw_problems = probs_db
-                        OFFICIAL_CONTEST_PROBLEM_REGISTRY[c_num] = raw_problems
-                db_c.close()
-            except Exception:
-                pass
+                with SessionLocal() as db_c:
+                    c_row = db_c.query(Contest).filter((Contest.contest_slug == c_id) | (Contest.contest_number == c_num)).first()
+                    if c_row and c_row.problem_list:
+                        probs_db = json.loads(c_row.problem_list) if isinstance(c_row.problem_list, str) else c_row.problem_list
+                        if isinstance(probs_db, list) and len(probs_db) == 4 and not any("weekly-contest-" in (p.get("title_slug") or p.get("slug") or "") for p in probs_db):
+                            raw_problems = probs_db
+                            OFFICIAL_CONTEST_PROBLEM_REGISTRY[c_num] = raw_problems
+            except Exception as exc:
+                logger.warning(f"[CONTEST_PROBLEM_ENGINE] DB lookup fallback failed for contest {c_num}: {exc}")
 
         # 2. Automatically discover and fetch official live questions directly from LeetCode GraphQL API
         if not raw_problems and c_num:
@@ -256,25 +255,24 @@ class ContestProblemAccuracyEngine:
                         from backend.database import SessionLocal
                         from backend.models import Contest
                         import json
-                        db_c = SessionLocal()
-                        c_row = db_c.query(Contest).filter((Contest.contest_slug == c_id) | (Contest.contest_number == c_num)).first()
-                        if c_row:
-                            c_row.problem_list = json.dumps(raw_problems)
-                        else:
-                            c_row = Contest(
-                                platform="leetcode",
-                                contest_slug=c_id,
-                                contest_title=c_name,
-                                contest_number=c_num,
-                                contest_type="weekly",
-                                problem_list=json.dumps(raw_problems),
-                                status="LIVE"
-                            )
-                            db_c.add(c_row)
-                        db_c.commit()
-                        db_c.close()
-                    except Exception:
-                        pass
+                        with SessionLocal() as db_c:
+                            c_row = db_c.query(Contest).filter((Contest.contest_slug == c_id) | (Contest.contest_number == c_num)).first()
+                            if c_row:
+                                c_row.problem_list = json.dumps(raw_problems)
+                            else:
+                                c_row = Contest(
+                                    platform="leetcode",
+                                    contest_slug=c_id,
+                                    contest_title=c_name,
+                                    contest_number=c_num,
+                                    contest_type="weekly",
+                                    problem_list=json.dumps(raw_problems),
+                                    status="LIVE"
+                                )
+                                db_c.add(c_row)
+                            db_c.commit()
+                    except Exception as exc:
+                        logger.warning(f"[CONTEST_PROBLEM_ENGINE] DB persist fallback failed for contest {c_num}: {exc}")
             except Exception as e:
                 pass
 
