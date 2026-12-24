@@ -2048,7 +2048,16 @@ def delete_student(
 @router.get("/departments")
 def get_departments(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     from backend.services.authorization_service import is_user_global_admin, get_hod_authorized_department_ids
-    if not is_user_global_admin(current_user):
+    from backend.cache import cache
+
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    is_global = is_user_global_admin(current_user)
+    cache_key = f"cmd_center:depts_v1:{bind_id}:{'global' if is_global else f'u_{current_user.id}'}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    if not is_global:
         auth_dept_ids = get_hod_authorized_department_ids(db, current_user)
         if auth_dept_ids:
             depts = db.query(Department).filter(Department.id.in_(auth_dept_ids)).all()
@@ -2165,6 +2174,7 @@ def get_departments(db: Session = Depends(get_db), current_user: User = Depends(
             "completion_rate": comp_rate
         })
     result.sort(key=lambda x: x["student_count"], reverse=True)
+    cache.set(cache_key, result, ttl_seconds=60, tags=["departments", "students", "faculty_assignments"])
     return result
 
 @router.get("/year-matrix")

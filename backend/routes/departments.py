@@ -27,37 +27,11 @@ def get_departments(
     - active_only=True & all_depts=False: Returns departments with active enrolled students.
     - Department-scoped users (HOD, Staff, STC, PLC): Strictly returns ONLY their allocated department(s).
     """
+    from backend.cache import cache
+    from backend.services.authorization_service import is_user_global_admin, resolve_user_report_department_scope
+
     if not current_user and hasattr(request, "state") and hasattr(request.state, "user"):
         current_user = getattr(request.state, "user", None)
-    all_d = db.query(Department).order_by(Department.id).all()
-
-    # Calculate active genuine student counts per department (excluding synthetic test fixtures)
-    student_counts = dict(
-        db.query(Student.department_id, func.count(Student.id))
-        .filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
-        .group_by(Student.department_id)
-        .all()
-    )
-
-    db_changed = False
-    for d in all_d:
-        count = student_counts.get(d.id, 0)
-        setattr(d, "student_count", count)
-        should_be_active = (count > 0)
-        if getattr(d, "is_active", None) != should_be_active:
-            d.is_active = should_be_active
-            db_changed = True
-        if d.code and str(d.code).upper() == "IT" and d.name != "Information Technology":
-            d.name = "Information Technology"  # type: ignore[assignment]
-            db_changed = True
-
-    if db_changed:
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
-
-    # Attempt to get current user if not already injected
     if not current_user and request:
         try:
             current_user = get_current_user_optional(request, db)
@@ -68,36 +42,71 @@ def get_departments(
                 pass
             current_user = None
 
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+
+    def _compute_all_prod_depts():
+        all_d = db.query(Department).order_by(Department.id).all()
+        student_counts = dict(
+            db.query(Student.department_id, func.count(Student.id))
+            .filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
+            .group_by(Student.department_id)
+            .all()
+        )
+        db_changed = False
+        for d in all_d:
+            count = student_counts.get(d.id, 0)
+            should_be_active = (count > 0)
+            if getattr(d, "is_active", None) != should_be_active:
+                d.is_active = should_be_active
+                db_changed = True
+            if d.code and str(d.code).upper() == "IT" and d.name != "Information Technology":
+                d.name = "Information Technology"  # type: ignore[assignment]
+                db_changed = True
+        if db_changed:
+            try:
+                db.commit()
+            except Exception:
+                db.rollback()
+        return [
+            {
+                "id": d.id,
+                "name": "Information Technology" if (d.code and str(d.code).upper() == "IT") else d.name,
+                "code": d.code,
+                "created_at": d.created_at,
+                "student_count": student_counts.get(d.id, 0),
+                "is_active": student_counts.get(d.id, 0) > 0,
+            }
+            for d in all_d
+            if is_production_department(str(d.code or ""), str(d.name or ""))
+        ]
+
+    base_depts = cache.get_or_compute(
+        f"departments:prod_base_v1:{bind_id}",
+        _compute_all_prod_depts,
+        ttl_seconds=60,
+        tags=["departments", "students"],
+    )
+
     hod_authorized_ids: List[int] = []
     if current_user:
-        from backend.services.authorization_service import _HOD_ROLES
         role = (getattr(current_user, "override_role", None) or current_user.role or "").strip().lower()
         if role in _HOD_ROLES or "hod" in role or "head of department" in role:
             from backend.services.authorization_service import get_hod_authorized_department_ids
             hod_authorized_ids = get_hod_authorized_department_ids(db, current_user)
 
-    # Filter to valid production departments:
-    # - all_depts=True (admin staff allocation / user management): Include all production departments
-    # - HOD users: Always include all departments authorized for the HOD
-    # - General public filter: Departments with active enrolled students
-    all_d = [
-        d for d in all_d
-        if is_production_department(str(d.code or ""), str(d.name or ""))
-        and (all_depts or not active_only or student_counts.get(d.id, 0) > 0 or d.id in hod_authorized_ids or (current_user and current_user.department_id == d.id))
+    filtered = [
+        d for d in base_depts
+        if all_depts or not active_only or d["student_count"] > 0 or d["id"] in hod_authorized_ids or (current_user and current_user.department_id == d["id"])
     ]
 
-    # Scope restrictions by role:
-    # Any user with departmental assignment (HOD, Staff, Faculty, STC, PLC, Mentor) can NEVER see other departments.
-    if current_user:
-        from backend.services.authorization_service import is_user_global_admin, resolve_user_report_department_scope
-        if not is_user_global_admin(current_user):
-            auth_ids, _ = resolve_user_report_department_scope(db, current_user)
-            if auth_ids:
-                all_d = [d for d in all_d if d.id in auth_ids]
-            else:
-                all_d = []
+    if current_user and not is_user_global_admin(current_user):
+        auth_ids, _ = resolve_user_report_department_scope(db, current_user)
+        if auth_ids:
+            filtered = [d for d in filtered if d["id"] in auth_ids]
+        else:
+            filtered = []
 
-    return all_d
+    return filtered
 
 
 @router.post("", response_model=DepartmentOut)

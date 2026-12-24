@@ -1139,7 +1139,36 @@ import hashlib as _hashlib
 import re as _re
 
 _API_MEMORY_CACHE: dict = {}
+_ACTIVE_GATEWAY_SIDS: dict = {}
 _MAX_CACHE_ENTRIES = 600
+_GATEWAY_SID_PROOF_TTL = 30.0
+_SHARED_NON_AUTH_PATHS = frozenset({
+    "/api/public/stats",
+    "/api/public/leaderboard",
+    "/api/public/whats-new",
+    "/api/sessions/current",
+    "/api/contests/current-session",
+    "/api/contests/sessions",
+    "/api/system/health",
+})
+_GLOBAL_ADMIN_SHARED_READ_PATHS = frozenset({
+    "/api/sessions/dashboard-summary",
+    "/api/analytics/department-comparison",
+    "/api/analytics/data-quality",
+    "/api/analytics/performance-chart",
+    "/api/students/leaderboard-fast",
+    "/api/contests/post-930-solvers",
+    "/api/command-center/departments",
+    "/api/command-center/summary",
+    "/api/data/freshness",
+    "/api/growth/improvers",
+    "/api/data-issues/summary",
+    "/api/departments",
+})
+_GATEWAY_GLOBAL_ROLES = frozenset({
+    "admin", "administrator", "super admin", "super_admin", "superadmin",
+    "principal", "management", "director", "academic coordinator", "coordinator",
+})
 _CACHE_TTL_MAP: dict = {
     "/api/public/stats": 300,
     "/api/public/leaderboard": 180,
@@ -1289,6 +1318,60 @@ def _get_cache_ttl_for_path(path: str) -> int:
 def purge_api_memory_cache():
     """Purges in-memory API response cache on data mutation (POST/PUT/DELETE)."""
     _API_MEMORY_CACHE.clear()
+
+
+def register_gateway_session(sid: Optional[str], user_id: int, role: str) -> None:
+    """Records a DB-verified non-revoked session ID in RAM for 30s so verified JWT reads share cache safely."""
+    if not sid:
+        return
+    now = time.time()
+    if len(_ACTIVE_GATEWAY_SIDS) > 2000:
+        stale = [k for k, v in _ACTIVE_GATEWAY_SIDS.items() if now >= v[2]]
+        for k in stale:
+            _ACTIVE_GATEWAY_SIDS.pop(k, None)
+    _ACTIVE_GATEWAY_SIDS[sid] = (int(user_id), (role or "").strip().lower(), now + _GATEWAY_SID_PROOF_TTL)
+
+
+def revoke_gateway_session(sid: Optional[str] = None, user_id: Optional[int] = None) -> None:
+    """Immediately invalidates RAM-cached session proofs and per-user cached responses on logout/revocation."""
+    if sid:
+        _ACTIVE_GATEWAY_SIDS.pop(sid, None)
+    if user_id is not None:
+        uid_int = int(user_id)
+        for k in [k for k, v in _ACTIVE_GATEWAY_SIDS.items() if v[0] == uid_int]:
+            _ACTIVE_GATEWAY_SIDS.pop(k, None)
+        u_marker = f"#auth:u_{uid_int}_"
+        for ck in [ck for ck in _API_MEMORY_CACHE if u_marker in ck]:
+            _API_MEMORY_CACHE.pop(ck, None)
+
+
+def _resolve_gateway_cache_auth_sig(path: str, hdrs: dict, now_ts: float) -> str:
+    if path in _SHARED_NON_AUTH_PATHS:
+        return "shared"
+    auth_hdr = hdrs.get("authorization", "")
+    sess_cookie = _extract_session_cookie(hdrs.get("cookie", ""))
+    if not auth_hdr and not sess_cookie:
+        return "anon"
+    if auth_hdr.lower().startswith("bearer ") and not sess_cookie:
+        raw_tok = auth_hdr[7:].strip()
+        if raw_tok.count(".") == 2:
+            try:
+                import jwt as _pyjwt
+                claims = _pyjwt.decode(raw_tok, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+                if claims.get("purpose") in (None, "access"):
+                    sid = claims.get("sid")
+                    uid = claims.get("user_id")
+                    role_clean = str(claims.get("role") or "").strip().lower()
+                    proof = _ACTIVE_GATEWAY_SIDS.get(sid) if sid else None
+                    if proof and now_ts < proof[2] and (uid is None or proof[0] == int(uid)):
+                        eff_role = proof[1] or role_clean
+                        if eff_role in _GATEWAY_GLOBAL_ROLES and path in _GLOBAL_ADMIN_SHARED_READ_PATHS:
+                            return "global_admin"
+                        if uid is not None:
+                            return f"u_{int(uid)}_{eff_role.replace(' ', '_')}"
+            except Exception:
+                pass
+    return _hashlib.sha1(f"{auth_hdr}|{sess_cookie}".encode("utf-8")).hexdigest()[:16]
 
 
 def _cleanup_expired_cache_entries(now: float):
@@ -1570,9 +1653,7 @@ class UnifiedFastAPIGateway:
         if ttl > 0:
             now_c = time.time()
             qs_raw = scope.get("query_string", b"").decode("latin1")
-            auth_hdr = hdrs.get("authorization", "")
-            sess_cookie = _extract_session_cookie(hdrs.get("cookie", ""))
-            auth_sig = _hashlib.sha1(f"{auth_hdr}|{sess_cookie}".encode("utf-8")).hexdigest()[:16] if (auth_hdr or sess_cookie) else "anon"
+            auth_sig = _resolve_gateway_cache_auth_sig(path, hdrs, now_c)
             accept_enc = hdrs.get("accept-encoding", "").lower()
             enc_key = "gzip" if "gzip" in accept_enc else "plain"
             cache_key = f"{path}?{qs_raw}#auth:{auth_sig}#enc:{enc_key}"

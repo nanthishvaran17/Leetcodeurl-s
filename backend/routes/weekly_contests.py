@@ -1106,7 +1106,7 @@ def get_or_create_custom_session(
             (Student.is_active == True) | (Student.is_active.is_(None)),
             *get_test_student_exclusion_clauses(Student),
         ).count()
-        contest_meta = discover_biweekly_contest_metadata(dt.date()) if is_bw else discover_contest_metadata(dt.date())
+        contest_meta = discover_biweekly_contest_metadata(dt.date(), allow_live_network=False) if is_bw else discover_contest_metadata(dt.date(), allow_live_network=False)
         session = WeeklySession(
             academic_year="2026-27",
             week_number=dt.isocalendar()[1],
@@ -1144,8 +1144,15 @@ def get_or_create_custom_session(
 def list_weekly_sessions(db: Session = Depends(get_db)):
     """
     Retrieves list of all canonical historical Weekly & Biweekly contest sessions
-    in reverse chronological order (newest contest date first).
+    in reverse chronological order (newest contest date first, RAM-cached for speed).
     """
+    from backend.cache import cache
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    cache_key = f"contests:sessions_list_v1:{bind_id}"
+    cached_sessions = cache.get(cache_key)
+    if cached_sessions is not None:
+        return cached_sessions
+
     try:
         from backend.services.weekly_session_manager import (
             get_or_create_current_weekly_session,
@@ -1198,7 +1205,7 @@ def list_weekly_sessions(db: Session = Depends(get_db)):
                     ordered_unique[idx] = s
                     deduped_by_key[key] = s
 
-        return [{
+        res = [{
             "sessionId": s.id,
             "sessionCode": s.session_code,
             "contestId": s.contest_id,
@@ -1213,6 +1220,8 @@ def list_weekly_sessions(db: Session = Depends(get_db)):
             "failedVerification": 0 if s.status == "SCHEDULED" else s.failed_verification,
             "finalizedAt": None if s.status == "SCHEDULED" else (s.finalized_at.isoformat() if s.finalized_at else None)
         } for s in ordered_unique]
+        cache.set(cache_key, res, ttl_seconds=30, tags=["contests", "sessions"])
+        return res
     except Exception as e:
         db.rollback()
         from backend.logger import logger
@@ -2944,7 +2953,9 @@ def get_post_930_solvers(
     """
     from backend.routes.auth import get_current_user_from_request
     from backend.services.faculty_assignment_service import faculty_assignment_service
+    from backend.services.authorization_service import is_user_global_admin
     from backend.models import StudentStatSnapshot
+    from backend.cache import cache
     import json, pytz
 
     ist_tz = pytz.timezone("Asia/Kolkata")
@@ -2956,6 +2967,13 @@ def get_post_930_solvers(
     year_str = year_level.strip().upper() if (year_level and isinstance(year_level, str)) else None
     section_str = section.strip().upper() if (section and isinstance(section, str)) else None
     search_str = search.strip().lower() if (search and isinstance(search, str)) else None
+
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    scope_tag = "global" if (not user or is_user_global_admin(user)) else f"u_{user.id}"
+    post930_cache_key = f"post930_v1:{bind_id}:{scope_tag}:{session_date}:{dept_str}:{year_str}:{section_str}:{min_post_window_solves}:{sort_by}:{search_str}:{student_id}"
+    cached_post930 = cache.get(post930_cache_key)
+    if cached_post930 is not None:
+        return cached_post930
 
     # Enforce Staff-level RBAC isolation
     assigned_student_ids = None
@@ -2977,7 +2995,7 @@ def get_post_930_solvers(
             target_date = parsed
 
     target_date_str = target_date.strftime("%Y-%m-%d")
-    meta = discover_contest_metadata(target_date)
+    meta = discover_contest_metadata(target_date, allow_live_network=False)
     session = db.query(WeeklySession).filter(WeeklySession.session_code == meta["session_code"]).first()
 
     # Determine official lock timestamp from session or default 09:30 AM IST
@@ -3075,22 +3093,24 @@ def get_post_930_solvers(
 
     student_ids = [s.id for s in students]
 
-    # Pre-fetch snapshots before & after lock_datetime
-    all_snaps_before = db.query(StudentStatSnapshot).filter(
-        StudentStatSnapshot.student_id.in_(student_ids),
-        StudentStatSnapshot.captured_at <= lock_utc
-    ).order_by(StudentStatSnapshot.captured_at.desc()).all()
+    sunday_10pm_ist = ist_tz.localize(datetime.datetime.combine(target_date, datetime.time(22, 5, 0)))
+    sunday_10pm_utc = sunday_10pm_ist.astimezone(pytz.utc).replace(tzinfo=None)
 
-    all_snaps_after = db.query(StudentStatSnapshot).filter(
-        StudentStatSnapshot.student_id.in_(student_ids),
-        StudentStatSnapshot.captured_at > lock_utc
-    ).order_by(StudentStatSnapshot.captured_at.asc()).all()
+    # Pre-fetch ONLY same-Sunday snapshots strictly bounded to (lock_utc, sunday_10pm_utc]
+    all_snaps_after = (
+        db.query(StudentStatSnapshot)
+        .filter(
+            StudentStatSnapshot.student_id.in_(student_ids),
+            StudentStatSnapshot.captured_at > lock_utc,
+            StudentStatSnapshot.captured_at <= sunday_10pm_utc,
+        )
+        .order_by(StudentStatSnapshot.captured_at.asc())
+        .all()
+        if (student_ids and sunday_10pm_utc > lock_utc)
+        else []
+    )
 
     from collections import defaultdict
-    snaps_before_by_student = defaultdict(list)
-    for sn in all_snaps_before:
-        snaps_before_by_student[sn.student_id].append(sn)
-
     snaps_after_by_student = defaultdict(list)
     for sn in all_snaps_after:
         snaps_after_by_student[sn.student_id].append(sn)
@@ -3296,7 +3316,7 @@ def get_post_930_solvers(
     earliest_str = _fmt_dt_ist(min(all_post_timestamps)) if all_post_timestamps else "09:35 AM IST"
     latest_str = _fmt_dt_ist(max(all_post_timestamps)) if all_post_timestamps else "09:35 AM IST"
 
-    return {
+    result_payload = {
         "session_date": target_date_str,
         "session_code": meta["session_code"],
         "official_lock_timestamp": official_lock_iso,
@@ -3313,6 +3333,8 @@ def get_post_930_solvers(
         },
         "students": detected_students
     }
+    cache.set(post930_cache_key, result_payload, ttl_seconds=60, tags=["contests", "students", "sessions"])
+    return result_payload
 
 
 @router.get("/post-930-solvers/export")

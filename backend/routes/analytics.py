@@ -960,49 +960,65 @@ def get_department_comparison(
             ).all()
             attended_student_ids.update(r[0] for r in hist_att_rows if r[0] is not None)
 
+        # Single-pass query: load only needed columns for active production students + stats
+        base_q = db.query(
+            Student.id,
+            Student.department_id,
+            Student.name,
+            Student.reg_no,
+            Student.username,
+            LeetCodeProfileStats.total_solved,
+            LeetCodeProfileStats.contest_rating,
+        ).outerjoin(
+            LeetCodeProfileStats, LeetCodeProfileStats.student_id == Student.id
+        ).filter(
+            Student.is_active == True,
+            Student.department_id.in_([d.id for d in departments]) if departments else False,
+            *get_test_student_exclusion_clauses(Student)
+        )
+        if current_user:
+            base_q = apply_role_based_student_filter(base_q, current_user, db)
+
+        from collections import defaultdict
+        dept_buckets = defaultdict(list)
+        for sid, did, sname, sreg, suser, tot_solv, c_rat in base_q.all():
+            dept_buckets[did].append((sid, sname, sreg, suser, tot_solv or 0, float(c_rat or 0.0)))
+
         res = []
         for dept in departments:
-            # Base query for genuine active students in this department
-            query = db.query(Student).filter(
-                Student.department_id == dept.id,
-                Student.is_active == True,
-                *get_test_student_exclusion_clauses(Student)
-            )
-            
-            # Apply RBAC (HOD scoped)
-            if current_user:
-                query = apply_role_based_student_filter(query, current_user, db)
-                
-            students = query.all()
-            student_ids = [s.id for s in students]
-            total_students = len(student_ids)
-            
+            rows = dept_buckets.get(dept.id, [])
+            total_students = len(rows)
             if total_students == 0:
                 continue
-                
-            stats = db.query(
-                func.count(LeetCodeProfileStats.id).filter(LeetCodeProfileStats.total_solved > 0).label("active_count"),
-                func.avg(LeetCodeProfileStats.total_solved).label("avg_solved"),
-                func.avg(LeetCodeProfileStats.contest_rating).label("avg_rating")
-            ).filter(LeetCodeProfileStats.student_id.in_(student_ids)).first()
-            
-            active_count = stats.active_count or 0
+
+            active_count = 0
+            sum_solved = 0
+            sum_rating = 0.0
+            rating_cnt = 0
+            contest_attended_count = 0
+            top_row = None
+
+            for sid, sname, sreg, suser, tot_solv, c_rat in rows:
+                if tot_solv > 0:
+                    active_count += 1
+                sum_solved += tot_solv
+                if c_rat > 0:
+                    sum_rating += c_rat
+                    rating_cnt += 1
+                if sid in attended_student_ids:
+                    contest_attended_count += 1
+                if top_row is None or tot_solv > top_row[4]:
+                    top_row = (sid, sname, sreg, suser, tot_solv, c_rat)
+
             participation_rate = round((active_count / total_students) * 100, 2) if total_students > 0 else 0
-            
-            # Find top performer
-            top_student_stat = db.query(LeetCodeProfileStats).filter(
-                LeetCodeProfileStats.student_id.in_(student_ids)
-            ).order_by(LeetCodeProfileStats.total_solved.desc()).first()
-            
             top_performer = None
-            if top_student_stat and top_student_stat.student:
+            if top_row:
                 top_performer = {
-                    "name": top_student_stat.student.name or top_student_stat.student.username,
-                    "reg_no": top_student_stat.student.reg_no,
-                    "solved": top_student_stat.total_solved or 0
+                    "name": top_row[1] or top_row[3],
+                    "reg_no": top_row[2],
+                    "solved": top_row[4]
                 }
-            
-            contest_attended_count = len([sid for sid in student_ids if sid in attended_student_ids])
+
             contest_attendance_rate = round((contest_attended_count / total_students) * 100, 2) if total_students > 0 else 0
 
             res.append({
@@ -1016,8 +1032,8 @@ def get_department_comparison(
                 "contest_attendance_rate": contest_attendance_rate,
                 "contest_session_name": target_session.contest_name if target_session else None,
                 "participation_rate": participation_rate,
-                "avg_solved": round(stats.avg_solved or 0, 1),
-                "avg_rating": round(stats.avg_rating or 0, 1),
+                "avg_solved": round(sum_solved / total_students, 1) if total_students > 0 else 0,
+                "avg_rating": round(sum_rating / rating_cnt, 1) if rating_cnt > 0 else 0,
                 "top_performer": top_performer
             })
         return res
@@ -1237,9 +1253,11 @@ def get_performance_chart(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    user_id = current_user.id if current_user else 0
-    cache_key = f"perf_chart:{timeframe}:{department}:{dept_id}:{year_level}:{batch}:{section_id}:{custom_start}:{custom_end}:{user_id}"
-    cached_res = global_response_cache.get(cache_key)
+    from backend.services.authorization_service import is_user_global_admin
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    user_scope = f"{bind_id}:global" if (not current_user or is_user_global_admin(current_user)) else f"{bind_id}:{current_user.id}"
+    cache_key = f"perf_chart_v2:{user_scope}:{timeframe}:{department}:{dept_id}:{year_level}:{batch}:{section_id}:{custom_start}:{custom_end}"
+    cached_res = cache.get(cache_key)
     if cached_res:
         return cached_res
 
@@ -1424,7 +1442,7 @@ def get_performance_chart(
             "year_level": year_level
         }
     }
-    global_response_cache.set(cache_key, res_dict, ttl_seconds=5.0)
+    cache.set(cache_key, res_dict, ttl_seconds=90, tags=["students", "analytics", "snapshots"])
     return res_dict
 
 

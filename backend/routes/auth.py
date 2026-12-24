@@ -269,6 +269,13 @@ def create_server_admin_session(db: Session, user: User, request: Request, respo
     db.add(session_rec)
     db.commit()
 
+    try:
+        from backend.main import register_gateway_session
+        eff_r = str(getattr(user, "override_role", None) or getattr(user, "role", None) or "")
+        register_gateway_session(s_id, int(user.id), eff_r)
+    except Exception:
+        pass
+
     # Set HttpOnly, SameSite=Lax cookie on response
     cookie_name = getattr(settings, "SESSION_COOKIE_NAME", "admin_session_token")
     max_age_sec = getattr(settings, "SESSION_EXPIRE_MINUTES", 60) * 60
@@ -542,6 +549,13 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
                     return None
                 if cached_payload.get("override_role"):
                     user.override_role = cached_payload["override_role"]
+                if cached_sid:
+                    try:
+                        from backend.main import register_gateway_session
+                        eff_r = str(getattr(user, "override_role", None) or getattr(user, "role", None) or "")
+                        register_gateway_session(cached_sid, int(user.id), eff_r)
+                    except Exception:
+                        pass
                 return user
             elif cached_payload["type"] == "StudentMock":
                 return User(
@@ -584,6 +598,12 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
                     if user:
                         if role_claim:
                             user.override_role = role_claim
+                        if sid_claim:
+                            try:
+                                from backend.main import register_gateway_session
+                                register_gateway_session(sid_claim, int(user.id), str(role_claim or user.role or ""))
+                            except Exception:
+                                pass
                         cache.set(cache_key, {
                             "type": "User", 
                             "id": user.id, 
@@ -2017,6 +2037,12 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     # Clear HttpOnly Cookie with matching attributes
     response.delete_cookie(key=cookie_name, path="/")
 
+    try:
+        from backend.main import revoke_gateway_session
+        revoke_gateway_session(sid=session_id, user_id=int(user.id) if user else None)
+    except Exception:
+        pass
+
     if user:
         logger.info(f"[ADMIN_LOGOUT] User {user.username} ({user.email}) logged out successfully.")
         from backend.services.audit_service import log_admin_action
@@ -2677,6 +2703,11 @@ def admin_terminate_staff_sessions(
     try:
         from backend.cache import cache
         cache.clear()
+    except Exception:
+        pass
+    try:
+        from backend.main import revoke_gateway_session
+        revoke_gateway_session(user_id=int(staff_user.id))
     except Exception:
         pass
 
