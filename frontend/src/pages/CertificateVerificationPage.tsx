@@ -499,23 +499,26 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
           
           {/* Top Search Bar (when already inspecting a verified or failed record) */}
           {(verificationId || data) && (
-            <form onSubmit={handleSearchSubmit} className="mb-5 sm:mb-6 flex flex-col sm:flex-row gap-2 w-full max-w-xl mx-auto">
-              <div className="relative flex-1 min-w-0">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="mb-4 sm:mb-6 flex items-center gap-1.5 w-full max-w-xl mx-auto p-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus-within:border-brand-500 rounded-xl shadow-xs transition-colors"
+            >
+              <div className="relative flex-1 min-w-0 flex items-center">
                 <label htmlFor="verifyTopInput" className="sr-only">Student Reg No, Staff ID, or Certificate Code</label>
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 absolute left-2.5 sm:left-3 text-slate-400 dark:text-slate-500 pointer-events-none shrink-0" />
                 <input
                   id="verifyTopInput"
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Enter Student Reg No, Staff ID, or Certificate Code..."
-                  className="w-full h-10 pl-9 pr-8 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-brand-500 rounded-lg text-[11px] sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors font-mono tracking-tight"
+                  placeholder="Reg No, Staff ID, or Certificate Code..."
+                  className="w-full h-9 pl-7 sm:pl-9 pr-7 bg-transparent text-[10.5px] sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none font-mono tracking-tight"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={() => { setSearchInput(''); setVerificationId(''); setData(null); setError(null); }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 cursor-pointer"
+                    className="absolute right-1 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 cursor-pointer"
                     aria-label="Clear search"
                     title="Clear"
                   >
@@ -525,9 +528,9 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
               </div>
               <button
                 type="submit"
-                className="h-10 px-5 w-full sm:w-auto bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-9 px-3 sm:px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-[11px] sm:text-xs rounded-lg transition-colors shrink-0 flex items-center justify-center gap-1 cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 <span>Verify</span>
               </button>
             </form>
@@ -1109,76 +1112,75 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
             return (
               <div className="rounded-2xl bg-white dark:bg-[#11151E] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
                 {/* Top Institutional Status Strip */}
-                <div className="px-4 sm:px-7 py-4 bg-gradient-to-r from-slate-900 via-[#0F172A] to-slate-900 text-white border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-300 block">
+                <div className="px-4 sm:px-7 py-4 bg-gradient-to-r from-slate-900 via-[#0F172A] to-slate-900 text-white border-b border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
+                        <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      </span>
+                      <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                         Forensic Contest Audit Verified
                       </span>
-                      <h2 className="text-sm sm:text-base font-bold tracking-tight text-white leading-snug break-words">
-                        Official Contest Forensic Verification Report
-                      </h2>
                     </div>
+                    <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border shrink-0 ${
+                      data.integrity_status === 'FAILED'
+                        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    }`}>
+                      {data.integrity_status === 'FAILED' ? 'Integrity Mismatch' : 'Authentic & Sealed'}
+                    </span>
                   </div>
-                  <span className={`self-start sm:self-auto px-2.5 py-1 rounded-md text-[10.5px] font-bold uppercase tracking-wider border ${
-                    data.integrity_status === 'FAILED'
-                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                  }`}>
-                    {data.integrity_status === 'FAILED' ? 'Integrity Mismatch' : 'Authentic & Sealed'}
-                  </span>
+                  <h2 className="text-[15px] sm:text-lg font-bold tracking-tight text-white leading-snug break-words">
+                    Official Contest Forensic Verification Report
+                  </h2>
                 </div>
 
-                <div className="p-4 sm:p-7 space-y-5">
+                <div className="p-4 sm:p-7 space-y-4 sm:space-y-5">
                   {/* Candidate Profile Header */}
-                  <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-[#0B0E14] border border-slate-200/90 dark:border-slate-800/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div className="space-y-1.5 min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 block">
+                  <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-[#0B0E14] border border-slate-200/90 dark:border-slate-800/90 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
                         Contest Candidate
                       </span>
-                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight break-words">
-                        {data.student_name}
-                      </h3>
-                      <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-                        <span className="font-mono font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
-                          {data.register_no}
-                        </span>
-                        {deptDisp && (
-                          <span className="font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
-                            {deptDisp}
-                          </span>
-                        )}
-                        {yearDisp && (
-                          <span className="font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
-                            {yearDisp} Year
-                          </span>
-                        )}
-                        {lcUser && lcProfile && (
-                          <a
-                            href={lcProfile}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-mono font-semibold text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-500/15 px-2 py-0.5 rounded-md border border-brand-200 dark:border-brand-500/30 hover:opacity-90"
-                          >
-                            <span>@{lcUser}</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </div>
+                      <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border shrink-0 ${
+                        pStatus.includes('PUBLIC') || pStatus === 'ATTENDED'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                          : pStatus.includes('VIRTUAL')
+                            ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}>
+                        {pStatus.replace(/_/g, ' ')}
+                      </span>
                     </div>
-
-                    <span className={`self-start sm:self-center px-2.5 py-1 rounded-lg text-[10.5px] font-bold uppercase tracking-wider border shrink-0 ${
-                      pStatus.includes('PUBLIC') || pStatus === 'ATTENDED'
-                        ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-                        : pStatus.includes('VIRTUAL')
-                          ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                    }`}>
-                      {pStatus.replace(/_/g, ' ')}
-                    </span>
+                    <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight break-words leading-tight">
+                      {data.student_name}
+                    </h3>
+                    <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                      <span className="font-mono font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                        {data.register_no}
+                      </span>
+                      {deptDisp && (
+                        <span className="font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                          {deptDisp}
+                        </span>
+                      )}
+                      {yearDisp && (
+                        <span className="font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                          {yearDisp} Year
+                        </span>
+                      )}
+                      {lcUser && lcProfile && (
+                        <a
+                          href={lcProfile}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono font-semibold text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-500/15 px-2 py-0.5 rounded-md border border-brand-200 dark:border-brand-500/30 hover:opacity-90"
+                        >
+                          <span>@{lcUser}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
                   </div>
 
                   {/* 6-Metric Contest Telemetry Grid */}
@@ -1232,7 +1234,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                         {rankDisp} {ratingDisp && ratingDisp !== '—' ? `• ${ratingDisp}` : ''}
                       </strong>
                       {globalRankDisp && globalRankDisp !== '—' && globalRankDisp !== rankDisp && (
-                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block">
+                        <span className="text-[9.5px] sm:text-[10px] font-mono tracking-tight text-slate-500 dark:text-slate-400 block mt-0.5 whitespace-nowrap">
                           Profile: {globalRankDisp}
                         </span>
                       )}
@@ -1247,8 +1249,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                         {durationDisp}
                       </strong>
                       {finishDisp && finishDisp !== '—' && (
-                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block">
-                          Finish: {finishDisp}
+                        <span className="text-[9.5px] sm:text-[10px] font-mono tracking-tight text-slate-500 dark:text-slate-400 block mt-0.5 whitespace-nowrap">
+                          {finishDisp}
                         </span>
                       )}
                     </div>
