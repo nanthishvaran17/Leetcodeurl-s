@@ -198,10 +198,10 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
   // Academic Year Dropdown Options (Removed 1st Year; Batches: 2029, 2028, 2027)
   const yearOptions: DropdownOption[] = [
     { value: 'all', label: 'All Academic Years', badge: 'ALL', icon: GraduationCap },
-    { value: '1', label: '1st Year (Batch 2030)', badge: '1st Year', icon: GraduationCap },
-    { value: '2', label: '2nd Year (Batch 2029)', badge: '2nd Year', icon: GraduationCap },
-    { value: '3', label: '3rd Year (Batch 2028)', badge: '3rd Year', icon: GraduationCap },
-    { value: '4', label: '4th Year (Batch 2027)', badge: '4th Year', icon: GraduationCap },
+    { value: 'I', label: 'I Year (Batch 2030)', badge: 'I Year', icon: GraduationCap },
+    { value: 'II', label: 'II Year (Batch 2029)', badge: 'II Year', icon: GraduationCap },
+    { value: 'III', label: 'III Year (Batch 2028)', badge: 'III Year', icon: GraduationCap },
+    { value: 'IV', label: 'IV Year (Batch 2027)', badge: 'IV Year', icon: GraduationCap },
   ];
 
   // Department Dropdown Options for unified desktop controls
@@ -526,10 +526,10 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
               <div className="flex items-center gap-1.5 flex-wrap">
                 {[
                   { value: 'all', label: 'All Years' },
-                  { value: '1', label: '1st Year' },
-                  { value: '2', label: '2nd Year' },
-                  { value: '3', label: '3rd Year' },
-                  { value: '4', label: '4th Year' }
+                  { value: 'I', label: 'I Year' },
+                  { value: 'II', label: 'II Year' },
+                  { value: 'III', label: 'III Year' },
+                  { value: 'IV', label: 'IV Year' }
                 ].map(y => {
                   const isSelected =
                     yearLevel === y.value ||
@@ -773,13 +773,13 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
                 {yearLevel === 'all' || yearLevel === 'ALL'
                   ? 'All Academic Years'
                   : yearLevel === '1' || yearLevel === 'I'
-                    ? '1st Year'
+                    ? 'I Year'
                     : yearLevel === '2' || yearLevel === 'II'
-                      ? '2nd Year'
+                      ? 'II Year'
                       : yearLevel === '3' || yearLevel === 'III'
-                        ? '3rd Year'
+                        ? 'III Year'
                         : yearLevel === '4' || yearLevel === 'IV'
-                          ? '4th Year'
+                          ? 'IV Year'
                           : `${yearLevel} Year`}
               </span>
             </div>
@@ -938,7 +938,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
           }}
           departments={departments}
           initialDepartment={selectedDept !== 'all' ? selectedDept : 'ALL'}
-          initialAcademicYear={yearLevel !== 'all' ? (yearLevel === '2' ? '2nd Year' : yearLevel === '3' ? '3rd Year' : yearLevel === '4' ? '4th Year' : '1st Year') : 'ALL'}
+          initialAcademicYear={yearLevel !== 'all' ? (yearLevel === '2' || yearLevel === 'II' ? 'II Year' : yearLevel === '3' || yearLevel === 'III' ? 'III Year' : yearLevel === '4' || yearLevel === 'IV' ? 'IV Year' : 'I Year') : 'ALL'}
           initialCollege={selectedCollege !== 'all' ? selectedCollege : 'ALL'}
         />
       )}

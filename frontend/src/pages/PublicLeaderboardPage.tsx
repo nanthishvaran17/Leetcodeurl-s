@@ -348,10 +348,10 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
               dropdownWidth="w-56"
               options={[
                 { value: 'ALL', label: 'All Years', pillText: 'ALL' },
-                { value: '1', label: '1st Year', pillText: '1ST' },
-                { value: '2', label: '2nd Year', pillText: '2ND' },
-                { value: '3', label: '3rd Year', pillText: '3RD' },
-                { value: '4', label: '4th Year', pillText: '4TH' }
+                { value: 'I', label: 'I Year', pillText: 'I' },
+                { value: 'II', label: 'II Year', pillText: 'II' },
+                { value: 'III', label: 'III Year', pillText: 'III' },
+                { value: 'IV', label: 'IV Year', pillText: 'IV' }
               ]}
             />
 

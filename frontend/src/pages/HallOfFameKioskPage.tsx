@@ -7,6 +7,7 @@ import {
 import { useDepartments } from "../contexts/DepartmentContext";
 import { formatTimeInUserTimeZone, TIMEZONE_CHANGED_EVENT } from "../utils/timezone";
 import { formatContestRating } from "../utils/ratingUtils";
+import { formatRomanYear } from "../utils/filterUtils";
 
 interface LeaderItem {
   id: number;
@@ -62,7 +63,7 @@ export const HallOfFameKioskPage: React.FC = () => {
         reg_no: s.reg_no || "",
         name: s.name || "Student Coder",
         dept: s.department?.code || s.department?.name || s.dept || "ENG",
-        year: s.year_level || "",
+        year: formatRomanYear(s.year_level, s.reg_no),
         total_solved: s.stats?.total_solved ?? s.total_solved ?? 0,
         hard_solved: s.stats?.hard_solved ?? s.hard_solved ?? 0,
         contest_rating: s.stats?.contest_rating ? Math.round(Number(s.stats.contest_rating)) : 0,

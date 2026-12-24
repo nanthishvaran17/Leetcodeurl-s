@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
+import { formatRomanYear, formatRomanYearLabel } from '../utils/filterUtils';
 import { formatContestRating } from '../utils/ratingUtils';
 import {
   ResponsiveContainer,
@@ -750,7 +751,7 @@ export const GrowthIntelligencePage: React.FC = () => {
                               {imp.reg_no}
                             </span>
                             <span className="break-words">
-                              {imp.department_code} ({imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Yr' : ''})
+                              {imp.department_code} ({formatRomanYear(imp.year_level)} Yr)
                             </span>
                             {imp.username && (
                               <>
@@ -982,7 +983,7 @@ export const GrowthIntelligencePage: React.FC = () => {
                           {/* Department / Year Pill */}
                           <td className="py-4 px-4 text-center">
                             <span className="inline-block px-3 py-1 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 font-extrabold text-xs">
-                              {imp.department_code} - {imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Year' : ''}
+                              {imp.department_code} - {formatRomanYearLabel(imp.year_level)}
                             </span>
                           </td>
 
@@ -1070,7 +1071,7 @@ export const GrowthIntelligencePage: React.FC = () => {
                                         {imp.reg_no}
                                       </span>
                                       <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300">
-                                        {imp.department_code} - {imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Year' : ''}
+                                        {imp.department_code} - {formatRomanYearLabel(imp.year_level)}
                                       </span>
                                     </div>
                                     <p className="text-xs text-slate-500 font-semibold">

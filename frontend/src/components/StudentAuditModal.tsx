@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatContestRating } from '../utils/ratingUtils';
+import { formatRomanYear } from '../utils/filterUtils';
 import { safeDeptLabel, safeDisplayText } from '../utils/safeRender';
 import { createPortal } from 'react-dom';
 import {
@@ -226,7 +227,7 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                   <>
                     <span className="text-slate-300 font-sans font-medium">
                       {safeDeptLabel(stInfo.department)}
-                      {stInfo.year_level ? ` (${stInfo.year_level})` : ''}
+                      {stInfo.year_level ? ` (${formatRomanYear(stInfo.year_level, displayReg)})` : ''}
                     </span>
                   </>
                 )}

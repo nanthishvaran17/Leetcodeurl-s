@@ -4,6 +4,7 @@ import {
   GraduationCap, Mail, Phone, Clock, CheckSquare, Square, AlertTriangle, Check
 } from 'lucide-react';
 import api from '../../services/api';
+import { formatRomanYear } from '../../utils/filterUtils';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { GlobalModalBackdrop } from '../GlobalModalBackdrop';
@@ -722,7 +723,7 @@ export const RecycleBinSection: React.FC = () => {
                               Student
                             </span>
                             <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
-                              {st.year_level} | {st.department}
+                              {formatRomanYear(st.year_level, st.reg_no)} | {st.department}
                             </span>
                             <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                               {st.total_solved ?? 0} Solved

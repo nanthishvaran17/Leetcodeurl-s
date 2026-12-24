@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, X, Copy, Check, Edit3, Mail, Phone, Save, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { formatRomanYear, formatRomanYearLabel } from '../utils/filterUtils';
 import { FacultyActionItem } from '../services/intelligenceService';
 import { useAuth } from '../context/AuthContext';
 import { SwipeHandle } from './SwipeHandle';
@@ -323,7 +324,7 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
 மாணவர் விவரக் குறிப்பு (Student Dossier):
 - பதிவு எண் (Reg No): ${student.reg_no || 'N/A'}
 - துறை (Department): ${student.department_code || 'N/A'}
-- கல்வி ஆண்டு (Year): ${student.year_level || 'N/A'}
+- கல்வி ஆண்டு (Year): ${formatRomanYearLabel(student.year_level, student.reg_no)}
 - தீர்க்கப்பட்ட கணக்குகள் (Problems Solved): ${student.total_solved || 0}
 - கண்காணிப்பு தளம்: Nandha Intelligence Continuous Evaluation
 
@@ -342,7 +343,7 @@ ${staffDesignation} | நந்தா பொறியியல் கல்ல�
 STUDENT ACADEMIC & LEETCODE DOSSIER:
 - Register Number: ${student.reg_no || 'N/A'}
 - Department: ${student.department_code || 'N/A'}
-- Academic Year: ${student.year_level || 'N/A'}
+- Academic Year: ${formatRomanYearLabel(student.year_level, student.reg_no)}
 - Verified Solved Problems: ${student.total_solved || 0}
 - Institutional Monitoring: Nandha Intelligence Continuous Assessment
 
@@ -423,7 +424,7 @@ Portal: ${getPortalUrl('/')}`;
                 {student.student_name}
               </h4>
               <p className="text-[11.5px] font-bold text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">
-                {student.reg_no} | {student.department_code} | {student.year_level}
+                {student.reg_no} | {student.department_code} | {formatRomanYearLabel(student.year_level, student.reg_no)}
               </p>
             </div>
             <div className="text-right shrink-0">

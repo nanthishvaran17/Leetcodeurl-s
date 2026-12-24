@@ -22,7 +22,7 @@ import { useFilters } from '../context/FilterContext';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 const MobileFilterDrawer = React.lazy(() => import('../components/MobileFilterDrawer').then(m => ({ default: m.MobileFilterDrawer })));
-import { normalizeDepartment, normalizeAcademicYear, formatDepartmentCode, formatStudentYearBadge } from '../utils/filterUtils';
+import { normalizeDepartment, normalizeAcademicYear, formatDepartmentCode, formatStudentYearBadge, formatRomanYear } from '../utils/filterUtils';
 import { isGlobalAccessRole } from '../services/auth/authTypes';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { DelayedUppercaseInput } from '../components/ui/DelayedUppercaseInput';
@@ -390,10 +390,10 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
 
   const yearFilterOptions = useMemo<GlobalFilterOption[]>(() => [
     { value: 'ALL', label: 'All Years', pillText: 'ALL' },
-    { value: '1st Year', label: '1st Year', pillText: 'Y1' },
-    { value: '2nd Year', label: '2nd Year', pillText: 'Y2' },
-    { value: '3rd Year', label: '3rd Year', pillText: 'Y3' },
-    { value: '4th Year', label: '4th Year', pillText: 'Y4' },
+    { value: 'I Year', label: 'I Year', pillText: 'I' },
+    { value: 'II Year', label: 'II Year', pillText: 'II' },
+    { value: 'III Year', label: 'III Year', pillText: 'III' },
+    { value: 'IV Year', label: 'IV Year', pillText: 'IV' },
   ], []);
 
   const quickDepts = useMemo(() => {
@@ -406,10 +406,10 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
 
   const quickYears = useMemo(() => [
     { value: 'ALL', label: 'All Years', short: 'All' },
-    { value: '1st Year', label: '1st Year (I)', short: '1st Yr' },
-    { value: '2nd Year', label: '2nd Year (II)', short: '2nd Yr' },
-    { value: '3rd Year', label: '3rd Year (III)', short: '3rd Yr' },
-    { value: '4th Year', label: '4th Year (IV)', short: '4th Yr' },
+    { value: 'I Year', label: 'I Year', short: 'I Yr' },
+    { value: 'II Year', label: 'II Year', short: 'II Yr' },
+    { value: 'III Year', label: 'III Year', short: 'III Yr' },
+    { value: 'IV Year', label: 'IV Year', short: 'IV Yr' },
   ], []);
 
   // LeetCode URL validation (debounced, 900ms) 
@@ -1143,10 +1143,10 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                         dropdownWidth="w-full"
                         className="!rounded-xl !border-slate-300 dark:!border-slate-700 !bg-white dark:!bg-navy-900 !shadow-2xs"
                         options={[
-                          { value: "1", label: "1st Year", pillText: "1ST" },
-                          { value: "2", label: "2nd Year", pillText: "2ND" },
-                          { value: "3", label: "3rd Year", pillText: "3RD" },
-                          { value: "4", label: "4th Year", pillText: "4TH" }
+                          { value: "I", label: "I Year", pillText: "I" },
+                          { value: "II", label: "II Year", pillText: "II" },
+                          { value: "III", label: "III Year", pillText: "III" },
+                          { value: "IV", label: "IV Year", pillText: "IV" }
                         ]}
                         icon={<Calendar className="w-4 h-4 text-amber-500" />}
                         placeholder="Select Academic Year"

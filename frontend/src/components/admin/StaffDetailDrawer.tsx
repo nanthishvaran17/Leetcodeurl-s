@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { SwipeHandle } from '../SwipeHandle';
+import { formatRomanYear } from '../../utils/filterUtils';
 import { StaffRecord, StudentRecord, getCommandCenterStudents } from '../../services/commandCenterService';
 import { Users, X, Clock, Calendar, Mail, Activity, RefreshCw, Shield, Copy, Check, Phone, Edit2, ChevronRight } from 'lucide-react';
 import { isRoleEligibleForMentees, formatStaffName, getStaffInitials } from '../../utils/staffRoleUtils';
@@ -537,7 +538,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                               <div className="p-2 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-200/70 dark:border-navy-800 flex flex-col justify-center">
                                 <span className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Cohort</span>
                                 <span className="text-[11px] font-black text-slate-800 dark:text-slate-200 break-words mt-0.5">
-                                  {s.year_level || '—'}
+                                  {formatRomanYear(s.year_level, s.reg_no)}
                                 </span>
                                 {s.department_code && (
                                   <span className="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-400 break-words">
@@ -612,7 +613,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                                 {/* Year & Dept */}
                                 <td className="py-2.5 px-2 text-center whitespace-nowrap">
                                   <div className="font-extrabold text-slate-800 dark:text-slate-200 text-[11px] leading-tight">
-                                    {s.year_level || '—'}
+                                    {formatRomanYear(s.year_level, s.reg_no)}
                                   </div>
                                   {s.department_code && (
                                     <div className="text-[9px] font-mono font-bold text-slate-600 dark:text-slate-400 leading-tight mt-0.5">

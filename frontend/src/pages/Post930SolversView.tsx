@@ -403,10 +403,10 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
             onChange={(val) => setYearLevel(val)}
             options={[
               { value: '', label: 'All Years' },
-              { value: 'I', label: '1st Year' },
-              { value: 'II', label: '2nd Year' },
-              { value: 'III', label: '3rd Year' },
-              { value: 'IV', label: '4th Year' }
+              { value: 'I', label: 'I Year' },
+              { value: 'II', label: 'II Year' },
+              { value: 'III', label: 'III Year' },
+              { value: 'IV', label: 'IV Year' }
             ]}
             placeholder="All Years"
             triggerClassName="w-full h-11 px-3.5 bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-2xl shadow-xs hover:border-brand-500/60 transition-all"

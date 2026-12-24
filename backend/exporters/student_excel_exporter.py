@@ -50,7 +50,7 @@ def export_student_excel_from_dataset(dataset: dict, report_type: str = "STUDENT
         ws=ws1,
         report_title=f"STUDENT LEETCODE INTELLIGENCE REPORT — {rpt}",
         department=str(s.get("dept") or s.get("department") or "CSE(CS)"),
-        year=str(s.get("year") or s.get("year_level") or "III"),
+        year=str(coerce_year_roman(s.get("year") or s.get("year_level"), s.get("reg_no"), default="III") or "III"),
         session_date="",
         total_roster=len(rows),
         cols=6

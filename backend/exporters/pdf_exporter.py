@@ -10,6 +10,7 @@ from reportlab.platypus import (
 )
 from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas
+from backend.config.report_config import coerce_year_roman
 
 def _to_int(val, default=0) -> int:
     try:
@@ -423,9 +424,7 @@ def export_pdf_from_dataset(dataset: dict) -> bytes:
         reg_no = r.get("reg_no") or r.get("register_no") or ""
         d_raw = r.get("dept") or r.get("department_short") or r.get("department_name") or r.get("department") or "CSE"
         d_name = resolve_dept_full_name(d_raw, reg_no)
-        y_name = r.get("year_level") or r.get("year") or "III"
-        if "YEAR" in str(y_name).upper():
-            y_name = str(y_name).upper().replace("YEAR", "").strip()
+        y_name = coerce_year_roman(r.get("year_level") or r.get("year"), reg_no, default="III") or "III"
         if d_name not in dept_year_groups:
             dept_year_groups[d_name] = {}
         if y_name not in dept_year_groups[d_name]:
@@ -716,9 +715,7 @@ def export_pdf_from_dataset(dataset: dict) -> bytes:
         reg_no = s.get("reg_no") or s.get("register_no") or ""
         d_raw = s.get("dept") or s.get("department_short") or s.get("department") or ""
         d_code = resolve_dept_code(d_raw, reg_no)
-        y_val = s.get("year") or s.get("year_level") or ""
-        if "YEAR" in str(y_val).upper():
-            y_val = str(y_val).upper().replace("YEAR", "").strip()
+        y_val = coerce_year_roman(s.get("year") or s.get("year_level"), reg_no, default="III") or "III"
         c_solv = _get_contest_solved(s)
         c_score = _get_contest_score(s)
 
@@ -801,9 +798,7 @@ def export_pdf_from_dataset(dataset: dict) -> bytes:
             reg_no = s.get("reg_no") or s.get("register_no") or ""
             d_raw = s.get("dept") or s.get("department_short") or s.get("department") or ""
             d_code = resolve_dept_code(d_raw, reg_no)
-            y_val = s.get("year") or s.get("year_level") or ""
-            if "YEAR" in str(y_val).upper():
-                y_val = str(y_val).upper().replace("YEAR", "").strip()
+            y_val = coerce_year_roman(s.get("year") or s.get("year_level"), reg_no, default="III") or "III"
 
             c_solved = _get_contest_solved(s)
             q1 = "1" if s.get("q1") or c_solved >= 1 else "0"

@@ -968,7 +968,7 @@ export const ReportsPage: React.FC = () => {
                       Year / Batch
                     </span>
                     <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                      {selectedYear === 'ALL' ? 'All Years' : selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : '4th Year'}
+                      {selectedYear === 'ALL' ? 'All Years' : selectedYear === '1' || selectedYear === 'I' ? 'I Year' : selectedYear === '2' || selectedYear === 'II' ? 'II Year' : selectedYear === '3' || selectedYear === 'III' ? 'III Year' : 'IV Year'}
                     </span>
                   </div>
                   <div className="grid grid-cols-5 gap-1 p-0.5 rounded-xl bg-slate-200/60 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]">

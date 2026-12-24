@@ -49,10 +49,10 @@ function normalizeInputYear(yr?: string): string {
   if (!yr) return 'ALL';
   const u = yr.trim().toUpperCase();
   if (u === 'ALL' || u === 'ALL YEARS' || u === 'ALL_YEARS' || u === 'ALL ACADEMIC YEARS') return 'ALL';
-  if (u === '1' || u === '1ST YEAR' || u === 'I' || u === 'I YEAR' || u.includes('2026') || u.includes('2030')) return '1st Year';
-  if (u === '2' || u === '2ND YEAR' || u === 'II' || u === 'II YEAR' || u.includes('2025') || u.includes('2029')) return '2nd Year';
-  if (u === '3' || u === '3RD YEAR' || u === 'III' || u === 'III YEAR' || u.includes('2024') || u.includes('2028')) return '3rd Year';
-  if (u === '4' || u === '4TH YEAR' || u === 'IV' || u === 'IV YEAR' || u.includes('FINAL') || u.includes('2023') || u.includes('2027')) return '4th Year';
+  if (u === '1' || u === '1ST YEAR' || u === 'I' || u === 'I YEAR' || u.includes('2026') || u.includes('2030')) return 'I Year';
+  if (u === '2' || u === '2ND YEAR' || u === 'II' || u === 'II YEAR' || u.includes('2025') || u.includes('2029')) return 'II Year';
+  if (u === '3' || u === '3RD YEAR' || u === 'III' || u === 'III YEAR' || u.includes('2024') || u.includes('2028')) return 'III Year';
+  if (u === '4' || u === '4TH YEAR' || u === 'IV' || u === 'IV YEAR' || u.includes('FINAL') || u.includes('2023') || u.includes('2027')) return 'IV Year';
   return yr;
 }
 
@@ -158,34 +158,34 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
       icon: Calendar
     },
     {
-      value: '1st Year',
-      label: '1st Year',
+      value: 'I Year',
+      label: 'I Year',
       sublabel: 'Academic Batch 2026-2030',
-      badge: '1st Year',
+      badge: 'I',
       badgeColor: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
       icon: Calendar
     },
     {
-      value: '2nd Year',
-      label: '2nd Year',
+      value: 'II Year',
+      label: 'II Year',
       sublabel: 'Academic Batch 2025-2029',
-      badge: '2nd Year',
+      badge: 'II',
       badgeColor: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/25',
       icon: Calendar
     },
     {
-      value: '3rd Year',
-      label: '3rd Year',
+      value: 'III Year',
+      label: 'III Year',
       sublabel: 'Academic Batch 2024-2028',
-      badge: '3rd Year',
+      badge: 'III',
       badgeColor: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/25',
       icon: Calendar
     },
     {
-      value: '4th Year',
-      label: '4th Year',
+      value: 'IV Year',
+      label: 'IV Year',
       sublabel: 'Academic Batch 2023-2027',
-      badge: '4th Year',
+      badge: 'IV',
       badgeColor: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25',
       icon: Calendar
     },
@@ -627,7 +627,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
                     {d.code}
                   </button>
                 ))}
-                {(['1st Year', '2nd Year', '3rd Year', '4th Year'] as const).map(yr => (
+                {(['I Year', 'II Year', 'III Year', 'IV Year'] as const).map(yr => (
                   <button
                     key={yr}
                     type="button"

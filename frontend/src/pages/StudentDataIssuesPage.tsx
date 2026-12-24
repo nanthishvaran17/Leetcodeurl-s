@@ -218,10 +218,10 @@ export const StudentDataIssuesPage: React.FC = () => {
 
   const yearFilterOptions = useMemo(() => [
     { value: 'all', label: 'All Academic Years', pillText: 'ALL' },
-    { value: '1', label: '1st Year', pillText: '1ST' },
-    { value: '2', label: '2nd Year', pillText: '2ND' },
-    { value: '3', label: '3rd Year', pillText: '3RD' },
-    { value: '4', label: '4th Year', pillText: '4TH' },
+    { value: 'I', label: 'I Year', pillText: 'I' },
+    { value: 'II', label: 'II Year', pillText: 'II' },
+    { value: 'III', label: 'III Year', pillText: 'III' },
+    { value: 'IV', label: 'IV Year', pillText: 'IV' },
   ], []);
 
   const issueFilterOptions = useMemo(() => [
@@ -871,10 +871,10 @@ export const StudentDataIssuesPage: React.FC = () => {
             <span className="text-[10px] font-black uppercase text-slate-400 shrink-0 mr-0.5">Year:</span>
             {[
               { value: 'all', label: 'All Years', shortLabel: 'All' },
-              { value: '1', label: '1st Year', shortLabel: '1st' },
-              { value: '2', label: '2nd Year', shortLabel: '2nd' },
-              { value: '3', label: '3rd Year', shortLabel: '3rd' },
-              { value: '4', label: '4th Year', shortLabel: '4th' }
+              { value: 'I', label: 'I Year', shortLabel: 'I' },
+              { value: 'II', label: 'II Year', shortLabel: 'II' },
+              { value: 'III', label: 'III Year', shortLabel: 'III' },
+              { value: 'IV', label: 'IV Year', shortLabel: 'IV' }
             ].map(y => {
               const isSelected = normalizeAcademicYear(selectedYear) === y.value || (y.value === 'all' && normalizeAcademicYear(selectedYear) === 'all');
               return (

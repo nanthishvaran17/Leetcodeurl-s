@@ -6,6 +6,7 @@ import {
   Wifi, User, ArrowRight, Check, SlidersHorizontal, Filter, Globe
 } from 'lucide-react';
 import api from '../services/api';
+import { formatRomanYear } from '../utils/filterUtils';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { getUserCollege, isCollegeFilterAllowed, isStaffRole, isHodRole } from '../services/auth/authTypes';
@@ -374,7 +375,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
             )}
             {selectedYear !== 'ALL' && (
               <span className="px-2 py-0.5 rounded-lg bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20 text-[10px] font-black">
-                {selectedYear === '1' || selectedYear === 'I' ? '1st Year' : selectedYear === '2' || selectedYear === 'II' ? '2nd Year' : selectedYear === '3' || selectedYear === 'III' ? '3rd Year' : '4th Year'}
+                {selectedYear === '1' || selectedYear === 'I' ? 'I Year' : selectedYear === '2' || selectedYear === 'II' ? 'II Year' : selectedYear === '3' || selectedYear === 'III' ? 'III Year' : 'IV Year'}
               </span>
             )}
           </div>
@@ -440,10 +441,10 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
               searchPlaceholder="Search academic year..."
               options={[
                 { value: "ALL", label: "All Academic Years", pillText: "ALL" },
-                { value: "1", label: "1st Year", pillText: "1ST" },
-                { value: "2", label: "2nd Year", pillText: "2ND" },
-                { value: "3", label: "3rd Year", pillText: "3RD" },
-                { value: "4", label: "4th Year", pillText: "4TH" }
+                { value: "I", label: "I Year", pillText: "I" },
+                { value: "II", label: "II Year", pillText: "II" },
+                { value: "III", label: "III Year", pillText: "III" },
+                { value: "IV", label: "IV Year", pillText: "IV" }
               ]}
             />
           </div>
@@ -759,7 +760,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                   {filteredIssues.slice((page - 1) * pageSize, page * pageSize).map((item: any, idx: number) => {
                     const statusCfg = getStatusConfig(item.status);
-                    const formattedYear = item.year_level || item.year || 'III';
+                    const formattedYear = formatRomanYear(item.year_level || item.year || 'III', item.reg_no);
                     return (
                       <tr 
                         key={idx} 

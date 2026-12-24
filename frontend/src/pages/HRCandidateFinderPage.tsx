@@ -3,6 +3,7 @@ import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useR
 import { createPortal } from "react-dom";
 import { Search, RefreshCw, Filter, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Minus, FileSpreadsheet, FileText, AlertTriangle, CheckCircle2, Brain, Award, Users, Download, ExternalLink, BarChart2, Target, Code2, Shield, X, Check, Info, UserCheck, HelpCircle, Eye, Printer, LayoutGrid, List, SlidersHorizontal, ArrowUpDown, Activity } from 'lucide-react';
 import api from "../services/api";
+import { formatRomanYear } from "../utils/filterUtils";
 import { useNotification } from "../context/NotificationContext";
 import { triggerDownload } from "../utils/mobileDownload";
 import { useKeyboardContext } from "../context/KeyboardContext";
@@ -971,7 +972,7 @@ export const HRCandidateFinderPage: React.FC = () => {
             dept_code: s.department?.code || s.dept_code || "—",
             degree: s.degree || "—",
             batch: s.batch || "—",
-            year_level: s.year_level || "—",
+            year_level: formatRomanYear(s.year_level, s.reg_no),
             section: typeof s.section === "object" ? (s.section?.name || "—") : (s.section || "—"),
             accommodation: s.accommodation || null,
             twelfth_cutoff: s.twelfth_cutoff != null ? Number(s.twelfth_cutoff) : null,

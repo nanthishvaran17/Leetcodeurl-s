@@ -165,10 +165,10 @@ export const MobileFilterDrawer: React.FC<MobileFilterDrawerProps> = ({
 
   const years = [
     { id: 'ALL', label: 'All Years', shortLabel: 'All' },
-    { id: '1', label: '1st Year (I)', shortLabel: '1st (I)' },
-    { id: '2', label: '2nd Year (II)', shortLabel: '2nd (II)' },
-    { id: '3', label: '3rd Year (III)', shortLabel: '3rd (III)' },
-    { id: '4', label: '4th Year (IV)', shortLabel: '4th (IV)' }
+    { id: 'I', label: 'I Year', shortLabel: 'I' },
+    { id: 'II', label: 'II Year', shortLabel: 'II' },
+    { id: 'III', label: 'III Year', shortLabel: 'III' },
+    { id: 'IV', label: 'IV Year', shortLabel: 'IV' }
   ];
 
   const syncStatuses = [

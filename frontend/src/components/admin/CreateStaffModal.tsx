@@ -61,7 +61,7 @@ const getAcademicYearMeta = (y: string) => {
   const str = y.trim();
   if (str.includes('2023') || str.includes('2027') || /\b(4|iv)\b/i.test(str)) {
     return {
-      badge: '4th Year',
+      badge: 'IV Year',
       label: str,
       sublabel: 'Final Year Mentorship Roster',
       badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30',
@@ -69,7 +69,7 @@ const getAcademicYearMeta = (y: string) => {
   }
   if (str.includes('2024') || str.includes('2028') || /\b(3|iii)\b/i.test(str)) {
     return {
-      badge: '3rd Year',
+      badge: 'III Year',
       label: str,
       sublabel: 'Pre-Final Year Mentorship Roster',
       badgeColor: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30',
@@ -77,7 +77,7 @@ const getAcademicYearMeta = (y: string) => {
   }
   if (str.includes('2025') || str.includes('2029') || /\b(2|ii)\b/i.test(str)) {
     return {
-      badge: '2nd Year',
+      badge: 'II Year',
       label: str,
       sublabel: 'Second Year Mentorship Roster',
       badgeColor: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30',
@@ -85,7 +85,7 @@ const getAcademicYearMeta = (y: string) => {
   }
   if (str.includes('2026') || str.includes('2030') || /\b(1|i)\b/i.test(str)) {
     return {
-      badge: '1st Year',
+      badge: 'I Year',
       label: str,
       sublabel: 'First Year Mentorship Roster',
       badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30',

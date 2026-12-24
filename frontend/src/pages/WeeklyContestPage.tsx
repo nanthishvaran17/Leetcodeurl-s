@@ -3594,7 +3594,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     {selectedYearFilter !== 'ALL' && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-500/20 shadow-2xs">
                         <span className="text-[9.5px] uppercase font-black text-amber-500 dark:text-amber-400">Year:</span>
-                        <span>{selectedYearFilter === '1' || selectedYearFilter === 'I' ? '1st Year' : selectedYearFilter === '2' || selectedYearFilter === 'II' ? '2nd Year' : selectedYearFilter === '3' || selectedYearFilter === 'III' ? '3rd Year' : selectedYearFilter === '4' || selectedYearFilter === 'IV' ? '4th Year' : `${selectedYearFilter} Year`}</span>
+                        <span>{selectedYearFilter === '1' || selectedYearFilter === 'I' ? 'I Year' : selectedYearFilter === '2' || selectedYearFilter === 'II' ? 'II Year' : selectedYearFilter === '3' || selectedYearFilter === 'III' ? 'III Year' : selectedYearFilter === '4' || selectedYearFilter === 'IV' ? 'IV Year' : `${selectedYearFilter} Year`}</span>
                         <button onClick={() => setSelectedYearFilter('ALL')} className="hover:text-rose-500 font-bold ml-1 p-0.5 touch-manipulation active:scale-90 cursor-pointer text-xs leading-none">×</button>
                       </span>
                     )}
@@ -4017,10 +4017,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 {(() => {
                   const yearOptions: GlobalFilterOption[] = [
                     { value: 'ALL', label: 'All Academic Years', pillText: 'ALL' },
-                    { value: 'I', label: '1st Year (2026–2030)', pillText: '1st' },
-                    { value: 'II', label: '2nd Year (2025–2029)', pillText: '2nd' },
-                    { value: 'III', label: '3rd Year (2024–2028)', pillText: '3rd' },
-                    { value: 'IV', label: '4th Year (2023–2027)', pillText: '4th' },
+                    { value: 'I', label: 'I Year (2026–2030)', pillText: 'I' },
+                    { value: 'II', label: 'II Year (2025–2029)', pillText: 'II' },
+                    { value: 'III', label: 'III Year (2024–2028)', pillText: 'III' },
+                    { value: 'IV', label: 'IV Year (2023–2027)', pillText: 'IV' },
                   ];
 
                   const normalizedYear = selectedYearFilter === '1' ? 'I' : selectedYearFilter === '2' ? 'II' : selectedYearFilter === '3' ? 'III' : selectedYearFilter === '4' ? 'IV' : selectedYearFilter;
@@ -4243,10 +4243,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           <div className="space-y-1.5">
                             {[
                               { value: 'ALL', label: 'All Academic Years', desc: 'All batches and cohorts' },
-                              { value: 'I', label: '1st Year', desc: 'Batch 2026 – 2030' },
-                              { value: 'II', label: '2nd Year', desc: 'Batch 2025 – 2029' },
-                              { value: 'III', label: '3rd Year', desc: 'Batch 2024 – 2028' },
-                              { value: 'IV', label: '4th Year', desc: 'Batch 2023 – 2027' },
+                              { value: 'I', label: 'I Year', desc: 'Batch 2026 – 2030' },
+                              { value: 'II', label: 'II Year', desc: 'Batch 2025 – 2029' },
+                              { value: 'III', label: 'III Year', desc: 'Batch 2024 – 2028' },
+                              { value: 'IV', label: 'IV Year', desc: 'Batch 2023 – 2027' },
                             ].map((opt) => {
                               const normalizedSelected = selectedYearFilter === '1' ? 'I' : selectedYearFilter === '2' ? 'II' : selectedYearFilter === '3' ? 'III' : selectedYearFilter === '4' ? 'IV' : selectedYearFilter;
                               const isSelected = normalizedSelected === opt.value;
@@ -4708,7 +4708,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     {selectedYearFilter !== 'ALL' && (
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/90 dark:bg-slate-900/90 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-xs font-bold shadow-2xs">
                         <span className="text-[10px] font-black uppercase text-purple-400 tracking-wider">Year:</span>
-                        <span>{selectedYearFilter === '1' || selectedYearFilter === 'I' ? '1st Year' : selectedYearFilter === '2' || selectedYearFilter === 'II' ? '2nd Year' : selectedYearFilter === '3' || selectedYearFilter === 'III' ? '3rd Year' : selectedYearFilter === '4' || selectedYearFilter === 'IV' ? '4th Year' : `${selectedYearFilter} Year`}</span>
+                        <span>{selectedYearFilter === '1' || selectedYearFilter === 'I' ? 'I Year' : selectedYearFilter === '2' || selectedYearFilter === 'II' ? 'II Year' : selectedYearFilter === '3' || selectedYearFilter === 'III' ? 'III Year' : selectedYearFilter === '4' || selectedYearFilter === 'IV' ? 'IV Year' : `${selectedYearFilter} Year`}</span>
                         <button
                           type="button"
                           onClick={() => setSelectedYearFilter('ALL')}
@@ -6201,10 +6201,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   .filter((row) => row.tot > 0 || row.isSelected);
 
                 const yearMeta: Record<string, { title: string; batch: string }> = {
-                  I: { title: '1st Year', batch: '2026–2030' },
-                  II: { title: '2nd Year', batch: '2025–2029' },
-                  III: { title: '3rd Year', batch: '2024–2028' },
-                  IV: { title: '4th Year', batch: '2023–2027' },
+                  I: { title: 'I Year', batch: '2026–2030' },
+                  II: { title: 'II Year', batch: '2025–2029' },
+                  III: { title: 'III Year', batch: '2024–2028' },
+                  IV: { title: 'IV Year', batch: '2023–2027' },
                 };
 
                 const yearRows = (['I', 'II', 'III', 'IV'] as const)

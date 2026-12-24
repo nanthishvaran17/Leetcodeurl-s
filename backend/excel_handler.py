@@ -661,8 +661,10 @@ def _add_cover_sheet(wb, logo_path: str):
 
 def _create_dept_year_sheet(wb, dept, year_lvl: str, students_list, db: Session):
     """One sheet per dept+year with full student analytics table."""
-    year_display = {"II": "2nd Year", "III": "3rd Year", "IV": "4th Year"}.get(year_lvl, year_lvl)
-    sheet_name = f"{dept.code}-{year_lvl}Yr"[:31]
+    from backend.config.report_config import coerce_year_roman
+    roman_yr = coerce_year_roman(year_lvl, default="III") or "III"
+    year_display = f"{roman_yr} Year"
+    sheet_name = f"{dept.code}-{roman_yr}Yr"[:31]
     ws = wb.create_sheet(title=sheet_name)
     ws.sheet_view.showGridLines = True
 

@@ -751,10 +751,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   // Academic Year Dropdown Options (Batches: 2030, 2029, 2028, 2027)
   const yearOptions: DropdownOption[] = [
     { value: 'all', label: 'All Academic Years', badge: 'ALL' },
-    { value: '1', label: '1st Year (Batch 2030)', badge: '1st Year' },
-    { value: '2', label: '2nd Year (Batch 2029)', badge: '2nd Year' },
-    { value: '3', label: '3rd Year (Batch 2028)', badge: '3rd Year' },
-    { value: '4', label: '4th Year (Batch 2027)', badge: '4th Year' },
+    { value: 'I', label: 'I Year (Batch 2030)', badge: 'I Year' },
+    { value: 'II', label: 'II Year (Batch 2029)', badge: 'II Year' },
+    { value: 'III', label: 'III Year (Batch 2028)', badge: 'III Year' },
+    { value: 'IV', label: 'IV Year (Batch 2027)', badge: 'IV Year' },
   ];
 
   // Performance Range Dropdown Options

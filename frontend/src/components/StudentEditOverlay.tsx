@@ -434,19 +434,19 @@ export const resolveYearLevelFromRegNo = (regNoStr: string, currentYearVal?: any
   const match = norm.match(/(?:7322)?(\d{2})[A-Z]{2,4}\d+/);
   if (match && match[1]) {
     const batch = parseInt(match[1], 10);
-    if (batch === 26) return "1";
-    if (batch === 25) return "2";
-    if (batch === 24) return "3";
-    if (batch === 23) return "4";
+    if (batch === 26) return "I";
+    if (batch === 25) return "II";
+    if (batch === 24) return "III";
+    if (batch === 23) return "IV";
   }
   if (currentYearVal != null && currentYearVal !== '') {
     const valStr = String(currentYearVal).trim().toUpperCase();
-    if (valStr === '1' || valStr === 'I' || valStr === '1ST YEAR' || valStr === '1ST') return "1";
-    if (valStr === '2' || valStr === 'II' || valStr === '2ND YEAR' || valStr === '2ND') return "2";
-    if (valStr === '3' || valStr === 'III' || valStr === '3RD YEAR' || valStr === '3RD') return "3";
-    if (valStr === '4' || valStr === 'IV' || valStr === '4TH YEAR' || valStr === 'FINAL YEAR' || valStr === 'FINAL' || valStr === '4TH') return "4";
+    if (valStr === '1' || valStr === 'I' || valStr === 'I YEAR' || valStr === '1ST YEAR' || valStr === '1ST') return "I";
+    if (valStr === '2' || valStr === 'II' || valStr === 'II YEAR' || valStr === '2ND YEAR' || valStr === '2ND') return "II";
+    if (valStr === '3' || valStr === 'III' || valStr === 'III YEAR' || valStr === '3RD YEAR' || valStr === '3RD') return "III";
+    if (valStr === '4' || valStr === 'IV' || valStr === 'IV YEAR' || valStr === '4TH YEAR' || valStr === 'FINAL YEAR' || valStr === 'FINAL' || valStr === '4TH') return "IV";
   }
-  return "3";
+  return "III";
 };
 
 export const resolveDepartmentFromRegNo = (regNoStr: string, departments?: any[], currentDeptId?: any): number | string => {
@@ -499,7 +499,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
   const [name, setName] = useState('');
   const [regNo, setRegNo] = useState('');
   const [deptId, setDeptId] = useState<number | string>(1);
-  const [yearLevel, setYearLevel] = useState('3');
+  const [yearLevel, setYearLevel] = useState('III');
   const [section, setSection] = useState('');
   const [username, setUsername] = useState('');
   const [leetcodeUrl, setLeetcodeUrl] = useState('');
@@ -1287,10 +1287,10 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     menuWidthClass="w-full min-w-full"
                     triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200/90 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                     options={[
-                      { value: "1", label: "1st Year", badge: "I YEAR", icon: Calendar },
-                      { value: "2", label: "2nd Year", badge: "II YEAR", icon: Calendar },
-                      { value: "3", label: "3rd Year", badge: "III YEAR", icon: Calendar },
-                      { value: "4", label: "Final Year", badge: "IV YEAR", icon: Calendar }
+                      { value: "I", label: "I Year", badge: "I", icon: Calendar },
+                      { value: "II", label: "II Year", badge: "II", icon: Calendar },
+                      { value: "III", label: "III Year", badge: "III", icon: Calendar },
+                      { value: "IV", label: "IV Year", badge: "IV", icon: Calendar }
                     ]}
                     value={yearLevel}
                     onChange={(val) => setYearLevel(val)}

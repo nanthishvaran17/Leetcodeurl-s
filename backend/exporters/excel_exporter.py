@@ -163,11 +163,9 @@ def normalize_row_data(r: dict) -> dict:
     if "IOT" in dept: dept = "CSE(IOT)"
     elif "(CS)" in dept or "CYBER" in dept or dept.endswith("CS"): dept = "CSE(CS)"
 
-    year = str(r.get("year") or r.get("academic_year") or r.get("year_level") or "III").upper().strip()
-    if year in ("2", "2ND", "II", "II YEAR"): year = "II Year"
-    elif year in ("3", "3RD", "III", "III YEAR"): year = "III Year"
-    elif year in ("4", "4TH", "IV", "IV YEAR"): year = "IV Year"
-    else: year = "III Year"
+    from backend.config.report_config import coerce_year_roman
+    roman_yr = coerce_year_roman(r.get("year") or r.get("academic_year") or r.get("year_level"), r.get("reg_no"), default="III") or "III"
+    year = f"{roman_yr} Year"
 
     rating_val = _to_float(r.get("rating") or r.get("contest_rating"))
     rank_val = _to_int(r.get("rank") or r.get("global_rank"), default=None)

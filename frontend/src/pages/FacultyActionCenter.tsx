@@ -12,6 +12,7 @@ import {
   escalateAction, getActionTimeline, triggerSignalDetection,
   FacultyActionKPIs, FacultyActionItem, ActionTimelineEvent, UpdateActionPayload
 } from '../services/intelligenceService';
+import { formatRomanYearLabel } from '../utils/filterUtils';
 const BulkWhatsAppModal = React.lazy(() => import('../components/BulkWhatsAppModal').then(m => ({ default: m.BulkWhatsAppModal })));
 const StudentWhatsAppModal = React.lazy(() => import('../components/StudentWhatsAppModal').then(m => ({ default: m.StudentWhatsAppModal })));
 import { StudentCodingProfileView } from '../components/StudentCodingProfileView';
@@ -1501,8 +1502,8 @@ export const FacultyActionCenter: React.FC = () => {
 
   const formatYearLevel = (yr: string | undefined | null) => {
     if (!yr) return '';
-    const clean = yr.replace(/year/gi, '').trim();
-    return clean ? `${clean} Year` : '';
+    const formatted = formatRomanYearLabel(yr);
+    return formatted === '—' ? '' : formatted;
   };
 
   const formatSignalLabel = (sig: string | undefined | null) => {

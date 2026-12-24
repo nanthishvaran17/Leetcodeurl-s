@@ -16,6 +16,7 @@ from backend.models import (
     LeetCodeTopicStats
 )
 from backend.constants import resolve_authentic_contest_rating
+from backend.config.report_config import coerce_year_roman
 from backend.security import get_current_user_optional
 from backend.services.authorization_service import apply_role_based_student_filter
 from backend.cache import cache
@@ -348,7 +349,7 @@ def get_analytics_compare_students(
             "reg_no": st.reg_no,
             "username": st.username or st.primary_leetcode_id,
             "department": st.department.name if st.department else None,
-            "year_level": st.year_level,
+            "year_level": coerce_year_roman(st.year_level, st.reg_no, default="III"),
             "stats": {
                 "total_solved": total_solved,
                 "easy_solved": easy_solved,

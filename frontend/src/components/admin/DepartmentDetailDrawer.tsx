@@ -8,6 +8,7 @@ import {
   ExternalLink, AlertTriangle, ArrowUpDown
 } from 'lucide-react';
 import { SwipeHandle } from '../SwipeHandle';
+import { formatRomanYear, formatRomanYearLabel } from '../../utils/filterUtils';
 import { formatContestRating } from '../../utils/ratingUtils';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useScrollLock } from '../../hooks/useScrollLock';
@@ -866,7 +867,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
         if (!st.contest_attended) flags.push('Missed Contest');
         if (st.risk_level === 'HIGH' || st.risk_level === 'CRITICAL') flags.push(`${st.risk_level} Risk`);
         const suffix = flags.length ? ` [${flags.join(', ')}]` : ` [${st.total_solved} solved]`;
-        return `${idx + 1}. ${st.reg_no} - ${st.name} (${st.year_level})${suffix}`;
+        return `${idx + 1}. ${st.reg_no} - ${st.name} (${formatRomanYear(st.year_level, st.reg_no)})${suffix}`;
       })
     ];
     return lines.join('\n');
@@ -1217,7 +1218,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                   {copiedId === `reg-${st.id}` && <Check size={10} className="text-emerald-500" />}
                                 </button>
                                 <span className="font-semibold">
-                                  {st.year_level && !st.year_level.toLowerCase().includes('year') ? `${st.year_level} Year` : st.year_level}
+                                  {formatRomanYearLabel(st.year_level, st.reg_no)}
                                 </span>
                               </div>
                             </div>
@@ -1327,7 +1328,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                 </button>
                               </td>
                               <td className="py-2 px-2 text-center font-semibold text-slate-600 dark:text-slate-400 font-mono text-xs">
-                                {st.year_level}
+                                {formatRomanYear(st.year_level, st.reg_no)}
                               </td>
                               <td className="py-2 px-2 text-right">
                                 <div className={`font-bold font-mono text-sm ${isZero ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-brand-400'}`}>

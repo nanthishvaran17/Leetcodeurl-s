@@ -6,6 +6,7 @@ import {
   Info, Building2, User, Mail, Phone, Link, Layers, Calendar, XCircle, HelpCircle, AlertCircle 
 } from 'lucide-react';
 import api, { clearApiCache } from '../services/api';
+import { formatRomanYear } from '../utils/filterUtils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNotification } from '../context/NotificationContext';
 import { useLiveLeaderboard } from '../hooks/useLiveLeaderboard';
@@ -714,7 +715,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
                           <td className="p-3 font-bold font-mono text-brand-600 dark:text-brand-400 whitespace-nowrap">{r.reg_no}</td>
                           <td className="p-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">{r.name}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.dept}</td>
-                          <td className="p-3 whitespace-nowrap font-medium">{r.year}</td>
+                          <td className="p-3 whitespace-nowrap font-medium">{formatRomanYear(r.year, r.reg_no)}</td>
                           <td className="p-3 whitespace-nowrap font-mono text-slate-600 dark:text-slate-300">{r.phone_number || '—'}</td>
                           <td className="p-3 font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                             <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-black uppercase">
@@ -731,7 +732,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
                           <td className="p-3 font-bold font-mono text-brand-600 dark:text-brand-400 whitespace-nowrap">{r.reg_no}</td>
                           <td className="p-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">{r.name}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.dept}</td>
-                          <td className="p-3 whitespace-nowrap font-medium">{r.year}</td>
+                          <td className="p-3 whitespace-nowrap font-medium">{formatRomanYear(r.year, r.reg_no)}</td>
                           <td className="p-3 whitespace-nowrap font-mono text-slate-600 dark:text-slate-300">{r.phone_number || '—'}</td>
                           <td className="p-3">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -755,7 +756,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
                           <td className="p-3 font-bold font-mono whitespace-nowrap">{r.reg_no}</td>
                           <td className="p-3 font-medium whitespace-nowrap">{r.name}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.dept}</td>
-                          <td className="p-3 whitespace-nowrap font-medium">{r.year}</td>
+                          <td className="p-3 whitespace-nowrap font-medium">{formatRomanYear(r.year, r.reg_no)}</td>
                           <td className="p-3 whitespace-nowrap font-mono text-slate-600 dark:text-slate-300">{r.phone_number || '—'}</td>
                           <td className="p-3 font-bold text-slate-500 font-mono whitespace-nowrap text-[11px]">
                             = UNCHANGED

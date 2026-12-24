@@ -233,8 +233,8 @@ export const getDepartmentTheme = (
     };
   }
 
-  // 9. Academic Year 1ST / I -> Emerald
-  if (pill === '1ST' || val === '1' || label.includes('I YEAR') || label.includes('1ST YEAR')) {
+  // 9. Academic Year I / 1ST -> Emerald
+  if (pill === 'I' || pill === '1ST' || val === 'I' || val === '1' || label.includes('I YEAR') || label.includes('1ST YEAR')) {
     if (isDarkVariant) {
       return {
         iconBg: isSelected ? 'bg-emerald-500/30 border border-emerald-400/40' : 'bg-emerald-500/20 border border-emerald-400/30',
@@ -261,8 +261,8 @@ export const getDepartmentTheme = (
     };
   }
 
-  // 10. Academic Year 2ND / II -> Amber
-  if (pill === '2ND' || val === '2' || label.includes('II YEAR') || label.includes('2ND YEAR')) {
+  // 10. Academic Year II / 2ND -> Amber
+  if (pill === 'II' || pill === '2ND' || val === 'II' || val === '2' || label.includes('II YEAR') || label.includes('2ND YEAR')) {
     if (isDarkVariant) {
       return {
         iconBg: isSelected ? 'bg-amber-500/30 border border-amber-400/40' : 'bg-amber-500/20 border border-amber-400/30',
@@ -289,8 +289,8 @@ export const getDepartmentTheme = (
     };
   }
 
-  // 11. Academic Year 3RD / III -> Purple
-  if (pill === '3RD' || val === '3' || label.includes('III YEAR') || label.includes('3RD YEAR')) {
+  // 11. Academic Year III / 3RD -> Purple
+  if (pill === 'III' || pill === '3RD' || val === 'III' || val === '3' || label.includes('III YEAR') || label.includes('3RD YEAR')) {
     if (isDarkVariant) {
       return {
         iconBg: isSelected ? 'bg-purple-500/30 border border-purple-400/40' : 'bg-purple-500/20 border border-purple-400/30',
@@ -317,8 +317,8 @@ export const getDepartmentTheme = (
     };
   }
 
-  // 12. Academic Year 4TH / IV -> Indigo
-  if (pill === '4TH' || val === '4' || label.includes('IV YEAR') || label.includes('4TH YEAR')) {
+  // 12. Academic Year IV / 4TH -> Indigo
+  if (pill === 'IV' || pill === '4TH' || val === 'IV' || val === '4' || label.includes('IV YEAR') || label.includes('4TH YEAR')) {
     if (isDarkVariant) {
       return {
         iconBg: isSelected ? 'bg-indigo-500/30 border border-indigo-400/40' : 'bg-indigo-500/20 border border-indigo-400/30',

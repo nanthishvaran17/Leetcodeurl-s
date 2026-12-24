@@ -19,6 +19,7 @@ import { simulateWhatIfScenario, askAIDepartmentQuery } from '../services/intell
 import { CustomDropdown } from '../components/CustomDropdown';
 const AnalyticsDashboard = React.lazy(() => import('../components/analytics/AnalyticsDashboard').then(m => ({ default: m.AnalyticsDashboard })));
 import { safeDeptLabel, safeDisplayText } from '../utils/safeRender';
+import { formatRomanYear, formatRomanYearLabel } from '../utils/filterUtils';
 const PerformanceChart = React.lazy(() => import('../components/PerformanceChart').then(m => ({ default: m.PerformanceChart })));
 import { useKeyboardContext } from '../context/KeyboardContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
@@ -87,7 +88,7 @@ const StudentDetailDrawer: React.FC<{
   if (!student) return null;
 
   const cleanYearLevel = student.year_level
-    ? student.year_level.replace(/(?:\s*Year)+/gi, '').trim() + ' Year'
+    ? formatRomanYearLabel(student.year_level, student.reg_no)
     : '';
 
   return createPortal(
@@ -1095,10 +1096,10 @@ const ReportHubModal: React.FC<{
                   searchPlaceholder="Search academic year..."
                   options={[
                     { value: "ALL", label: "All Academic Years", pillText: "ALL" },
-                    { value: "1", label: "1st Year", pillText: "1ST" },
-                    { value: "2", label: "2nd Year", pillText: "2ND" },
-                    { value: "3", label: "3rd Year", pillText: "3RD" },
-                    { value: "4", label: "4th Year", pillText: "4TH" }
+                    { value: "I", label: "I Year", pillText: "I" },
+                    { value: "II", label: "II Year", pillText: "II" },
+                    { value: "III", label: "III Year", pillText: "III" },
+                    { value: "IV", label: "IV Year", pillText: "IV" }
                   ]}
                   icon={<Calendar className="w-4 h-4 text-amber-500" />}
                 />
@@ -1891,10 +1892,10 @@ export const HODCommandCenter: React.FC = () => {
 
   const yearOptions = [
     { value: 'ALL', label: 'All Cohorts', pillText: 'ALL' },
-    { value: '1', label: '1st Year', pillText: '1ST' },
-    { value: '2', label: '2nd Year', pillText: '2ND' },
-    { value: '3', label: '3rd Year', pillText: '3RD' },
-    { value: '4', label: '4th Year', pillText: '4TH' }
+    { value: 'I', label: 'I Year', pillText: 'I' },
+    { value: 'II', label: 'II Year', pillText: 'II' },
+    { value: 'III', label: 'III Year', pillText: 'III' },
+    { value: 'IV', label: 'IV Year', pillText: 'IV' }
   ];
 
   const isSingleIntakeDeptSelected = false;
@@ -2293,7 +2294,7 @@ export const HODCommandCenter: React.FC = () => {
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-display text-[13px] sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate tracking-tight">
-                Student Cohort ({scopeStaffName} / {scopeDeptCode}{selectedYear !== 'ALL' ? ` / ${selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : selectedYear === '4' ? '4th Year' : `Year ${selectedYear}`}` : ''}{selectedSection !== 'ALL' ? ` / Sec ${selectedSection}` : ''})
+                Student Cohort ({scopeStaffName} / {scopeDeptCode}{selectedYear !== 'ALL' ? ` / ${formatRomanYearLabel(selectedYear)}` : ''}{selectedSection !== 'ALL' ? ` / Sec ${selectedSection}` : ''})
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-medium mt-0.5 tabular-nums">
                 <span className="text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{activeInScope} Active</span>
@@ -2848,7 +2849,7 @@ export const HODCommandCenter: React.FC = () => {
           ) : (
             students.map(s => {
               const isChecked = selectedStudentIds.includes(s.id);
-              const cleanYear = s.year_level ? s.year_level.replace(/(?:\s*Year)+/gi, '').trim() + ' Yr' : '';
+              const cleanYear = s.year_level ? `${formatRomanYear(s.year_level, s.reg_no)} Yr` : '';
               const rawDelta = String(s.weekly_change ?? 0);
               const deltaLabel = rawDelta.startsWith('+') || rawDelta.startsWith('-') ? rawDelta : `+${rawDelta}`;
               const statusTone =
@@ -2984,7 +2985,7 @@ export const HODCommandCenter: React.FC = () => {
               ) : (
                 students.map(s => {
                   const isChecked = selectedStudentIds.includes(s.id);
-                  const cleanYear = s.year_level ? s.year_level.replace(/(?:\s*Year)+/gi, '').trim() + ' Year' : '';
+                  const cleanYear = s.year_level ? formatRomanYearLabel(s.year_level, s.reg_no) : '';
                   return (
                     <tr
                       key={s.id}

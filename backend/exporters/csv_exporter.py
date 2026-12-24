@@ -1,5 +1,6 @@
 import csv
 import io
+from backend.config.report_config import coerce_year_roman
 
 def _fmt_acc(val):
     if val is None or str(val).strip() in ("—", "None", "nan", "NaN", "null", ""):
@@ -112,7 +113,7 @@ def export_csv_from_dataset(dataset: dict) -> bytes:
                 acc_val,
                 cutoff_val,
                 s.get("dept", s.get("department", "")),
-                s.get("year", s.get("year_level", "")),
+                coerce_year_roman(s.get("year") or s.get("year_level"), s.get("reg_no"), default="—"),
                 s.get("easy") if s.get("easy") is not None else (s.get("easy_solved", 0)),
                 s.get("medium") if s.get("medium") is not None else (s.get("medium_solved", 0)),
                 s.get("hard") if s.get("hard") is not None else (s.get("hard_solved", 0)),

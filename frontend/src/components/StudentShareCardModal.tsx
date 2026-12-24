@@ -17,6 +17,7 @@ import {
 import { Share } from '@capacitor/share';
 import { StudentData } from './LeaderboardTable';
 import { triggerDownload } from '../utils/mobileDownload';
+import { formatRomanYear } from '../utils/filterUtils';
 import { isNativeMobile } from '../services/download/downloadUtils';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 
@@ -172,7 +173,7 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
 
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '600 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(student.year_level ? `${deptName} - Year ${student.year_level}` : deptName, 195, 262);
+    ctx.fillText(student.year_level ? `${deptName} - Year ${formatRomanYear(student.year_level, student.reg_no)}` : deptName, 195, 262);
 
     // College Rank Badge (Top Right)
     const rankBadgeWidth = 170;
