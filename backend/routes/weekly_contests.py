@@ -1174,6 +1174,23 @@ def list_weekly_sessions(db: Session = Depends(get_db)):
             reverse=True
         )
 
+        # Deduplicate sessions by canonical contest_id / contest_name (keep highest participation, then earliest canonical id)
+        deduped_by_key: Dict[str, WeeklySession] = {}
+        ordered_unique: List[WeeklySession] = []
+        for s in sessions:
+            key = str(s.contest_id or s.session_code or s.contest_name or s.id).strip().lower()
+            existing_s = deduped_by_key.get(key)
+            if existing_s is None:
+                deduped_by_key[key] = s
+                ordered_unique.append(s)
+            else:
+                curr_score = (int(s.official_participants or 0) + int(s.virtual_participants or 0), -int(s.id or 0))
+                prev_score = (int(existing_s.official_participants or 0) + int(existing_s.virtual_participants or 0), -int(existing_s.id or 0))
+                if curr_score > prev_score:
+                    idx = ordered_unique.index(existing_s)
+                    ordered_unique[idx] = s
+                    deduped_by_key[key] = s
+
         return [{
             "sessionId": s.id,
             "sessionCode": s.session_code,
@@ -1188,7 +1205,7 @@ def list_weekly_sessions(db: Session = Depends(get_db)):
             "virtualParticipants": 0 if s.status == "SCHEDULED" else s.virtual_participants,
             "failedVerification": 0 if s.status == "SCHEDULED" else s.failed_verification,
             "finalizedAt": None if s.status == "SCHEDULED" else (s.finalized_at.isoformat() if s.finalized_at else None)
-        } for s in sessions]
+        } for s in ordered_unique]
     except Exception as e:
         db.rollback()
         from backend.logger import logger

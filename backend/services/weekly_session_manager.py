@@ -3,6 +3,7 @@ import datetime
 import hashlib
 import json
 import asyncio
+import threading
 from typing import Dict, Any, Optional, List, cast
 from sqlalchemy.orm import Session, joinedload
 from backend.models import (
@@ -849,14 +850,22 @@ def _safe_purge_or_merge_session(db: Session, old_sess_id: int, target_sess_id: 
         db.rollback()
         logger.warning(f"Safe session purge/merge note for session {old_sess_id}: {e}")
 
+_SEED_INSTITUTIONAL_LOCK = threading.Lock()
+
+
 def seed_institutional_historical_sessions(db: Session):
     """
     ROOT-LEVEL SESSION ARCHIVE RECONCILIATION ENGINE
     1. Inspects ALL existing WeeklySession records in DB.
-    2. Enforces strict Sunday alignment (weekday == 6). Purges non-Sunday mid-week sessions.
+    2. Enforces strict Sunday alignment (weekday == 6) for Weekly and Biweekly Saturday alignment for Biweekly.
     3. Merges duplicate session results into the canonical session with the highest result count.
-    4. Guarantees exactly ONE canonical WeeklySession per Weekly Contest (510, 511, 512, 513, 514, 515+).
+    4. Guarantees exactly ONE canonical WeeklySession per Weekly Contest (510+) and Biweekly Contest (188+).
     """
+    with _SEED_INSTITUTIONAL_LOCK:
+        _seed_institutional_historical_sessions_locked(db)
+
+
+def _seed_institutional_historical_sessions_locked(db: Session):
     from backend.constants import get_test_student_exclusion_clauses
     real_clauses = get_test_student_exclusion_clauses(Student)
     students = db.query(Student).filter(
@@ -993,22 +1002,29 @@ def seed_institutional_historical_sessions(db: Session):
         meta = discover_contest_metadata(c_date)
 
         if c_num not in canonical_by_num:
-            sess = WeeklySession(
-                academic_year="2026-27",
-                week_number=c_date.isocalendar()[1],
-                session_code=meta["session_code"],
-                session_date=meta["session_date"],
-                contest_id=meta["contest_id"],
-                contest_name=meta["contest_name"],
-                start_time="08:00",
-                end_time="09:30",
-                status=meta["status"],
-                total_students=len(students)
-            )
-            db.add(sess)
-            db.commit()
-            db.refresh(sess)
-            canonical_by_num[c_num] = sess
+            existing_w = db.query(WeeklySession).filter(
+                (WeeklySession.session_code == meta["session_code"]) |
+                (WeeklySession.contest_id == meta["contest_id"])
+            ).order_by(WeeklySession.id.asc()).first()
+            if existing_w:
+                canonical_by_num[c_num] = existing_w
+            else:
+                sess = WeeklySession(
+                    academic_year="2026-27",
+                    week_number=c_date.isocalendar()[1],
+                    session_code=meta["session_code"],
+                    session_date=meta["session_date"],
+                    contest_id=meta["contest_id"],
+                    contest_name=meta["contest_name"],
+                    start_time="08:00",
+                    end_time="09:30",
+                    status=meta["status"],
+                    total_students=len(students)
+                )
+                db.add(sess)
+                db.commit()
+                db.refresh(sess)
+                canonical_by_num[c_num] = sess
 
     # Step 3b: Deduplicate & ensure canonical Biweekly Contest sessions (188+)
     canonical_biweekly_by_num = {}
@@ -1041,22 +1057,29 @@ def seed_institutional_historical_sessions(db: Session):
         bw_num = calculate_biweekly_contest_number(bw_date)
         meta = discover_biweekly_contest_metadata(bw_date, override_contest_num=bw_num, allow_live_network=False)
         if bw_num not in canonical_biweekly_by_num:
-            sess = WeeklySession(
-                academic_year=f"{bw_date.year}-{str(bw_date.year + 1)[2:]}" if bw_date.month >= 6 else f"{bw_date.year - 1}-{str(bw_date.year)[2:]}" ,
-                week_number=bw_date.isocalendar()[1],
-                session_code=meta["session_code"],
-                session_date=meta["session_date"],
-                contest_id=meta["contest_id"],
-                contest_name=meta["contest_name"],
-                start_time="20:00",
-                end_time="21:30",
-                status=meta["status"],
-                total_students=len(students),
-            )
-            db.add(sess)
-            db.commit()
-            db.refresh(sess)
-            canonical_biweekly_by_num[bw_num] = sess
+            existing_bw = db.query(WeeklySession).filter(
+                (WeeklySession.session_code == meta["session_code"]) |
+                (WeeklySession.contest_id == meta["contest_id"])
+            ).order_by(WeeklySession.id.asc()).first()
+            if existing_bw:
+                canonical_biweekly_by_num[bw_num] = existing_bw
+            else:
+                sess = WeeklySession(
+                    academic_year=f"{bw_date.year}-{str(bw_date.year + 1)[2:]}" if bw_date.month >= 6 else f"{bw_date.year - 1}-{str(bw_date.year)[2:]}" ,
+                    week_number=bw_date.isocalendar()[1],
+                    session_code=meta["session_code"],
+                    session_date=meta["session_date"],
+                    contest_id=meta["contest_id"],
+                    contest_name=meta["contest_name"],
+                    start_time="20:00",
+                    end_time="21:30",
+                    status=meta["status"],
+                    total_students=len(students),
+                )
+                db.add(sess)
+                db.commit()
+                db.refresh(sess)
+                canonical_biweekly_by_num[bw_num] = sess
 
     # Step 4: Non-destructive session roster alignment for BOTH Weekly & Biweekly sessions.
     # NEVER delete or overwrite existing verified/reconciled WeeklyPublicResult rows.

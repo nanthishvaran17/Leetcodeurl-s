@@ -141,6 +141,8 @@ class OfficialContestRankingService:
                 )
 
             # 3. Fallback: Direct GraphQL Contest Engine if REST returned empty
+            # When Cloudflare blocks REST on server IPs, merge any verified authentic REST artifact
+            # (which preserves official zero-score rankings and submissions older than GraphQL limit 50).
             if not scanned_data:
                 logger.info(f"[CONTEST_SCAN] REST ranking returned empty, activating Direct GraphQL Contest Engine fallback for {contest_slug}...")
                 scanned_data = await cls.scan_via_graphql_contest_engine(
@@ -150,6 +152,20 @@ class OfficialContestRankingService:
                     target_dept=target_dept,
                     target_year=target_year
                 )
+                if os.path.exists(cached_path):
+                    try:
+                        with open(cached_path, "r", encoding="utf-8") as f:
+                            cached_data = json.load(f)
+                        if isinstance(cached_data, dict) and len(cached_data) > 0:
+                            merged = dict(scanned_data or {})
+                            for k, v in cached_data.items():
+                                existing_entry = merged.get(k)
+                                if not existing_entry or (v.get("rank") and not existing_entry.get("rank")) or (int(v.get("total_solved") or 0) >= int(existing_entry.get("total_solved") or 0)):
+                                    merged[k] = v
+                            logger.info(f"[CONTEST_SCAN] Merged authentic REST artifact ({len(cached_data)}) with GraphQL scan ({len(scanned_data or {})}) -> {len(merged)} verified participants")
+                            scanned_data = merged
+                    except Exception as _ce:
+                        logger.warning(f"[CONTEST_SCAN] Artifact merge warning for {cached_filename}: {_ce}")
 
             # 4. Auto-save authentic scan artifact for instant cache hits
             if scanned_data and not os.path.exists(cached_path):
