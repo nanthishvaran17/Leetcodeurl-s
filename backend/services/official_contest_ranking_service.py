@@ -113,7 +113,9 @@ class OfficialContestRankingService:
             logger.info(f"[CONTEST_SCAN_START] Initiating Official LeetCode scan for {contest_title} (slug: {contest_slug})")
 
             # 1. Check local pre-scanned artifact cache first (if generated offline)
-            cached_filename = f"contest_{contest_slug.split('-')[-1]}_authentic_scanned_solvers.json"
+            slug_num = contest_slug.split('-')[-1]
+            cache_tag = f"biweekly_{slug_num}" if "biweekly" in contest_slug.lower() else slug_num
+            cached_filename = f"contest_{cache_tag}_authentic_scanned_solvers.json"
             cached_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), cached_filename)
             scanned_data: Dict[str, Any] = {}
 
@@ -455,7 +457,8 @@ class OfficialContestRankingService:
                         y, m, d = map(int, s_date_str.split("-"))
                     else:
                         d, m, y = map(int, re.findall(r'\d+', s_date_str)[:3])
-                    start_dt = datetime.datetime(y, m, d, 8, 0, 0, tzinfo=IST_TZ)
+                    start_hour = 20 if "biweekly" in contest_slug.lower() else 8
+                    start_dt = datetime.datetime(y, m, d, start_hour, 0, 0, tzinfo=IST_TZ)
                     contest_start_ts = int(start_dt.timestamp())
                     contest_end_ts = contest_start_ts + 5400
                     logger.info(f"[GRAPHQL_SCAN] Dynamically derived contest window for {contest_slug} from session date ({s_date_str}): {contest_start_ts} -> {contest_end_ts}")
@@ -531,12 +534,14 @@ class OfficialContestRankingService:
                                 hist = d.get("userContestRankingHistory") or []
                                 subs = d.get("recentAcSubmissionList") or []
 
-                                # Match contest history entry
+                                # Match contest history entry accurately by exact type/number or startTime
+                                is_bw_target = "biweekly" in contest_slug.lower()
+                                expected_title_low = f"biweekly contest {c_num_str}" if is_bw_target else f"weekly contest {c_num_str}"
                                 c_hist = None
                                 for h in hist:
-                                    c_title = (h.get("contest") or {}).get("title") or ""
+                                    c_title_low = ((h.get("contest") or {}).get("title") or "").strip().lower()
                                     c_st = (h.get("contest") or {}).get("startTime") or 0
-                                    if c_num_str in c_title or (contest_start_ts and abs(c_st - contest_start_ts) < 7200):
+                                    if c_title_low == expected_title_low or (contest_start_ts and abs(c_st - contest_start_ts) < 7200):
                                         c_hist = h
                                         break
 

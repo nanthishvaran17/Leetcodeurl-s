@@ -1483,6 +1483,16 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   async function fetchInitialContestData() {
     try {
       const sortDesc = (arr: any[]) => [...arr].sort((a: any, b: any) => {
+        const parseDateVal = (d: any) => {
+          const s = String(d || '').trim();
+          const dot = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+          if (dot) return parseInt(`${dot[3]}${dot[2]}${dot[1]}`, 10);
+          const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (iso) return parseInt(`${iso[1]}${iso[2]}${iso[3]}`, 10);
+          return 0;
+        };
+        const dateDiff = parseDateVal(b.sessionDate) - parseDateVal(a.sessionDate);
+        if (dateDiff !== 0) return dateDiff;
         const numA = parseInt((a.contestName || a.sessionCode || '').match(/\d+/)?.[0] || '0', 10);
         const numB = parseInt((b.contestName || b.sessionCode || '').match(/\d+/)?.[0] || '0', 10);
         return numB - numA;

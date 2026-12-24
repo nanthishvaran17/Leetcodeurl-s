@@ -1069,16 +1069,28 @@ def get_calendar_recent_session(db: Session = Depends(get_db)):
     }]
 
 @router.post("/custom-session")
-def get_or_create_custom_session(date: str = Query(..., description="Date YYYY-MM-DD"), db: Session = Depends(get_db)):
+def get_or_create_custom_session(
+    date: str = Query(..., description="Date YYYY-MM-DD"),
+    contest_type: Optional[str] = Query(None, description="Optional 'weekly' or 'biweekly'"),
+    db: Session = Depends(get_db)
+):
     """
-    Retrieves or creates a weekly contest session for a specific calendar date dynamically.
+    Retrieves or creates a Weekly or Biweekly contest session for a specific calendar date dynamically.
+    Biweekly Saturdays automatically create BIWEEK-YYYY-MM-DD sessions (20:00-21:30 IST).
     """
     try:
         dt = datetime.datetime.strptime(date, "%Y-%m-%d")
-        session_code = f"WEEK-{dt.strftime('%Y-%m-%d')}"
         formatted_date = dt.strftime("%d.%m.%Y")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD.")
+
+    from backend.services.contest_discovery import is_biweekly_contest_saturday, discover_biweekly_contest_metadata
+    ctype_str = contest_type.strip().lower() if isinstance(contest_type, str) else ""
+    is_bw = (
+        ctype_str == "biweekly"
+        or (not ctype_str and is_biweekly_contest_saturday(dt.date()))
+    )
+    session_code = f"BIWEEK-{dt.strftime('%Y-%m-%d')}" if is_bw else f"WEEK-{dt.strftime('%Y-%m-%d')}"
 
     session = db.query(WeeklySession).filter(WeeklySession.session_code == session_code).first()
     if not session:
@@ -1087,16 +1099,16 @@ def get_or_create_custom_session(date: str = Query(..., description="Date YYYY-M
             (Student.is_active == True) | (Student.is_active.is_(None)),
             *get_test_student_exclusion_clauses(Student),
         ).count()
-        contest_meta = discover_contest_metadata(dt.date())
+        contest_meta = discover_biweekly_contest_metadata(dt.date()) if is_bw else discover_contest_metadata(dt.date())
         session = WeeklySession(
             academic_year="2026-27",
             week_number=dt.isocalendar()[1],
-            session_code=session_code,
-            session_date=formatted_date,
+            session_code=contest_meta["session_code"],
+            session_date=contest_meta["session_date"],
             contest_id=contest_meta["contest_id"],
             contest_name=contest_meta["contest_name"],
-            start_time="08:00",
-            end_time="09:30",
+            start_time="20:00" if is_bw else "08:00",
+            end_time="21:30" if is_bw else "09:30",
             status=contest_meta["status"],
             total_students=active_cnt
         )
@@ -1110,6 +1122,7 @@ def get_or_create_custom_session(date: str = Query(..., description="Date YYYY-M
         "sessionCode": session.session_code,
         "contestId": session.contest_id,
         "contestName": session.contest_name,
+        "contestType": "biweekly" if "biweekly" in str(session.contest_name or "").lower() else "weekly",
         "sessionDate": session.session_date,
         "status": session.status,
         "totalStudents": session.total_students,
@@ -1123,12 +1136,16 @@ def get_or_create_custom_session(date: str = Query(..., description="Date YYYY-M
 @router.get("/sessions")
 def list_weekly_sessions(db: Session = Depends(get_db)):
     """
-    Retrieves list of all canonical historical weekly contest sessions.
-    Automatically provisions the upcoming contest session if it doesn't exist.
+    Retrieves list of all canonical historical Weekly & Biweekly contest sessions
+    in reverse chronological order (newest contest date first).
     """
     try:
-        from backend.services.weekly_session_manager import get_or_create_current_weekly_session
+        from backend.services.weekly_session_manager import (
+            get_or_create_current_weekly_session,
+            get_or_create_current_biweekly_session,
+        )
         get_or_create_current_weekly_session(db)
+        get_or_create_current_biweekly_session(db)
         today_ist = get_current_ist_datetime().date()
         sessions = db.query(WeeklySession).all()
 
@@ -1141,22 +1158,28 @@ def list_weekly_sessions(db: Session = Depends(get_db)):
         if dirty:
             db.commit()
 
-        def _get_sort_num(s: WeeklySession) -> int:
+        def _get_sort_key(s: WeeklySession):
+            s_date = parse_session_date(str(s.session_date or "")) or datetime.date.min
+            name_low = str(s.contest_name or "").lower()
+            is_weekly = 0 if "biweekly" in name_low else 1
+            c_num = 0
             if s.contest_name:
                 m = re.search(r'\d+', str(s.contest_name))
                 if m:
-                    return int(m.group(0))
-            return int(getattr(s, "id", 0) or 0)
+                    c_num = int(m.group(0))
+            return (s_date, is_weekly, c_num, int(getattr(s, "id", 0) or 0))
 
         sessions.sort(
-            key=_get_sort_num,
+            key=_get_sort_key,
             reverse=True
         )
 
         return [{
             "sessionId": s.id,
             "sessionCode": s.session_code,
+            "contestId": s.contest_id,
             "contestName": s.contest_name,
+            "contestType": "biweekly" if "biweekly" in str(s.contest_name or "").lower() else "weekly",
             "sessionDate": s.session_date,
             "status": s.status,
             "totalStudents": s.total_students,

@@ -507,21 +507,97 @@ async def sunday_2205_rollover_job():
     finally:
         db.close()
 
+@with_global_lock('saturday_biweekly_live_job', timeout_minutes=10)
+async def saturday_biweekly_live_monitoring_job():
+    """
+    Runs every 10 minutes on Saturday 08:00 PM - 09:30 PM IST on Biweekly Contest nights.
+    Marks the Biweekly session LIVE and performs incremental GraphQL submission scans
+    only when ENABLE_AUTO_BIWEEKLY_CONTEST is enabled and today is a Biweekly Saturday.
+    """
+    db = SessionLocal()
+    try:
+        if get_setting_value(db, "ENABLE_AUTO_BIWEEKLY_CONTEST", "true") not in ("true", "1"):
+            return
+        from backend.services.contest_discovery import (
+            get_current_ist_datetime,
+            is_biweekly_contest_saturday,
+            discover_biweekly_contest_metadata,
+        )
+        from backend.services.official_contest_ranking_service import OfficialContestRankingService
+        from backend.models import WeeklySession
+
+        now_ist = get_current_ist_datetime()
+        if not is_biweekly_contest_saturday(now_ist.date()):
+            return
+        hm = now_ist.strftime("%H:%M")
+        if hm < "20:00" or hm > "21:35":
+            return
+
+        meta = discover_biweekly_contest_metadata(target_date=now_ist.date(), allow_live_network=True)
+        c_id = meta["contest_id"]
+        c_name = meta["contest_name"]
+        session = db.query(WeeklySession).filter(WeeklySession.contest_id == c_id).first()
+        if not session:
+            session = WeeklySession(
+                academic_year="2026-27",
+                week_number=now_ist.isocalendar()[1],
+                session_code=meta["session_code"],
+                session_date=meta["session_date"],
+                contest_id=c_id,
+                contest_name=c_name,
+                start_time="20:00",
+                end_time="21:30",
+                status="LIVE",
+            )
+            db.add(session)
+            db.commit()
+            db.refresh(session)
+        elif session.status not in ("LIVE", "FINALIZED", "COMPLETED"):
+            setattr(session, "status", "LIVE")
+            db.commit()
+
+        logger.info(f"[SCHEDULER] Biweekly LIVE monitor scanning {c_name} (Session {session.id})...")
+        await OfficialContestRankingService.scan_and_sync_contest(
+            session_id=int(session.id), db=db, force_live=True
+        )
+        # Re-mark LIVE while inside the 20:00-21:30 window so finalization occurs at 21:35
+        if hm < "21:30":
+            setattr(session, "status", "LIVE")
+            setattr(session, "finalized", False)
+            db.commit()
+    except Exception as e:
+        logger.error(f"[SCHEDULER] Error in saturday_biweekly_live_monitoring_job: {e}", exc_info=True)
+    finally:
+        db.close()
+
+
 @with_global_lock('saturday_2135_biweekly_contest_job', timeout_minutes=60)
 async def saturday_2135_biweekly_contest_job():
     """
     Scheduled for Saturday 09:35 PM IST (Biweekly Contest night):
-    Triggers live contest results sync & finalization for the Biweekly Contest.
+    Runs only on official Biweekly Contest Saturdays (every 14 days anchored on 2026-08-29).
+    Scans LeetCode submissions + contest history to populate WeeklyPublicResult and finalizes the session.
     """
     db = SessionLocal()
     try:
         if get_setting_value(db, "ENABLE_AUTO_BIWEEKLY_CONTEST", "true") not in ("true", "1"):
             logger.info("[SCHEDULER] Saturday Biweekly Contest skipped (ENABLE_AUTO_BIWEEKLY_CONTEST toggled OFF).")
             return
-        logger.info("[SCHEDULER] Saturday 09:35 PM IST: Executing Biweekly Contest Live Sync & Finalization...")
-        from backend.services.contest_discovery import discover_biweekly_contest_metadata
+        from backend.services.contest_discovery import (
+            get_current_ist_datetime,
+            is_biweekly_contest_saturday,
+            discover_biweekly_contest_metadata,
+        )
+        from backend.services.official_contest_ranking_service import OfficialContestRankingService
         from backend.models import WeeklySession
-        meta = discover_biweekly_contest_metadata()
+
+        now_ist = get_current_ist_datetime()
+        if not is_biweekly_contest_saturday(now_ist.date()):
+            logger.info(f"[SCHEDULER] {now_ist.date()} is not an official Biweekly Contest Saturday. Skipping.")
+            return {"status": "skipped", "reason": "not_biweekly_saturday"}
+
+        logger.info("[SCHEDULER] Saturday 09:35 PM IST: Executing Biweekly Contest Live Sync & Finalization...")
+        meta = discover_biweekly_contest_metadata(target_date=now_ist.date(), allow_live_network=True)
         s_date = meta["session_date"]
         c_id = meta["contest_id"]
         c_name = meta["contest_name"]
@@ -530,6 +606,7 @@ async def saturday_2135_biweekly_contest_job():
         if not session:
             session = WeeklySession(
                 academic_year="2026-27",
+                week_number=now_ist.isocalendar()[1],
                 session_code=meta["session_code"],
                 session_date=s_date,
                 contest_id=c_id,
@@ -542,14 +619,19 @@ async def saturday_2135_biweekly_contest_job():
             db.commit()
             db.refresh(session)
         
+        scan_res = await OfficialContestRankingService.scan_and_sync_contest(
+            session_id=int(session.id), db=db, force_live=True
+        )
+        setattr(session, "status", "FINALIZED")
+        setattr(session, "finalized", True)
+        setattr(session, "finalized_at", datetime.datetime.now(datetime.timezone.utc))
+        db.commit()
+
         from backend.services.live_sync_service import start_full_sync_job
         sync_res = start_full_sync_job(db, triggered_by="saturday_biweekly_scheduler")
         
-        setattr(session, "status", "FINALIZED")
-        setattr(session, "finalized_at", datetime.datetime.now(datetime.timezone.utc))
-        db.commit()
-        logger.info(f"[SCHEDULER] Saturday Biweekly Contest Job completed successfully for {c_name}")
-        return {"status": "success", "contest": c_name, "sync": sync_res}
+        logger.info(f"[SCHEDULER] Saturday Biweekly Contest Job completed successfully for {c_name} (matched={scan_res.get('total_matched', 0)})")
+        return {"status": "success", "contest": c_name, "scan": scan_res, "sync": sync_res}
     except Exception as e:
         logger.error(f"[SCHEDULER] Error in saturday_2135_biweekly_contest_job: {e}", exc_info=True)
     finally:
@@ -1183,7 +1265,16 @@ def start_scheduler():
     )
     # ------------------------------------
 
-    # 5. Saturday 09:35 PM IST — Biweekly Contest Live Sync & Report Finalization
+    # 5a. Saturday 08:00 PM - 09:30 PM IST — Biweekly Contest Live Monitor (every 10 mins)
+    scheduler.add_job(
+        saturday_biweekly_live_monitoring_job,
+        CronTrigger(day_of_week='sat', hour='20-21', minute='*/10', timezone=tz),
+        id='saturday_biweekly_live_monitor',
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=600
+    )
+
+    # 5b. Saturday 09:35 PM IST — Biweekly Contest Live Sync & Report Finalization
     scheduler.add_job(
         saturday_2135_biweekly_contest_job,
         CronTrigger(day_of_week='sat', hour=21, minute=35, timezone=tz),

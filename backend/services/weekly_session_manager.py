@@ -8,9 +8,19 @@ from sqlalchemy.orm import Session, joinedload
 from backend.models import (
     WeeklySession, WeeklyPublicResult, WeeklyVirtualResult, 
     WeeklyContestErrorLog, OfficialWeeklySnapshot, Student,
-    WeeklyContestLiveEvent, PreviousWeekParticipationRecord
+    WeeklyContestLiveEvent, PreviousWeekParticipationRecord,
+    LeetCodeContestRatingHistory,
 )
-from backend.services.contest_discovery import discover_contest_metadata, get_current_ist_datetime, get_most_recent_sunday_date, IST_TZ
+from backend.services.contest_discovery import (
+    discover_contest_metadata,
+    discover_biweekly_contest_metadata,
+    calculate_contest_status,
+    calculate_biweekly_contest_number,
+    get_current_ist_datetime,
+    get_most_recent_sunday_date,
+    get_most_recent_biweekly_saturday_date,
+    IST_TZ,
+)
 from backend.services.contest_merger import retry_failed_student_fetches
 from backend.logger import logger
 
@@ -109,6 +119,189 @@ def get_or_create_current_weekly_session(db: Session) -> WeeklySession:
         logger.warning(f"Contest discovery fallback note: {e}")
         fallback_sess = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
         return fallback_sess
+
+
+def _reconcile_biweekly_session_from_rating_history(
+    db: Session,
+    sess: WeeklySession,
+    students: List[Student],
+) -> int:
+    """
+    Populates / upgrades Biweekly WeeklyPublicResult rows using verified
+    LeetCodeContestRatingHistory records (attended == True) without overwriting
+    existing OBSERVED_TELEMETRY scans from OfficialContestRankingService.
+    Returns number of PUBLIC_ATTENDED rows upserted/confirmed.
+    """
+    import re as _re
+    m = _re.search(r'(\d+)', str(sess.contest_name or sess.contest_id or ""))
+    if not m:
+        return 0
+    bw_num = int(m.group(1))
+    expected_title = f"Biweekly Contest {bw_num}"
+    active_ids = [s.id for s in students]
+    if not active_ids:
+        return 0
+
+    rh_rows = db.query(LeetCodeContestRatingHistory).filter(
+        LeetCodeContestRatingHistory.student_id.in_(active_ids),
+        LeetCodeContestRatingHistory.contest_name == expected_title,
+        LeetCodeContestRatingHistory.attended == True,
+    ).all()
+    rh_by_sid = {r.student_id: r for r in rh_rows}
+    if not rh_by_sid:
+        return 0
+
+    students_by_id = {s.id: s for s in students}
+    existing_wpr = {
+        r.student_id: r
+        for r in db.query(WeeklyPublicResult).filter(
+            WeeklyPublicResult.session_id == sess.id
+        ).all()
+    }
+    updated = 0
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+    for sid, rh in rh_by_sid.items():
+        st = students_by_id.get(sid)
+        if not st:
+            continue
+        wpr = existing_wpr.get(sid)
+        if not wpr:
+            wpr = WeeklyPublicResult(
+                session_id=sess.id,
+                student_id=st.id,
+                reg_no=st.reg_no,
+                name=st.name,
+                dept=st.department.code if st.department else "CSE",
+                year=st.year_level or "III",
+                q1=0, q2=0, q3=0, q4=0,
+                total_contest_solved=0,
+                contest_score=0,
+            )
+            db.add(wpr)
+            existing_wpr[sid] = wpr
+
+        already_attended = str(wpr.participation_status or "").upper() in (
+            "PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "OFFICIAL_ATTENDED"
+        )
+        has_observed_telemetry = any(
+            getattr(wpr, f"q{idx}_time_source", None) == "OBSERVED_TELEMETRY"
+            for idx in (1, 2, 3, 4)
+        ) or bool(wpr.solve_timeline)
+
+        probs_solved = int(rh.problems_solved or 0)
+        finish_s = int(getattr(rh, "finish_time_seconds", 0) or 0)
+        finish_str = None
+        if finish_s > 0:
+            hrs = finish_s // 3600
+            mins = (finish_s % 3600) // 60
+            secs = finish_s % 60
+            finish_str = f"{hrs}h {mins}m {secs}s" if hrs > 0 else f"{mins}m {secs}s"
+
+        if not already_attended or not has_observed_telemetry:
+            wpr.participation_status = "PUBLIC_ATTENDED"
+            wpr.state = "PUBLIC_ATTENDED"
+            wpr.fetch_status = "SUCCESS"
+            wpr.confidence = "VERIFIED"
+            if rh.ranking is not None:
+                wpr.contest_rank = int(rh.ranking)
+            if rh.rating_after is not None:
+                wpr.contest_rating = round(float(rh.rating_after), 2)
+            if finish_str and not wpr.finish_time:
+                wpr.finish_time = finish_str
+            if not has_observed_telemetry and probs_solved > 0 and int(wpr.total_contest_solved or 0) == 0:
+                q_vals = [1 if i < min(4, probs_solved) else 0 for i in range(4)]
+                wpr.q1, wpr.q2, wpr.q3, wpr.q4 = q_vals
+                wpr.total_contest_solved = probs_solved
+                wpr.contest_score = (q_vals[0] * 3) + (q_vals[1] * 4) + (q_vals[2] * 5) + (q_vals[3] * 6)
+            if not wpr.evidence_json:
+                wpr.evidence_json = json.dumps({
+                    "source": "leetcode_contest_rating_history",
+                    "contest": expected_title,
+                    "ranking": rh.ranking,
+                    "problems_solved": probs_solved,
+                    "rating_after": rh.rating_after,
+                    "synced_at": now_dt.isoformat(),
+                })
+            updated += 1
+    if updated:
+        db.flush()
+    return updated
+
+
+def get_or_create_current_biweekly_session(db: Session, allow_live_network: bool = False) -> Optional[WeeklySession]:
+    """
+    Retrieves or creates the current/most recent canonical LeetCode Biweekly Contest session.
+    Fast path uses deterministic Biweekly Saturday date math in IST (20:00 - 21:30 IST).
+    """
+    target_date = get_most_recent_biweekly_saturday_date()
+    bw_num = calculate_biweekly_contest_number(target_date)
+    session_code = f"BIWEEK-{target_date.strftime('%Y-%m-%d')}"
+    contest_id = f"biweekly-contest-{bw_num}"
+    dynamic_status = calculate_contest_status(target_date, contest_type="biweekly")
+
+    sess = db.query(WeeklySession).filter(
+        (WeeklySession.session_code == session_code) |
+        (WeeklySession.contest_id == contest_id)
+    ).order_by(WeeklySession.id.desc()).first()
+
+    if sess:
+        dirty = False
+        if not sess.contest_name or not sess.contest_id:
+            meta = discover_biweekly_contest_metadata(target_date, allow_live_network=allow_live_network)
+            setattr(sess, "contest_name", str(meta.get("contest_name") or ""))
+            setattr(sess, "contest_id", str(meta.get("contest_id") or ""))
+            dirty = True
+        if dynamic_status == "FINALIZED" and sess.status in ("LIVE", "ACTIVE", "SCHEDULED"):
+            setattr(sess, "status", "FINALIZED")
+            dirty = True
+        elif dynamic_status == "LIVE" and sess.status not in ("LIVE", "FINALIZED", "COMPLETED"):
+            setattr(sess, "status", "LIVE")
+            dirty = True
+        elif dynamic_status == "SCHEDULED" and sess.status in ("LIVE", "ACTIVE"):
+            setattr(sess, "status", "SCHEDULED")
+            dirty = True
+        if dirty:
+            db.commit()
+        return sess
+
+    try:
+        from backend.constants import get_test_student_exclusion_clauses
+        meta = discover_biweekly_contest_metadata(target_date, allow_live_network=allow_live_network)
+        students = db.query(Student).options(joinedload(Student.department)).filter(
+            (Student.is_active == True) | (Student.is_active.is_(None)),
+            *get_test_student_exclusion_clauses(Student),
+        ).all()
+        new_sess = WeeklySession(
+            academic_year="2026-27",
+            week_number=target_date.isocalendar()[1],
+            session_code=meta["session_code"],
+            session_date=meta["session_date"],
+            contest_id=meta["contest_id"],
+            contest_name=meta["contest_name"],
+            start_time="20:00",
+            end_time="21:30",
+            status=meta["status"],
+            total_students=len(students),
+            not_participated=len(students),
+        )
+        db.add(new_sess)
+        db.commit()
+        db.refresh(new_sess)
+        if meta["status"] == "FINALIZED" and students:
+            _reconcile_biweekly_session_from_rating_history(db, new_sess, students)
+            active_ids = {s.id for s in students}
+            pub_cnt = db.query(WeeklyPublicResult).filter(
+                WeeklyPublicResult.session_id == new_sess.id,
+                WeeklyPublicResult.student_id.in_(active_ids),
+                WeeklyPublicResult.participation_status.in_(["PUBLIC_ATTENDED", "PUBLIC", "ATTENDED", "OFFICIAL_ATTENDED"]),
+            ).count()
+            new_sess.official_participants = pub_cnt
+            new_sess.not_participated = max(0, len(students) - pub_cnt)
+            db.commit()
+        return new_sess
+    except Exception as e:
+        logger.warning(f"Biweekly session discovery fallback note: {e}")
+        return None
 
 
 async def trigger_start_snapshot_0800(db: Session, session_id: int):
@@ -683,22 +876,33 @@ def seed_institutional_historical_sessions(db: Session):
 
     current_sunday = get_most_recent_sunday_date()
 
-    # Authoritative reference: Contest 514 on 2026-08-09. Contest 510 is (510 - 514) = -4 weeks (2026-07-12).
+    # Authoritative Weekly ref: Contest 514 on 2026-08-09 -> Contest 510 on 2026-07-12.
     ref_date = datetime.date(2026, 8, 9)
     c510_date = ref_date + datetime.timedelta(weeks=(510 - 514))
 
-    # Generate canonical Sunday dates for 510, 511, 512, 513, 514, 515, and current/upcoming sundays
+    # Generate canonical Sunday dates for 510+ up to current/upcoming week
     canonical_sunday_dates = []
     d = c510_date
     while d <= (current_sunday + datetime.timedelta(days=7)):
         canonical_sunday_dates.append(d)
         d += datetime.timedelta(days=7)
 
-    # Step 1: Inspect all sessions in DB and classify
+    # Authoritative Biweekly ref: Biweekly 190 on 2026-08-29 -> Biweekly 188 on 2026-08-01.
+    bw_ref_date = datetime.date(2026, 8, 29)
+    bw_188_date = bw_ref_date - datetime.timedelta(days=2 * 14)
+    latest_bw_sat = get_most_recent_biweekly_saturday_date()
+    canonical_biweekly_dates = []
+    bwd = bw_188_date
+    while bwd <= latest_bw_sat:
+        canonical_biweekly_dates.append(bwd)
+        bwd += datetime.timedelta(days=14)
+
+    # Step 1: Inspect all sessions in DB and classify Weekly vs Biweekly cleanly
     import re
     from backend.services.contest_discovery import calculate_contest_number
     all_sessions = db.query(WeeklySession).all()
     sessions_by_num = {}
+    biweekly_by_num = {}
 
     for sess in all_sessions:
         sess_code_lower = str(sess.session_code or "").lower()
@@ -709,15 +913,19 @@ def seed_institutional_historical_sessions(db: Session):
             continue
 
         c_num = None
-        is_biweekly = "biweekly" in contest_name_lower or "biweekly" in str(sess.contest_id or "").lower()
+        is_biweekly = "biweekly" in contest_name_lower or "biweekly" in str(sess.contest_id or "").lower() or sess_code_lower.startswith("biweek-")
         
         if is_biweekly:
             match = re.search(r'Biweekly\s+Contest\s+(\d+)', str(sess.contest_name), re.IGNORECASE)
             if not match:
-                match = re.search(r'\d+', str(sess.contest_name or sess.contest_id))
+                match = re.search(r'(\d+)', str(sess.contest_name or sess.contest_id or ""))
             if match:
                 c_num = int(match.group(1) if match.lastindex else match.group(0))
-                logger.info(f"Preserving canonical Biweekly session ID {sess.id} ('{sess.contest_name}')")
+            if c_num and c_num >= 180:
+                if c_num not in biweekly_by_num:
+                    biweekly_by_num[c_num] = []
+                res_count = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == sess.id).count()
+                biweekly_by_num[c_num].append((res_count, sess))
                 continue
         
         # 1. Try extracting contest number from contest_name e.g. "Weekly Contest 511" -> 511
@@ -802,12 +1010,66 @@ def seed_institutional_historical_sessions(db: Session):
             db.refresh(sess)
             canonical_by_num[c_num] = sess
 
-    # Step 4: Non-destructive session roster alignment.
+    # Step 3b: Deduplicate & ensure canonical Biweekly Contest sessions (188+)
+    canonical_biweekly_by_num = {}
+    for bw_num, s_list in biweekly_by_num.items():
+        s_list.sort(key=lambda x: x[0], reverse=True)
+        canonical_sess = s_list[0][1]
+
+        bw_date = bw_ref_date + datetime.timedelta(days=14 * (bw_num - 190))
+        meta = discover_biweekly_contest_metadata(bw_date, override_contest_num=bw_num, allow_live_network=False)
+        canonical_sess.academic_year = f"{bw_date.year}-{str(bw_date.year + 1)[2:]}" if bw_date.month >= 6 else f"{bw_date.year - 1}-{str(bw_date.year)[2:]}"
+        canonical_sess.week_number = bw_date.isocalendar()[1]
+        canonical_sess.session_code = meta["session_code"]
+        canonical_sess.session_date = meta["session_date"]
+        canonical_sess.contest_id = meta["contest_id"]
+        canonical_sess.contest_name = meta["contest_name"]
+        canonical_sess.start_time = "20:00"
+        canonical_sess.end_time = "21:30"
+        if canonical_sess.status not in ("FINALIZED", "COMPLETED"):
+            canonical_sess.status = meta["status"]
+        canonical_sess.total_students = len(students)
+        db.commit()
+
+        canonical_biweekly_by_num[bw_num] = canonical_sess
+
+        for _, dup_sess in s_list[1:]:
+            logger.info(f"Merging duplicate Biweekly session ID {dup_sess.id} into canonical ID {canonical_sess.id} for Biweekly Contest {bw_num}")
+            _safe_purge_or_merge_session(db, dup_sess.id, target_sess_id=canonical_sess.id)
+
+    for bw_date in canonical_biweekly_dates:
+        bw_num = calculate_biweekly_contest_number(bw_date)
+        meta = discover_biweekly_contest_metadata(bw_date, override_contest_num=bw_num, allow_live_network=False)
+        if bw_num not in canonical_biweekly_by_num:
+            sess = WeeklySession(
+                academic_year=f"{bw_date.year}-{str(bw_date.year + 1)[2:]}" if bw_date.month >= 6 else f"{bw_date.year - 1}-{str(bw_date.year)[2:]}" ,
+                week_number=bw_date.isocalendar()[1],
+                session_code=meta["session_code"],
+                session_date=meta["session_date"],
+                contest_id=meta["contest_id"],
+                contest_name=meta["contest_name"],
+                start_time="20:00",
+                end_time="21:30",
+                status=meta["status"],
+                total_students=len(students),
+            )
+            db.add(sess)
+            db.commit()
+            db.refresh(sess)
+            canonical_biweekly_by_num[bw_num] = sess
+
+    # Step 4: Non-destructive session roster alignment for BOTH Weekly & Biweekly sessions.
     # NEVER delete or overwrite existing verified/reconciled WeeklyPublicResult rows.
-    # Only backfill missing roster placeholders for newly added students and refresh session counters.
+    # Only backfill missing roster placeholders for newly added students, reconcile Biweekly
+    # rating history where observed telemetry is absent, and refresh authoritative session counters.
     from backend.models import WeeklyVirtualResult
     active_student_ids = {s.id for s in students}
-    for c_num, sess in canonical_by_num.items():
+    all_managed_sessions = list(canonical_by_num.values()) + list(canonical_biweekly_by_num.values())
+    for sess in all_managed_sessions:
+        is_bw_sess = "biweekly" in str(sess.contest_name or sess.contest_id or "").lower()
+        if is_bw_sess:
+            _reconcile_biweekly_session_from_rating_history(db, sess, students)
+
         existing_results = db.query(WeeklyPublicResult).filter(
             WeeklyPublicResult.session_id == sess.id
         ).all()
@@ -932,7 +1194,8 @@ def sync_single_historical_session(db: Session, session_id: int):
         return {"success": False, "status": "ERROR", "message": "Could not determine contest number"}
 
     target_contest_title = str(session.contest_name) if session.contest_name else f"Weekly Contest {c_num}"
-    canonical_contest_id = f"weekly-contest-{c_num}"
+    is_bw_session = "biweekly" in target_contest_title.lower() or "biweekly" in str(session.contest_id or "").lower()
+    canonical_contest_id = f"biweekly-contest-{c_num}" if is_bw_session else f"weekly-contest-{c_num}"
 
     # Universal Official LeetCode Contest Ranking Scanner for ALL contests
     logger.info(f"[ROSTER_SYNC] Executing universal official LeetCode contest ranking sync for Session {session_id} (Contest #{c_num})")

@@ -72,14 +72,16 @@ def calculate_contest_number(contest_date: datetime.date) -> int:
     weeks_diff = (contest_date - ref_date).days // 7
     return ref_contest + weeks_diff
 
-def calculate_contest_status(contest_date: datetime.date, current_dt: datetime.datetime = None) -> str:  # type: ignore
+def calculate_contest_status(contest_date: datetime.date, current_dt: datetime.datetime = None, contest_type: str = "weekly") -> str:  # type: ignore
     """
     Determines contest status dynamically using Asia/Kolkata timezone.
-    Contest window: 08:00 AM IST – 09:30 AM IST.
+    Contest windows:
+    - Weekly (Sunday): 08:00 AM IST – 09:30 AM IST
+    - Biweekly (Saturday): 08:00 PM IST – 09:30 PM IST (20:00 – 21:30)
     Rules:
-    - Before 08:00 AM IST on contest date -> SCHEDULED
-    - 08:00 AM – 09:30 AM IST on contest date -> LIVE
-    - After 09:30 AM IST on contest date -> FINALIZED
+    - Before window on contest date -> SCHEDULED
+    - Within window on contest date -> LIVE
+    - After window on contest date -> FINALIZED
     """
     if current_dt is None:
         current_dt = get_current_ist_datetime()
@@ -90,12 +92,12 @@ def calculate_contest_status(contest_date: datetime.date, current_dt: datetime.d
     else:
         current_dt = current_dt.astimezone(IST_TZ)
 
-    start_dt = datetime.datetime.combine(
-        contest_date, datetime.time(8, 0, 0), tzinfo=IST_TZ
-    )
-    end_dt = datetime.datetime.combine(
-        contest_date, datetime.time(9, 30, 0), tzinfo=IST_TZ
-    )
+    is_biweekly = str(contest_type or "weekly").strip().lower() == "biweekly"
+    start_time_obj = datetime.time(20, 0, 0) if is_biweekly else datetime.time(8, 0, 0)
+    end_time_obj = datetime.time(21, 30, 0) if is_biweekly else datetime.time(9, 30, 0)
+
+    start_dt = datetime.datetime.combine(contest_date, start_time_obj, tzinfo=IST_TZ)
+    end_dt = datetime.datetime.combine(contest_date, end_time_obj, tzinfo=IST_TZ)
 
     if current_dt < start_dt:
         return "SCHEDULED"
@@ -186,19 +188,23 @@ def _get_leetcode_top_contests(allow_live_network: bool = True) -> list:
     return _fetch_leetcode_top_contests_sync()
 
 
-def fetch_leetcode_live_contest_info(target_contest_num: int = None, allow_live_network: bool = True) -> Dict[str, Any]:  # type: ignore
+def fetch_leetcode_live_contest_info(target_contest_num: int = None, allow_live_network: bool = True, contest_type: str = "weekly") -> Dict[str, Any]:  # type: ignore
     """
     Attempts to fetch live contest metadata directly from LeetCode GraphQL API.
     Uses global top-contests TTL caching (10 mins) to prevent repetitive network requests.
     Returns metadata dict if successful, or empty dict on failure.
     """
     contests = _get_leetcode_top_contests(allow_live_network=allow_live_network)
+    is_biweekly = str(contest_type or "weekly").strip().lower() == "biweekly"
+    prefix = "Biweekly Contest" if is_biweekly else "Weekly Contest"
     for c in contests:
         title = c.get("title", "")
         if target_contest_num:
-            if f"Weekly Contest {target_contest_num}" in title:
+            if f"{prefix} {target_contest_num}" == title or f"{prefix} {target_contest_num}" in title:
                 return c
-        elif "Weekly Contest" in title:
+        elif is_biweekly and "Biweekly Contest" in title:
+            return c
+        elif not is_biweekly and "Weekly Contest" in title and "Biweekly" not in title:
             return c
     return {}
 
@@ -271,16 +277,29 @@ def fetch_leetcode_contest_questions(title_slug: str, allow_live_network: bool =
 
     return _fetch_leetcode_contest_questions_sync(title_slug)
 
+BIWEEKLY_REF_DATE = datetime.date(2026, 8, 29)
+BIWEEKLY_REF_NUM = 190
+
+
+def is_biweekly_contest_saturday(target_date: datetime.date) -> bool:
+    """
+    Returns True if target_date is an official LeetCode Biweekly Contest Saturday (IST).
+    Authoritative reference: Biweekly Contest 190 on 2026-08-29 (every 14 days).
+    """
+    if not isinstance(target_date, datetime.date):
+        return False
+    return target_date.weekday() == 5 and ((target_date - BIWEEKLY_REF_DATE).days % 14 == 0)
+
+
 def calculate_biweekly_contest_number(contest_date: datetime.date) -> int:
     """
     Calculates Biweekly Contest number dynamically based on contest date in IST.
     Authoritative reference: Biweekly Contest 190 on 2026-08-29.
     """
-    ref_date = datetime.date(2026, 8, 29)
-    ref_contest = 190
-    days_diff = (contest_date - ref_date).days
+    days_diff = (contest_date - BIWEEKLY_REF_DATE).days
     fortnights_diff = days_diff // 14
-    return ref_contest + fortnights_diff
+    return BIWEEKLY_REF_NUM + fortnights_diff
+
 
 def get_most_recent_saturday_date(target_dt: datetime.datetime = None) -> datetime.date:  # type: ignore
     """
@@ -294,13 +313,28 @@ def get_most_recent_saturday_date(target_dt: datetime.datetime = None) -> dateti
     saturday_dt = target_dt - datetime.timedelta(days=days_since_saturday)
     return saturday_dt.date()
 
+
+def get_most_recent_biweekly_saturday_date(target_dt: datetime.datetime = None) -> datetime.date:  # type: ignore
+    """
+    Returns the date of the current/most recent official LeetCode Biweekly Contest Saturday in IST.
+    If the most recent Saturday is an off-week (no Biweekly contest), steps back 7 days
+    to the true Biweekly Saturday (e.g., 2026-12-26 -> 2026-12-19 for Biweekly 198).
+    """
+    sat = get_most_recent_saturday_date(target_dt)
+    offset = (sat - BIWEEKLY_REF_DATE).days % 14
+    return sat - datetime.timedelta(days=offset)
+
+
 def discover_biweekly_contest_metadata(target_date: datetime.date = None, override_contest_num: int = None, allow_live_network: bool = True) -> Dict[str, Any]:  # type: ignore
     """
     Dynamic LeetCode Biweekly Contest Discovery Engine.
     Discovers contest ID, title, date, start time (20:00 IST), end time (21:30 IST), and problem list.
     """
     if target_date is None:
-        target_date = get_most_recent_saturday_date()
+        target_date = get_most_recent_biweekly_saturday_date()
+    elif override_contest_num is None and not is_biweekly_contest_saturday(target_date):
+        offset = (target_date - BIWEEKLY_REF_DATE).days % 14
+        target_date = target_date - datetime.timedelta(days=offset)
 
     date_str = target_date.strftime("%Y-%m-%d")
     formatted_date = target_date.strftime("%d.%m.%Y")
@@ -316,10 +350,13 @@ def discover_biweekly_contest_metadata(target_date: datetime.date = None, overri
         discovery_source = "EXPLICIT_OVERRIDE"
     else:
         contest_num = calculate_biweekly_contest_number(target_date)
+        live_info = fetch_leetcode_live_contest_info(contest_num, allow_live_network=allow_live_network, contest_type="biweekly")
+        if live_info:
+            discovery_source = "LEETCODE_API_DISCOVERED"
 
     contest_id = f"biweekly-contest-{contest_num}"
     contest_name = f"Biweekly Contest {contest_num}"
-    status = calculate_contest_status(target_date)
+    status = calculate_contest_status(target_date, contest_type="biweekly")
 
     raw_questions = fetch_leetcode_contest_questions(contest_id, allow_live_network=allow_live_network)
     if raw_questions and len(raw_questions) >= 4:
