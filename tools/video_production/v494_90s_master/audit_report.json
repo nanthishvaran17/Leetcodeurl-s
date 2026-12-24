@@ -1,0 +1,314 @@
+{
+  "pages": [
+    {
+      "pageName": "01_login",
+      "url": "https://nandha-leetcode.duckdns.org/",
+      "h1": "Every submission,\nverified and on record.",
+      "textLen": 851,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 1080,
+      "errorsVisible": []
+    },
+    {
+      "pageName": "02_dashboard",
+      "url": "https://nandha-leetcode.duckdns.org/#/dashboard",
+      "h1": "Nanthishvaran17",
+      "textLen": 4066,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 3705,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 4066
+      }
+    },
+    {
+      "pageName": "03_hod_command_center",
+      "url": "https://nandha-leetcode.duckdns.org/#/hod-command-center",
+      "h1": "INSTITUTIONAL PERFORMANCE OVERVIEW",
+      "textLen": 8294,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 6213,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 8294,
+        "stillLoading": false
+      }
+    },
+    {
+      "pageName": "04_faculty_action_center",
+      "url": "https://nandha-leetcode.duckdns.org/#/faculty-action-center",
+      "h1": "Faculty Action Center",
+      "textLen": 9221,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 6631,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 9221,
+        "stillLoading": false
+      }
+    },
+    {
+      "pageName": "05_weekly_contest",
+      "url": "https://nandha-leetcode.duckdns.org/#/weekly-contest",
+      "h1": "WEEKLY CONTEST 533 DASHBOARD",
+      "textLen": 465,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 1080,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "rowCount": 0,
+        "stillLoading": false,
+        "hasSpinner": false
+      }
+    },
+    {
+      "pageName": "06_code_similarity",
+      "url": "https://nandha-leetcode.duckdns.org/#/code-similarity",
+      "h1": "CONTEST CODE SIMILARITY AUDIT",
+      "textLen": 6870,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 5214,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 6870
+      }
+    },
+    {
+      "pageName": "07_growth",
+      "url": "https://nandha-leetcode.duckdns.org/#/growth",
+      "h1": "Growth Intelligence & Time Machine",
+      "textLen": 877,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 1151,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 1025
+      }
+    },
+    {
+      "pageName": "08_students",
+      "url": "https://nandha-leetcode.duckdns.org/#/students",
+      "h1": "Student Master Directory",
+      "textLen": 5173,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 3848,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 5173
+      }
+    },
+    {
+      "pageName": "08b_student_profile",
+      "url": "https://nandha-leetcode.duckdns.org/#/students",
+      "h1": "Student Master Directory",
+      "textLen": 6403,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 3848,
+      "errorsVisible": []
+    },
+    {
+      "pageName": "09_compare",
+      "url": "https://nandha-leetcode.duckdns.org/#/compare",
+      "h1": "STUDENT VERSUS ARENA",
+      "textLen": 1535,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 2334,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 1396
+      }
+    },
+    {
+      "pageName": "10_hr_candidate_finder",
+      "url": "https://nandha-leetcode.duckdns.org/#/hr-candidate-finder",
+      "h1": "Placement & Hiring Portal",
+      "textLen": 1050,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 1080,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 164
+      }
+    },
+    {
+      "pageName": "11_reports",
+      "url": "https://nandha-leetcode.duckdns.org/#/reports",
+      "h1": "REPORTS & EXPORT CENTER",
+      "textLen": 714,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 1080,
+      "errorsVisible": [],
+      "readyState": {
+        "ready": true,
+        "len": 692
+      }
+    },
+    {
+      "pageName": "12_system_health",
+      "url": "https://nandha-leetcode.duckdns.org/#/system-health",
+      "h1": "NANDHA INSTITUTIONAL OPERATIONS CENTER",
+      "textLen": 5155,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 2300,
+      "errorsVisible": [
+        "REPORTS\nJust now\nCoordinator Weekly Performance Ready\n\nCoordinator Weekly Performance Report generated successfully."
+      ],
+      "readyState": {
+        "ready": true,
+        "len": 2144
+      }
+    },
+    {
+      "pageName": "13_public_kiosk",
+      "url": "https://nandha-leetcode.duckdns.org/#/public",
+      "h1": "",
+      "textLen": 281,
+      "brokenImgs": [],
+      "hasOverflowX": false,
+      "scrollHeight": 1080,
+      "errorsVisible": [
+        "REPORTS\nJust now\nCoordinator Weekly Performance Ready\n\nCoordinator Weekly Performance Report generated successfully."
+      ],
+      "readyState": {
+        "ready": true,
+        "len": 281
+      }
+    }
+  ],
+  "rects": {
+    "loginUser": {
+      "selector": "#userId",
+      "x": 1180,
+      "y": 435,
+      "width": 480,
+      "height": 52,
+      "cx": 1420,
+      "cy": 461
+    },
+    "loginPass": {
+      "selector": "#password",
+      "x": 1180,
+      "y": 533,
+      "width": 480,
+      "height": 52,
+      "cx": 1420,
+      "cy": 559
+    },
+    "loginBtn": {
+      "selector": "#loginForm button[type=\"submit\"]",
+      "x": 1180,
+      "y": 666,
+      "width": 480,
+      "height": 52,
+      "cx": 1420,
+      "cy": 692
+    },
+    "dashNavMenu": {
+      "selector": "[data-tour=\"menu\"]",
+      "x": 33,
+      "y": 9,
+      "width": 41,
+      "height": 41,
+      "cx": 54,
+      "cy": 30
+    },
+    "dashNavSearch": {
+      "selector": "[data-tour=\"search\"]",
+      "x": 1267,
+      "y": 9,
+      "width": 149,
+      "height": 41,
+      "cx": 1342,
+      "cy": 30
+    },
+    "dashDeptCard": {
+      "selector": "button:has-text(\"Inspect Staff Matrix\")",
+      "x": 67,
+      "y": 659,
+      "width": 434,
+      "height": 299,
+      "cx": 284,
+      "cy": 808
+    },
+    "contestTab": {
+      "selector": "button:has-text(\"Session Analytics & Student Roster Matrix\")",
+      "x": 963,
+      "y": 252,
+      "width": 917,
+      "height": 41,
+      "cx": 1421,
+      "cy": 273
+    },
+    "simViewCodeBtn": {
+      "selector": "button:has-text(\"Inspect Code\")",
+      "x": 1562,
+      "y": 196,
+      "width": 121,
+      "height": 31,
+      "cx": 1622,
+      "cy": 211
+    },
+    "growth30dBtn": {
+      "selector": "button:has-text(\"Last 30 Days\")",
+      "x": 238,
+      "y": 292,
+      "width": 108,
+      "height": 38,
+      "cx": 292,
+      "cy": 311
+    },
+    "studentViewBtn": {
+      "selector": "button[title=\"View\"]",
+      "x": 1728,
+      "y": 460,
+      "width": 29,
+      "height": 29,
+      "cx": 1742,
+      "cy": 474
+    },
+    "reportPreviewBtn": {
+      "selector": "button:has-text(\"Generate Preview\")",
+      "x": 1690,
+      "y": 626,
+      "width": 172,
+      "height": 41,
+      "cx": 1775,
+      "cy": 647
+    },
+    "sysExpandBtn": {
+      "selector": "button:has-text(\"Expand Nodes\")",
+      "x": 1700,
+      "y": 356,
+      "width": 165,
+      "height": 40,
+      "cx": 1783,
+      "cy": 376
+    }
+  },
+  "errors": {
+    "console": [],
+    "page": []
+  }
+}
