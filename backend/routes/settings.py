@@ -119,7 +119,13 @@ def get_admin_settings(request: Request, db: Session = Depends(get_db)):
     current_user = get_current_user_optional(request, db)
 
     rows = db.query(AdminSettingsModel).all()
-    settings_dict = {str(row.key): str(row.value) for row in rows if row.key is not None and row.value is not None}
+    settings_dict = {
+        str(row.key): str(row.value)
+        for row in rows
+        if row.key is not None
+        and row.value is not None
+        and not str(row.key).startswith(("device_biometric_", "device_bio_revoked_before_"))
+    }
     
     merged = dict(DEFAULT_SYSTEM_SETTINGS)
     merged.update(settings_dict)

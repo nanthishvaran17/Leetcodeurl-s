@@ -1665,7 +1665,52 @@ def run_migrations():
             except Exception as _seq_err:
                 print(f"[DB Migration] Sequence sync note: {_seq_err}")
 
+    _retire_legacy_face_biometrics()
+
 # Migrations are deferred to FastAPI lifespan in main.py to prevent blocking port binding.
+def _retire_legacy_face_biometrics() -> None:
+    """
+    Security remediation: purge all stored numeric face descriptors, disable
+    deprecated Face ID flags, and revoke any active sessions for previously
+    enrolled accounts so stale tokens issued via Face ID cannot persist.
+    """
+    import datetime as _dt
+    try:
+        from sqlalchemy import or_
+        from backend.models import User, AdminSession
+        db = SessionLocal()
+        try:
+            affected = db.query(User.id).filter(
+                or_(
+                    User.face_id_enabled == True,
+                    User.face_descriptor.isnot(None),
+                    User.face_enrolled_at.isnot(None),
+                )
+            ).all()
+            affected_ids = [row[0] for row in affected]
+            if not affected_ids:
+                return
+            now = _dt.datetime.now(_dt.timezone.utc)
+            revoked = (
+                db.query(AdminSession)
+                .filter(AdminSession.user_id.in_(affected_ids), AdminSession.revoked_at.is_(None))
+                .update({"revoked_at": now}, synchronize_session=False)
+            )
+            db.query(User).filter(User.id.in_(affected_ids)).update(
+                {"face_id_enabled": False, "face_descriptor": None, "face_enrolled_at": None},
+                synchronize_session=False,
+            )
+            db.commit()
+            print(f"[DB Security] Purged legacy face descriptors for {len(affected_ids)} user(s) and revoked {revoked} active session(s).")
+        except Exception as _face_err:
+            db.rollback()
+            print(f"[DB Security Note] Legacy face descriptor purge skipped: {_face_err}")
+        finally:
+            db.close()
+    except Exception as _outer_err:
+        print(f"[DB Security Note] Could not run legacy face purge: {_outer_err}")
+
+
 if __name__ == "__main__":
     print("[DB] Running migrations manually...")
     run_migrations()

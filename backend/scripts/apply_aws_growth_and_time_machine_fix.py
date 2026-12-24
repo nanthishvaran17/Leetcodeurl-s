@@ -147,15 +147,24 @@ def run_fix():
         print("\n[STEP 4] Verifying Growth Intelligence telemetry output...")
         from backend.routes.history import get_college_delta, get_top_improvers
 
+        def _fmt_top_improver(rows) -> str:
+            if not rows:
+                return "     No improvers found"
+            top = rows[0]
+            t_name = top.get("name") if isinstance(top, dict) else getattr(top, "name", "—")
+            t_reg = top.get("reg_no") if isinstance(top, dict) else getattr(top, "reg_no", "—")
+            t_delta = top.get("delta_solved") if isinstance(top, dict) else getattr(top, "delta_solved", 0)
+            return f"     Top Improver:  {t_name} ({t_reg}) with +{t_delta} solves"
+
         d7 = get_college_delta("7d", "CSE(CS)", None, None, None, db, None)
         imp7 = get_top_improvers("7d", "CSE(CS)", None, None, None, 5, db, None)
         print(f"  -> 7-Day Window:  Total Solved Delta = {d7.get('delta_total')} | Active Solvers = {d7.get('active_solvers')}")
-        print(f"     Top Improver:  {imp7[0].name} ({imp7[0].reg_no}) with +{imp7[0].delta_solved} solves" if imp7 else "     No improvers found")
+        print(_fmt_top_improver(imp7))
 
         d30 = get_college_delta("30d", "CSE(CS)", None, None, None, db, None)
         imp30 = get_top_improvers("30d", "CSE(CS)", None, None, None, 5, db, None)
         print(f"  -> 30-Day Window: Total Solved Delta = {d30.get('delta_total')} | Active Solvers = {d30.get('active_solvers')}")
-        print(f"     Top Improver:  {imp30[0].name} ({imp30[0].reg_no}) with +{imp30[0].delta_solved} solves" if imp30 else "     No improvers found")
+        print(_fmt_top_improver(imp30))
 
         print("\n" + "=" * 70)
         print("SUCCESS! AWS EC2 PRODUCTION BACKEND IS 100% OPERATIONAL & VERIFIED.")

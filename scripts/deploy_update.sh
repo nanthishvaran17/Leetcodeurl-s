@@ -13,6 +13,10 @@ else
 fi
 
 echo "1. Pulling latest Git changes..."
+if [ ! -w ".git/objects" ] || [ -n "$(find .git -not -user "$(id -u)" -print -quit 2>/dev/null)" ]; then
+    echo "Repairing .git ownership for $(id -un)..."
+    sudo chown -R "$(id -un):$(id -gn)" .git
+fi
 git fetch origin && git reset --hard origin/main
 
 echo "2. Updating Python backend dependencies & migrations..."
@@ -28,21 +32,19 @@ if command -v pip >/dev/null 2>&1; then
     pip install -r requirements.txt --break-system-packages --quiet 2>/dev/null || pip install -r requirements.txt --quiet 2>/dev/null || true
 fi
 
-# Run automated schema migrations
+# Run automated schema & security migrations
 python3 -c "
 try:
     from backend.migrate_db import run_db_migrations
     run_db_migrations()
-    print('Database schema migrations verified.')
 except Exception as e:
-    print(f'Migration note: {e}')
-" || python -c "
+    print(f'migrate_db note: {e}')
 try:
-    from backend.migrate_db import run_db_migrations
-    run_db_migrations()
+    from backend.database import run_migrations
+    run_migrations()
     print('Database schema migrations verified.')
 except Exception as e:
-    print(f'Migration note: {e}')
+    print(f'run_migrations note: {e}')
 " || true
 
 # Run automated Growth Intelligence & Time Machine snapshot fix

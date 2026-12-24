@@ -72,9 +72,14 @@ FORBIDDEN_FILES = {
 FORBIDDEN_EXTENSIONS = {".env", ".db", ".sqlite", ".sqlite3", ".key", ".pem", ".pfx", ".p12"}
 
 def get_safe_path(requested_path: str) -> str:
-    # Ensure the requested path is within the project root
-    safe_path = os.path.abspath(os.path.join(PROJECT_ROOT, requested_path))
-    if not safe_path.startswith(PROJECT_ROOT):
+    # Ensure the requested path resolves strictly inside PROJECT_ROOT (prevent sibling prefix bypass & symlinks)
+    real_root = os.path.realpath(PROJECT_ROOT)
+    safe_path = os.path.realpath(os.path.join(real_root, requested_path))
+    try:
+        inside = os.path.commonpath([real_root, safe_path]) == real_root
+    except ValueError:
+        inside = False
+    if not inside:
         raise HTTPException(status_code=403, detail="Access denied")
         
     base = os.path.basename(safe_path).lower()

@@ -507,6 +507,17 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
         cache_key = f"auth_res_{raw_token}"
         cached_payload = cache.get(cache_key)
         if cached_payload:
+            cached_sid = cached_payload.get("sid")
+            if cached_sid:
+                revoked_row = db.query(AdminSession.revoked_at).filter(
+                    AdminSession.session_id == cached_sid
+                ).first()
+                if revoked_row is not None and revoked_row[0] is not None:
+                    try:
+                        cache.delete(cache_key)
+                    except Exception:
+                        pass
+                    return None
             if cached_payload["type"] == "User":
                 user = db.query(User).filter(User.id == cached_payload["id"], User.is_active == True).first()
                 if not user:
@@ -534,6 +545,16 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
             # 1. Try local app secret JWT
             try:
                 payload = jwt.decode(raw_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+                # Strict JWT purpose isolation: reject special-purpose tokens (2fa_challenge, password_reset, account_setup, etc.)
+                if payload.get("purpose") not in (None, "access"):
+                    return None
+                sid_claim: Optional[str] = payload.get("sid")
+                if sid_claim:
+                    revoked_row = db.query(AdminSession.revoked_at).filter(
+                        AdminSession.session_id == sid_claim
+                    ).first()
+                    if revoked_row is not None and revoked_row[0] is not None:
+                        return None
                 username: Optional[str] = payload.get("sub")
                 email_claim: Optional[str] = payload.get("email")
                 role_claim: Optional[str] = payload.get("role")
@@ -557,13 +578,16 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
                             "email": user.email,
                             "role": user.role,
                             "department_id": getattr(user, "department_id", None),
-                            "override_role": role_claim
+                            "override_role": role_claim,
+                            "sid": sid_claim,
                         }, ttl_seconds=300, tags=[f"user_auth_{user.id}"])
                         return user
                     if payload.get("role") in ["Student", "student"]:
                         st = db.query(Student).filter(
                             or_(Student.username == username, Student.email == email_claim)
                         ).first()
+                        if st and not getattr(st, "is_active", True):
+                            return None
                         mock_user = User(
                             id=st.id if st else 0,
                             username=username or (st.username if st else "student"),
@@ -1008,6 +1032,8 @@ def verify_otp(req: VerifyOtpRequest, request: Request, response: Response, db: 
     if not user:
         student = db.query(Student).filter(Student.email.ilike(clean_email)).first()
         if student:
+            if not getattr(student, "is_active", True):
+                raise HTTPException(status_code=403, detail="Access denied: Student account is inactive.")
             s_token = create_access_token(data={"sub": student.email, "role": "Student", "email": student.email})
             dept_scope = _get_user_dept_scope(db, student if hasattr(student, "role") else None)
             return {
@@ -1298,6 +1324,7 @@ def exchange_google_auth_code(payload: ExchangeGoogleAuthCodeRequest, request: R
     Exchanges a single-use PKCE Authorization Code + Code Verifier for an authenticated JWT session.
     Validates SHA-256(code_verifier) == code_challenge and state match.
     """
+    validate_csrf_origin(request)
     code = (payload.code or "").strip()
     code_verifier = (payload.code_verifier or "").strip()
     state = (payload.state or "").strip()
@@ -1770,6 +1797,7 @@ def update_user_profile(
             raise HTTPException(status_code=400, detail="New password must be at least 8 characters long.")
         user.hashed_password = get_password_hash(payload.new_password)  # type: ignore
         user.require_password_change = False  # type: ignore
+        _revoke_user_device_biometrics(db, int(user.id))
         password_changed = True
         password_len = len(payload.new_password)
 
@@ -2016,7 +2044,18 @@ def test_admin_email_delivery(
 # FORGOT PASSWORD FLOW
 # =========================================================================
 
-def _resolve_and_verify_dob(clean_ident: str, dob_clean: str, db: Session):
+def _resolve_and_verify_dob(clean_ident: str, dob_clean: str, db: Session, request: Optional[Request] = None):
+    client_ip = get_real_client_ip(request) if request else "unknown"
+    if request:
+        check_ip_login_lockout(client_ip)
+        rate_key = f"dob_{client_ip}:{clean_ident}"
+        now_ts = time.time()
+        if rate_key in _login_attempts:
+            _login_attempts[rate_key] = [t for t in _login_attempts[rate_key] if now_ts - t < 300]
+            if len(_login_attempts[rate_key]) >= 10:
+                raise HTTPException(status_code=429, detail="Too many verification attempts. Please wait 5 minutes before trying again.")
+        _login_attempts.setdefault(rate_key, []).append(now_ts)
+
     if not clean_ident:
         raise HTTPException(status_code=400, detail="Please enter your Staff ID or registered institutional email.")
     if not dob_clean:
@@ -2080,23 +2119,37 @@ def _resolve_and_verify_dob(clean_ident: str, dob_clean: str, db: Session):
                         break
 
     if not user and not student:
+        if request:
+            record_failed_login_attempt(client_ip, clean_ident)
         raise HTTPException(status_code=400, detail="Account not found. Please verify your Staff ID or registered institutional email.")
 
     entity = user if user else student
     if not getattr(entity, "is_active", True):
         raise HTTPException(status_code=400, detail="Account is inactive. Please contact the administrator.")
 
-    # 3. Check or record Date of Birth
+    # Privileged governance/admin roles must reset password via Email OTP, never static Date of Birth alone
+    _privileged_dob_blocked_roles = {
+        "admin", "super admin", "superadmin", "super_admin", "administrator",
+        "principal", "management", "hod", "department hod", "department_hod",
+    }
+    user_role_clean = str(getattr(user, "role", "") or "").strip().lower() if user else ""
     is_admin_or_privileged = (
-        (user is not None and str(getattr(user, "role", "") or "").strip().lower() != "student")
+        user_role_clean in _privileged_dob_blocked_roles
         or clean_ident in ("admin", "nanthishvaran17", "nanthishvaran17@gmail.com")
     )
+    if is_admin_or_privileged:
+        raise HTTPException(
+            status_code=403,
+            detail="Privileged institutional accounts must verify identity via Email OTP rather than Date of Birth."
+        )
 
     if hasattr(entity, "date_of_birth") and entity.date_of_birth:
         entity_dob = entity.date_of_birth
         if isinstance(entity_dob, _dt.datetime):
             entity_dob = entity_dob.date()
         if str(entity_dob)[:10] != str(dob_parsed)[:10]:
+            if request:
+                record_failed_login_attempt(client_ip, clean_ident)
             raise HTTPException(status_code=400, detail="Date of Birth does not match our records for this account.")
     else:
         raise HTTPException(
@@ -2128,12 +2181,13 @@ def _resolve_and_verify_dob(clean_ident: str, dob_clean: str, db: Session):
             db.commit()
             db.refresh(user)
 
-    # 5. Issue secure signed reset token
+    # 5. Issue single-use signed reset token
     reset_payload = {
         "sub": str(user.id),
         "username": user.username,
         "email": user.email,
         "purpose": "password_reset",
+        "jti": secrets.token_hex(16),
         "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=20)
     }
     reset_token = jwt.encode(reset_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -2149,10 +2203,11 @@ def _resolve_and_verify_dob(clean_ident: str, dob_clean: str, db: Session):
 
 
 @router.post("/forgot-password/verify-dob")
-def forgot_password_verify_dob(req: VerifyDobRequest, db: Session = Depends(get_db)):
+def forgot_password_verify_dob(req: VerifyDobRequest, request: Request, db: Session = Depends(get_db)):
+    validate_csrf_origin(request)
     clean_ident = (req.identifier or req.name or req.institutional_id or req.email or "").strip().lower()
     clean_dob = (req.date_of_birth or "").strip()
-    return _resolve_and_verify_dob(clean_ident, clean_dob, db)
+    return _resolve_and_verify_dob(clean_ident, clean_dob, db, request=request)
 
 
 from backend.schemas import ForgotPasswordRequest, ForgotPasswordVerifyRequest
@@ -2167,7 +2222,7 @@ async def forgot_password_request(req: ForgotPasswordRequest, request: Request, 
     # If called from the unified identifier+DOB flow without separate email+institutional_id,
     # delegate to _resolve_and_verify_dob.
     if ident_clean and not (email_clean and inst_id_clean):
-        return _resolve_and_verify_dob(ident_clean, dob_clean, db)
+        return _resolve_and_verify_dob(ident_clean, dob_clean, db, request=request)
 
     if not email_clean or not inst_id_clean:
         raise HTTPException(status_code=400, detail="Please enter your Institutional ID/Username and Email.")
@@ -2309,6 +2364,7 @@ def forgot_password_verify(req: ForgotPasswordVerifyRequest, db: Session = Depen
         "sub": str(otp_rec.user_id),
         "email": email_clean,
         "purpose": "password_reset",
+        "jti": secrets.token_hex(16),
         "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=20)
     }
     reset_token = jwt.encode(reset_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -2316,7 +2372,8 @@ def forgot_password_verify(req: ForgotPasswordVerifyRequest, db: Session = Depen
 
 
 @router.post("/forgot-password/reset")
-def forgot_password_reset(req: ResetPasswordSubmitRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def forgot_password_reset(req: ResetPasswordSubmitRequest, request: Request, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    validate_csrf_origin(request)
     email_clean = (req.email or "").strip().lower()
     reset_token = (req.reset_token or req.otp or "").strip()
     
@@ -2329,7 +2386,19 @@ def forgot_password_reset(req: ResetPasswordSubmitRequest, background_tasks: Bac
         sub_val = payload.get("sub")
         if sub_val is None:
             raise HTTPException(status_code=401, detail="Invalid token subject.")
+        jti_val = payload.get("jti")
+        if jti_val:
+            try:
+                from backend.cache import cache as _reset_cache
+                if _reset_cache.get(f"used_reset_jti_{jti_val}"):
+                    raise HTTPException(status_code=401, detail="Reset token has already been used.")
+            except HTTPException:
+                raise
+            except Exception:
+                pass
         user_id = int(str(sub_val))
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid or expired reset token. Please verify your details again.")
 
@@ -2354,7 +2423,14 @@ def forgot_password_reset(req: ResetPasswordSubmitRequest, background_tasks: Bac
         )
     except Exception:
         pass
+    _revoke_user_device_biometrics(db, int(user.id))
     db.commit()
+    if payload.get("jti"):
+        try:
+            from backend.cache import cache as _reset_cache
+            _reset_cache.set(f"used_reset_jti_{payload['jti']}", True, ttl_seconds=1800)
+        except Exception:
+            pass
     try:
         from backend.cache import cache
         cache.invalidate_tag(f"user_auth_{user.id}")
@@ -2575,8 +2651,9 @@ def admin_terminate_staff_sessions(
         AdminSession.revoked_at.is_(None)
     ).update({"revoked_at": now}, synchronize_session=False)
 
-    # Force re-authentication flag
+    # Force re-authentication flag and invalidate device biometric keys
     setattr(staff_user, "require_password_change", True)
+    _revoke_user_device_biometrics(db, int(staff_user.id))
     
     # Flush auth resolution cache
     try:
@@ -2929,6 +3006,7 @@ def revoke_all_other_sessions(request: Request, db: Session = Depends(get_db)):
         revoked_count += 1
         
     if revoked_count > 0:
+        _revoke_user_device_biometrics(db, int(user.id))
         db.commit()
         
     return {"success": True, "message": f"Revoked {revoked_count} other sessions."}
@@ -2984,6 +3062,7 @@ _admin_otp_store = {}
 
 @router.post("/admin-login")
 def admin_login_init(login_data: UserLogin, request: Request, response: Response, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    validate_csrf_origin(request)
     client_ip = get_real_client_ip(request)
     check_ip_login_lockout(client_ip)
     clean_user_key = (login_data.username or "").strip().lower()
@@ -3344,62 +3423,6 @@ async def passkey_register_verify(request: Request, db: Session = Depends(get_db
         return {"success": False, "message": f"Passkey verification failed: {str(e)}"}
 
 
-def _calculate_vector_similarity(v1: list, v2) -> float:
-    """Calculates cosine similarity between numeric vectors or multi-anchor set."""
-    try:
-        import math
-        if not v1 or not v2:
-            return 0.0
-        
-        # Support dict format: {"primary": [...], "anchors": [[...], ...]}
-        if isinstance(v2, dict):
-            anchors = v2.get("anchors") or ([v2.get("primary")] if v2.get("primary") else [])
-            if anchors:
-                best = 0.0
-                for a in anchors:
-                    if a:
-                        score = _calculate_vector_similarity(v1, a)
-                        if score > best:
-                            best = score
-                return best
-
-        # Support list of anchors: [[...], [...]]
-        if isinstance(v2, list) and len(v2) > 0 and isinstance(v2[0], list):
-            best = 0.0
-            for a in v2:
-                score = _calculate_vector_similarity(v1, a)
-                if score > best:
-                    best = score
-            return best
-
-        if len(v1) != len(v2):
-            min_len = min(len(v1), len(v2))
-            v1 = v1[:min_len]
-            v2 = v2[:min_len]
-        
-        dot = sum(float(a) * float(b) for a, b in zip(v1, v2))
-        norm1 = math.sqrt(sum(float(a) * float(a) for a in v1))
-        norm2 = math.sqrt(sum(float(b) * float(b) for b in v2))
-        if norm1 == 0 or norm2 == 0:
-            return 0.0
-        return float(dot / (norm1 * norm2))
-    except Exception:
-        return 0.0
-
-
-def _similarity_to_confidence_percentage(similarity: float, min_thresh: float = 0.58, target_thresh: float = 0.72) -> float:
-    """Maps raw cosine similarity to human-calibrated biometric accuracy confidence percentage (0-100%)."""
-    if similarity <= 0.40:
-        return max(5.0, round(similarity * 50.0, 1))
-    if similarity < min_thresh:
-        ratio = (similarity - 0.40) / (min_thresh - 0.40)
-        return round(20.0 + ratio * 38.0, 1)
-    # Passed threshold: scale smoothly between 88.5% and 99.8%
-    ratio = min(1.0, (similarity - min_thresh) / (target_thresh - min_thresh))
-    pct = 88.5 + (ratio * 11.3)
-    return round(min(99.8, pct), 1)
-
-
 @router.post("/passkey/login-options")
 def passkey_login_options(request: Request, body: dict = Body(default={}), db: Session = Depends(get_db)):
     """
@@ -3461,6 +3484,10 @@ async def passkey_login_verify(request: Request, response: Response, db: Session
     from backend.models import UserPasskey
     from backend.cache import cache
 
+    validate_csrf_origin(request)
+    client_ip = get_real_client_ip(request)
+    check_ip_login_lockout(client_ip)
+
     try:
         body = await request.json()
     except Exception:
@@ -3477,13 +3504,16 @@ async def passkey_login_verify(request: Request, response: Response, db: Session
 
     passkey = db.query(UserPasskey).filter(UserPasskey.credential_id == credential_id_input).first()
     if not passkey:
+        record_failed_login_attempt(client_ip, "passkey")
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Passkey not recognized. Please sign in with password or register this passkey.")
 
-    user = db.query(User).filter(User.id == passkey.user_id).first()
+    user = db.query(User).filter(User.id == passkey.user_id, User.is_active == True).first()
     if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User associated with passkey not found.")
+        record_failed_login_attempt(client_ip, "passkey")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account associated with passkey is inactive or not found.")
 
     challenge_to_verify = user.webauthn_challenge
+    used_cache_challenge = False
     if not challenge_to_verify:
         client_data_raw = credential_data.get("response", {}).get("clientDataJSON") if isinstance(credential_data, dict) else None
         if client_data_raw:
@@ -3495,6 +3525,7 @@ async def passkey_login_verify(request: Request, response: Response, db: Session
                 challenge_in_client = client_data_decoded.get("challenge")
                 if challenge_in_client and cache.get(f"webauthn_challenge_{challenge_in_client}"):
                     challenge_to_verify = challenge_in_client
+                    used_cache_challenge = True
             except Exception:
                 pass
 
@@ -3517,9 +3548,17 @@ async def passkey_login_verify(request: Request, response: Response, db: Session
             require_user_verification=False,
         )
 
+        # Single-use challenge enforcement
+        if used_cache_challenge or challenge_to_verify:
+            try:
+                cache.delete(f"webauthn_challenge_{challenge_to_verify}")
+            except Exception:
+                pass
+
         setattr(passkey, "sign_count", verification.new_sign_count)
         user.webauthn_challenge = None  # type: ignore
         db.commit()
+        record_successful_login(client_ip)
 
         _record_user_login(db, user, request)
 
@@ -3558,190 +3597,110 @@ async def passkey_login_verify(request: Request, response: Response, db: Session
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# FACE ID BIOMETRIC AUTHENTICATION ENDPOINTS
+# RETIRED FACE ID BIOMETRIC ENDPOINTS (Replaced by FIDO2 / WebAuthn Passkeys)
 # ─────────────────────────────────────────────────────────────────────────────
+
+_FACE_ID_RETIRED_MSG = (
+    "Descriptor-based Face ID authentication has been disabled for security. "
+    "Please sign in using WebAuthn Passkey (device Face ID / Fingerprint), Email OTP, or Password."
+)
+
 
 @router.get("/face/status")
 def get_face_status(request: Request, db: Session = Depends(get_db)):
-    """Check if the currently authenticated user has Face ID enabled."""
+    """Reports Face ID descriptor authentication status (permanently retired)."""
     current_user = get_current_user_from_request(request, db)
     if not current_user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
     return {
         "success": True,
-        "face_id_enabled": bool(getattr(current_user, "face_id_enabled", False)),
-        "face_enrolled_at": getattr(current_user, "face_enrolled_at", None),
+        "face_id_enabled": False,
+        "face_enrolled_at": None,
+        "retired": True,
     }
 
 
 @router.post("/face/enroll")
 async def enroll_face(request: Request, db: Session = Depends(get_db)):
-    """Enrolls facial biometric descriptor for the current user."""
+    """Permanently retired: client-submitted numeric descriptors cannot be enrolled."""
     current_user = get_current_user_from_request(request, db)
     if not current_user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
-
-    body = await request.json()
-    descriptor = body.get("descriptor")
-    anchors = body.get("anchors")
-    if not descriptor or not isinstance(descriptor, list) or len(descriptor) < 32:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid facial biometric descriptor. Please align your face inside the camera guide.")
-
-    # Store multi-anchor cluster for maximum true-positive matching accuracy
-    stored_payload = {
-        "primary": descriptor,
-        "anchors": anchors if (isinstance(anchors, list) and len(anchors) > 0) else [descriptor]
-    }
-
-    setattr(current_user, "face_descriptor", json.dumps(stored_payload))
-    setattr(current_user, "face_id_enabled", True)
-    setattr(current_user, "face_enrolled_at", datetime.datetime.now(datetime.timezone.utc))
-    db.commit()
-
-    logger.info(f"[FACE_ID] Face enrolled successfully for user {current_user.username} (ID: {current_user.id})")
-    return {
-        "success": True,
-        "message": "Face ID activated successfully! You can now use Face ID to sign in."
-    }
+    return JSONResponse(
+        status_code=status.HTTP_410_GONE,
+        content={"success": False, "detail": _FACE_ID_RETIRED_MSG, "message": _FACE_ID_RETIRED_MSG},
+    )
 
 
 @router.delete("/face/remove")
 def remove_face(request: Request, db: Session = Depends(get_db)):
-    """Disables and clears Face ID for the current user."""
+    """Clears any legacy Face ID descriptor data and revokes active sessions if present."""
     current_user = get_current_user_from_request(request, db)
     if not current_user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
 
+    had_legacy_face = bool(
+        getattr(current_user, "face_id_enabled", False)
+        or getattr(current_user, "face_descriptor", None)
+    )
     setattr(current_user, "face_id_enabled", False)
     setattr(current_user, "face_descriptor", None)
     setattr(current_user, "face_enrolled_at", None)
+    if had_legacy_face:
+        db.query(AdminSession).filter(
+            AdminSession.user_id == current_user.id,
+            AdminSession.revoked_at.is_(None),
+        ).update({"revoked_at": _utcnow()}, synchronize_session=False)
     db.commit()
 
-    logger.info(f"[FACE_ID] Face ID deactivated for user {current_user.username}")
+    logger.info(f"[FACE_ID] Legacy Face ID cleared for user {current_user.username}")
     return {"success": True, "message": "Face ID has been deactivated."}
 
 
 @router.post("/face/test-verify")
 async def test_face_verify(request: Request, db: Session = Depends(get_db)):
-    """Tests face descriptor match against current logged-in user."""
+    """Permanently retired: no vector matching or similarity percentages are exposed."""
     current_user = get_current_user_from_request(request, db)
     if not current_user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
-
-    if not getattr(current_user, "face_id_enabled", False) or not getattr(current_user, "face_descriptor", None):
-        return {"success": False, "match": False, "message": "Face ID is not enrolled for this account."}
-
-    body = await request.json()
-    descriptor = body.get("descriptor")
-    if not descriptor or not isinstance(descriptor, list):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid descriptor.")
-
-    try:
-        stored = json.loads(str(current_user.face_descriptor))
-        similarity = _calculate_vector_similarity(descriptor, stored)
-        # Match threshold 0.58 with multi-zone feature extraction ensures high true-positive accuracy
-        is_match = similarity >= 0.58
-        confidence = _similarity_to_confidence_percentage(similarity, min_thresh=0.58, target_thresh=0.72)
-        return {
-            "success": True,
-            "match": is_match,
-            "similarity": confidence,
-            "message": f"Face verified! {confidence}% match confidence." if is_match else f"Face did not match adequately ({confidence}%). Position clearly in good lighting."
-        }
-    except Exception as e:
-        return {"success": False, "match": False, "message": f"Comparison error: {str(e)}"}
+    return JSONResponse(
+        status_code=status.HTTP_410_GONE,
+        content={"success": False, "match": False, "detail": _FACE_ID_RETIRED_MSG, "message": _FACE_ID_RETIRED_MSG},
+    )
 
 
 @router.post("/face/login-verify")
 async def login_with_face(request: Request, response: Response, db: Session = Depends(get_db)):
-    """Authenticates a user via their facial biometric descriptor and issues JWT access tokens."""
-    body = await request.json()
-    descriptor = body.get("descriptor")
-    username_hint = (body.get("username") or "").strip().lower()
-
-    if not descriptor or not isinstance(descriptor, list) or len(descriptor) < 32:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Valid face descriptor required.")
-
-    best_user = None
-    best_score = -1.0
-
-    # For targeted user login with username, threshold 0.58; for discoverable login, threshold 0.65
-    match_threshold = 0.58 if username_hint else 0.65
-
-    if username_hint:
-        target_user = db.query(User).filter(
-            or_(func.lower(User.username) == username_hint, func.lower(User.email) == username_hint, func.lower(User.institutional_id) == username_hint)
-        ).first()
-        if not target_user or not getattr(target_user, "face_id_enabled", False) or not getattr(target_user, "face_descriptor", None):
-            return JSONResponse(status_code=400, content={"success": False, "message": "Face ID is not activated for this user ID. Please use password or activate Face ID in Profile Settings."})
-
-        try:
-            stored = json.loads(str(target_user.face_descriptor))
-            score = _calculate_vector_similarity(descriptor, stored)
-            if score >= match_threshold:
-                best_user = target_user
-                best_score = score
-            else:
-                best_score = score
-        except Exception:
-            pass
-    else:
-        candidates = db.query(User).filter(User.face_id_enabled == True, User.is_active == True).all()
-        for cand in candidates:
-            if not cand.face_descriptor:
-                continue
-            try:
-                stored = json.loads(str(cand.face_descriptor))
-                score = _calculate_vector_similarity(descriptor, stored)
-                if score > best_score:
-                    best_score = score
-                    best_user = cand
-            except Exception:
-                continue
-
-    if not best_user or best_score < match_threshold:
-        conf = _similarity_to_confidence_percentage(best_score, min_thresh=match_threshold, target_thresh=0.72)
-        return JSONResponse(status_code=401, content={
-            "success": False,
-            "message": f"Face not recognized (confidence: {conf}%). Please position your face clearly or use your password."
-        })
-
-    _record_user_login(db, best_user, request)
-    session_id, refresh_token_value = None, None
-    try:
-        refresh_token_value, session_id = create_server_admin_session(db, best_user, request, response)
-    except Exception:
-        db.rollback()
-
-    access_token = create_access_token(data={"sub": best_user.username, "role": best_user.role, "email": best_user.email, "user_id": best_user.id, **({"sid": session_id} if session_id else {})})
-    dept_scope = _get_user_dept_scope(db, best_user)
-
-    logger.info(f"[FACE_ID] Login successful for user {best_user.username} (confidence: {round(best_score * 100, 1)}%)")
-    return {
-        "success": True,
-        "access_token": access_token,
-        "token": access_token,
-        "refresh_token": refresh_token_value,
-        "token_type": "bearer",
-        "match_confidence": round(best_score * 100, 1),
-        "user": {
-            "id": best_user.id,
-            "username": best_user.username,
-            "full_name": getattr(best_user, "full_name", None) or best_user.username,
-            "email": best_user.email,
-            "role": best_user.role,
-            "department_id": best_user.department_id,
-            "section_id": best_user.section_id,
-            "require_password_change": getattr(best_user, "require_password_change", False),
-            "profile_photo": getattr(best_user, "profile_photo", None) or "",
-            **dept_scope
-        }
-    }
+    """Permanently retired: client-submitted face descriptors are rejected without scoring."""
+    return JSONResponse(
+        status_code=status.HTTP_410_GONE,
+        content={"success": False, "detail": _FACE_ID_RETIRED_MSG, "message": _FACE_ID_RETIRED_MSG},
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # MOBILE DEVICE BIOMETRIC QUICK LOGIN (NATIVE CAPACITOR)
 # ─────────────────────────────────────────────────────────────────────────────
+
+def _revoke_user_device_biometrics(db: Session, user_id: int) -> None:
+    """Marks all prior device biometric keys for `user_id` invalid immediately."""
+    from backend.cache import cache
+    from backend.models import AdminSettingsModel
+    revoked_ts = time.time()
+    rev_key = f"device_bio_revoked_before_{int(user_id)}"
+    try:
+        cache.set(rev_key, revoked_ts, ttl_seconds=86400 * 95)
+    except Exception:
+        pass
+    try:
+        row = db.query(AdminSettingsModel).filter(AdminSettingsModel.key == rev_key).first()
+        if row:
+            row.value = str(revoked_ts)  # type: ignore
+        else:
+            db.add(AdminSettingsModel(key=rev_key, value=str(revoked_ts)))
+    except Exception as _bio_rev_err:
+        logger.warning(f"[BIOMETRIC] Failed to persist biometric revocation epoch: {_bio_rev_err}")
+
 
 @router.post("/biometric/device-enroll")
 def enroll_device_biometric(request: Request, db: Session = Depends(get_db)):
@@ -3757,11 +3716,13 @@ def enroll_device_biometric(request: Request, db: Session = Depends(get_db)):
     device_key = secrets.token_urlsafe(48)
     key_hash = hashlib.sha256(device_key.encode("utf-8")).hexdigest()[:48]
     db_key = f"device_biometric_{key_hash}"
+    issued_at_ts = time.time()
     expires_iso = (_utcnow() + datetime.timedelta(days=90)).isoformat()
-    payload_str = json.dumps({"user_id": int(current_user.id), "expires_at": expires_iso})
+    payload_obj = {"user_id": int(current_user.id), "issued_at": issued_at_ts, "expires_at": expires_iso}
+    payload_str = json.dumps(payload_obj)
 
     try:
-        cache.set(f"device_biometric_{device_key}", current_user.id, ttl_seconds=86400 * 90)
+        cache.set(f"device_biometric_{key_hash}", payload_obj, ttl_seconds=86400 * 90)
     except Exception:
         pass
 
@@ -3789,20 +3750,30 @@ async def device_biometric_login(request: Request, response: Response, backgroun
     """Exchanges a validated device biometric key (verified by NativeBiometric) for an access token."""
     from backend.models import AdminSettingsModel
 
+    validate_csrf_origin(request)
+    client_ip = get_real_client_ip(request)
+    check_ip_login_lockout(client_ip)
+
     body = await request.json()
     device_key = (body.get("device_key") or "").strip()
     if not device_key:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Device biometric key missing.")
 
+    key_hash = hashlib.sha256(device_key.encode("utf-8")).hexdigest()[:48]
     user_id = None
+    issued_at_ts = 0.0
     try:
-        user_id = cache.get(f"device_biometric_{device_key}")
+        cached = cache.get(f"device_biometric_{key_hash}")
+        if isinstance(cached, dict):
+            user_id = cached.get("user_id")
+            issued_at_ts = float(cached.get("issued_at") or 0.0)
+        elif cached:
+            user_id = cached
     except Exception:
         pass
 
     if not user_id:
         try:
-            key_hash = hashlib.sha256(device_key.encode("utf-8")).hexdigest()[:48]
             row = db.query(AdminSettingsModel).filter(
                 AdminSettingsModel.key == f"device_biometric_{key_hash}"
             ).first()
@@ -3815,19 +3786,46 @@ async def device_biometric_login(request: Request, response: Response, backgroun
                 now_naive = _utcnow().replace(tzinfo=None) if _utcnow().tzinfo is not None else _utcnow()
                 if not exp_dt or exp_dt > now_naive:
                     user_id = parsed.get("user_id")
+                    issued_at_ts = float(parsed.get("issued_at") or 0.0)
                     try:
-                        cache.set(f"device_biometric_{device_key}", user_id, ttl_seconds=86400 * 90)
+                        cache.set(
+                            f"device_biometric_{key_hash}",
+                            {"user_id": user_id, "issued_at": issued_at_ts},
+                            ttl_seconds=86400 * 90,
+                        )
                     except Exception:
                         pass
         except Exception as db_err:
             logger.warning(f"[BIOMETRIC] DB lookup note for device-login: {db_err}")
 
+    if user_id:
+        rev_key = f"device_bio_revoked_before_{int(user_id)}"
+        revoked_before = None
+        try:
+            revoked_before = cache.get(rev_key)
+        except Exception:
+            pass
+        if revoked_before is None:
+            try:
+                rev_row = db.query(AdminSettingsModel).filter(AdminSettingsModel.key == rev_key).first()
+                if rev_row and rev_row.value:
+                    revoked_before = float(rev_row.value)
+                    cache.set(rev_key, revoked_before, ttl_seconds=86400 * 95)
+            except Exception:
+                pass
+        if revoked_before is not None and issued_at_ts <= float(revoked_before):
+            user_id = None
+
     if not user_id:
+        record_failed_login_attempt(client_ip, "device_biometric")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Biometric session expired. Please log in with password to re-enable biometric access.")
 
     user = db.query(User).filter(User.id == int(user_id), User.is_active == True).first()
     if not user:
+        record_failed_login_attempt(client_ip, "device_biometric")
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+
+    record_successful_login(client_ip)
 
     _record_user_login(db, user, request, commit=False)
     session_id, refresh_token_value = None, None
