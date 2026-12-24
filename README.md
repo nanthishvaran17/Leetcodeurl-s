@@ -74,13 +74,13 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
 <table>
   <tr>
     <td width="50%" align="center">
-      <b>Executive Analytics Command Center</b><br/>
-      <sub>Real-time leaderboards, KPIs &amp; department completion tracking</sub><br/><br/>
-      <img src="docs/assets/screenshots/snap_01_dashboard.png" alt="Executive Analytics Dashboard" width="100%" />
+      <b>Weekly Contest Intelligence Tracker</b><br/>
+      <sub>Real-time Weekly Contest 533 KPIs, department attendance &amp; forensic audit</sub><br/><br/>
+      <img src="docs/assets/screenshots/snap_01_weekly_tracker.png" alt="Weekly Contest Intelligence Tracker" width="100%" />
     </td>
     <td width="50%" align="center">
       <b>360° DSA Competency &amp; Forensic Profile</b><br/>
-      <sub>Topic skill radar, digital student pass &amp; contest progression</sub><br/><br/>
+      <sub>Topic skill radar, live contest arena &amp; competency breakdown</sub><br/><br/>
       <img src="docs/assets/screenshots/snap_02_radar_profile.png" alt="360 Student Forensic Profile" width="100%" />
     </td>
   </tr>
