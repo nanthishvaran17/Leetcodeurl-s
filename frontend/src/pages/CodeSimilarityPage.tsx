@@ -1057,10 +1057,10 @@ export const CodeSimilarityPage: React.FC = () => {
               <span className="w-6 h-6 rounded-lg bg-brand-50 dark:bg-brand-500/15 border border-brand-200/80 dark:border-brand-500/25 flex items-center justify-center shrink-0">
                 <Code2 size={13} className="text-brand-600 dark:text-brand-400" />
               </span>
-              <span className="truncate">Verbatim Codes</span>
+              <span className="truncate">All Solutions</span>
             </span>
             <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0 hidden min-[380px]:inline">
-              {!onlyRepeated ? 'All Active' : 'View All'}
+              {!onlyRepeated ? 'Showing All' : 'Include Unique'}
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-2">
@@ -1068,10 +1068,10 @@ export const CodeSimilarityPage: React.FC = () => {
           </div>
           <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
             {!onlyRepeated
-              ? 'Showing repeated + unique codes'
+              ? 'Repeated + unique answers'
               : stats.total_submissions !== stats.scoped_submissions
-                ? `${stats.total_submissions} institutional total`
-                : 'Tap to include unique codes'}
+                ? `${stats.total_submissions} total across campus`
+                : 'Repeated + unique student codes'}
           </div>
         </button>
 
@@ -1094,15 +1094,15 @@ export const CodeSimilarityPage: React.FC = () => {
               <span className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-500/25 flex items-center justify-center shrink-0">
                 <Layers size={13} className="text-rose-600 dark:text-rose-400" />
               </span>
-              <span className="truncate">Repeated Clusters</span>
+              <span className="truncate">Same Code Groups</span>
             </span>
-            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0 hidden min-[380px]:inline">Focus</span>
+            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0 hidden min-[380px]:inline">Repeated Only</span>
           </div>
           <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
             {stats.repeated_clusters}
           </div>
           <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-            {stats.exact_copy_clusters} exact • {stats.structural_clone_clusters} cloned
+            {stats.exact_copy_clusters} exact • {stats.structural_clone_clusters} cloned • {stats.near_match_clusters} similar
           </div>
         </button>
 
@@ -1120,7 +1120,7 @@ export const CodeSimilarityPage: React.FC = () => {
               <span className="w-6 h-6 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200/80 dark:border-sky-500/25 flex items-center justify-center shrink-0">
                 <Users size={13} className="text-sky-600 dark:text-sky-400" />
               </span>
-              <span className="truncate">Matched Students</span>
+              <span className="truncate">Students Flagged</span>
             </span>
             <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0 hidden min-[380px]:inline">
               {allClustersExpanded ? 'Collapse' : 'Expand All'}
@@ -1130,7 +1130,7 @@ export const CodeSimilarityPage: React.FC = () => {
             {stats.matched_students_count}
           </div>
           <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-            {allClustersExpanded ? 'All groups expanded below' : 'Tap to inspect all students'}
+            {allClustersExpanded ? 'Showing all student lists below' : 'Unique students in repeated groups'}
           </div>
         </button>
 
@@ -1151,7 +1151,7 @@ export const CodeSimilarityPage: React.FC = () => {
               <span className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-500/25 flex items-center justify-center shrink-0">
                 <MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-400" />
               </span>
-              <span className="truncate">Questions Raised</span>
+              <span className="truncate">Viva / Review Cases</span>
             </span>
             <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 shrink-0 hidden min-[380px]:inline">
               {reviewFilter === 'QUESTIONED' ? 'Filtered' : 'Filter'}
@@ -1161,7 +1161,7 @@ export const CodeSimilarityPage: React.FC = () => {
             {stats.questions_raised_count}
           </div>
           <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-            {reviewFilter === 'QUESTIONED' ? 'Tap again to show all' : 'Tap to filter flagged'}
+            {reviewFilter === 'QUESTIONED' ? 'Tap again to show all groups' : 'Students questioned or flagged'}
           </div>
         </button>
       </div>
@@ -1585,9 +1585,11 @@ export const CodeSimilarityPage: React.FC = () => {
                                     <span className={`text-xs font-mono tabular-nums whitespace-nowrap ${matchPctTextClass(st.similarity_pct)}`}>
                                       {st.similarity_pct}%
                                     </span>
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                                      <span className={`w-1.5 h-1.5 rounded-full ${langDotClass(st.lang || cluster.lang)}`} />
-                                      <span>{st.lang || cluster.lang}</span>
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-[10.5px] font-mono font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                                      {Math.min(4, Math.max(1, st.contest_languages?.length || 1))}/4
+                                    </span>
+                                    <span className="text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                                      {st.lang || cluster.lang}
                                     </span>
                                     {st.submission_id && (
                                       <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
@@ -1625,15 +1627,16 @@ export const CodeSimilarityPage: React.FC = () => {
                           })}
                         </div>
 
-                        {/* Desktop Table — Clean 7-Column Evidence Matrix */}
+                        {/* Desktop Table — Clean 8-Column Evidence Matrix */}
                         <div className="hidden sm:block rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#16191F] shadow-2xs overflow-x-auto stylish-scrollbar">
                           <table className="w-full text-left border-collapse text-xs">
                             <thead>
                               <tr className="bg-slate-50/95 dark:bg-[#0D1015] border-b border-slate-200/90 dark:border-white/[0.08] text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                 <th className="py-3 pl-4 pr-2 w-12 text-center whitespace-nowrap">S.No</th>
-                                <th className="py-3 px-3 min-w-[190px] text-left">Student</th>
+                                <th className="py-3 pl-5 pr-2 w-[205px] max-w-[220px] text-left">Student</th>
                                 <th className="py-3 px-3 text-center whitespace-nowrap">Dept / Year</th>
-                                <th className="py-3 px-3 min-w-[220px] text-left">Problem Solved</th>
+                                <th className="py-3 px-3 min-w-[200px] max-w-[250px] text-left">Problem Solved</th>
+                                <th className="py-3 px-3 text-center whitespace-nowrap">Contest Solved</th>
                                 <th className="py-3 px-3 text-center whitespace-nowrap">Language</th>
                                 <th className="py-3 px-3 text-center whitespace-nowrap">Match %</th>
                                 <th className="py-3 pl-3 pr-4 text-center whitespace-nowrap w-[1%]">Actions</th>
@@ -1642,6 +1645,10 @@ export const CodeSimilarityPage: React.FC = () => {
                             <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                               {visibleStudents.map((st, idx) => {
                                 const solvedLang = st.lang || cluster.lang;
+                                const solvedCount = Math.min(4, Math.max(1, st.contest_languages?.length || 1));
+                                const solvedTooltip = st.contest_languages?.length
+                                  ? `Solved ${st.contest_languages.map((q) => q.q_label).join(', ')} in this contest`
+                                  : `Solved ${cluster.question_label} in this contest`;
                                 const hasCustomReview = Boolean(st.review_status && st.review_status !== 'FLAGGED');
                                 const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
                                 return (
@@ -1649,7 +1656,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                     <td className="py-3.5 pl-4 pr-2 text-center font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                                       {idx + 1}
                                     </td>
-                                    <td className="py-3.5 px-3 max-w-[240px]">
+                                    <td className="py-3.5 pl-5 pr-2 w-[205px] max-w-[220px]">
                                       <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug truncate uppercase" title={st.name}>
                                         {st.name}
                                       </div>
@@ -1685,7 +1692,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                       <span className="text-slate-400 dark:text-slate-500 mx-1">/</span>
                                       <span className="font-semibold text-slate-600 dark:text-slate-300">{st.year}</span>
                                     </td>
-                                    <td className="py-3.5 px-3 min-w-[220px] max-w-[300px]">
+                                    <td className="py-3.5 px-3 min-w-[200px] max-w-[250px]">
                                       <div className="flex items-start gap-2 min-w-0">
                                         <span className="inline-flex px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/70 shrink-0 mt-0.5">
                                           {cluster.question_label}
@@ -1696,10 +1703,25 @@ export const CodeSimilarityPage: React.FC = () => {
                                       </div>
                                     </td>
                                     <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                                      <span
+                                        title={solvedTooltip}
+                                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-bold tabular-nums border ${
+                                          solvedCount >= 4
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/80'
+                                            : solvedCount === 3
+                                              ? 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/80'
+                                              : solvedCount === 2
+                                                ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80'
+                                                : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-white/[0.06] dark:text-slate-300 dark:border-white/10'
+                                        }`}
+                                      >
+                                        {solvedCount} / 4
+                                      </span>
+                                    </td>
+                                    <td className="py-3.5 px-3 text-center whitespace-nowrap">
                                       <div className="inline-flex flex-col items-center gap-0.5">
-                                        <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200">
-                                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${langDotClass(solvedLang)}`} />
-                                          <span>{solvedLang}</span>
+                                        <span className="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200">
+                                          {solvedLang}
                                         </span>
                                         {st.runtime_display && st.runtime_display !== '—' && (
                                           <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">

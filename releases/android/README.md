@@ -1,18 +1,23 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.9.3 (VersionCode 131)**  
-**Authoritative Live Sync:** December 23, 2026 (Play Store Ready & Campus Server Signed)  
+Latest Release: **v4.9.4 (VersionCode 132)**  
+**Authoritative Live Sync:** December 24, 2026 (Play Store Ready & Campus Server Signed)  
 
 ### Production Build Outputs:
-- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,664,653` bytes / `17.66 MB`, SHA-256: `EDA9EA8A6C37441F48F04ADEAD1B33DD69847F14812E95005DE19C0F27003C4A`)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,042,799` bytes / `16.04 MB`, SHA-256: `0E04B9B51FAED1FE24EAD924C41FD8D062AED52183BD870C29813F59B2CAE7FE`)
+- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,664,444` bytes / `17.66 MB`, SHA-256: `48CA51FDBF13968BAF161E0149CBCE3B80CD19DEED5B5D43AE47A484D9BC9E8D`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,042,528` bytes / `16.04 MB`, SHA-256: `3FB27D1C3FB4E15EFBE5024AF059E8F744E1E62FDEA5C3857AEE074DD4D9A108`)
 - **Direct Download Links:**
-  - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.3/Nandha-LeetCode-PlayStore-Release.aab)
-  - [Nandha_LeetCode_Intelligence_v4.9.3_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.3/Nandha_LeetCode_Intelligence_v4.9.3_latest.apk)
+  - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.4/Nandha-LeetCode-PlayStore-Release.aab)
+  - [Nandha_LeetCode_Intelligence_v4.9.4_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.4/Nandha_LeetCode_Intelligence_v4.9.4_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.9.3 (Latest Production — Build 131 Campus & Play Store Release)
+### Changelog v4.9.4 (Latest Production — Build 132 Campus & Play Store Release)
+- **🔍 Contest Code Similarity Page & Mobile Filter Drawer Polish (`CodeSimilarityPage.tsx`, `code_similarity_service.py`)**: Aligned the hero banner (`#0f1626 → #131b2e → #0b101d`), matte KPI tiles, `Problem Solved` + `Language` table columns, FastStudentRow-matched typography, single-screen wrapped code viewer, and swipeable mobile Filter Bottom Drawer with zero horizontal overflow across web & Android viewports.
+- **🔄 Full Version Sync Across Web, Backend & Android Endpoints (`package.json`, `vite.config.ts`, `build.gradle`, `backend/main.py`, `public.py`, `notifications.py`, `WhatsNewTourModal.tsx`, `AppUpdateNotifier.tsx`, `InstallAppPrompt.tsx`, `AppPreferencesTab.tsx`, `site.webmanifest`)**: Synchronized `v4.9.4` (Build `132`) across FastAPI health/OpenAPI metadata, Vite release telemetry, What's New spotlight cards, FCM/system notifications, and all documentation & release badges.
+- **📦 Signed Play Store AAB & Release APK v4.9.4 (Build 132)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled `assembleRelease` & `bundleRelease` (`targetSdkVersion 36`, `minSdkVersion 24`, `versionCode 132`, `versionName 4.9.4`, R8/ProGuard active, 0 native `.so` libs / 16 KB compliant), signed with `nandha-release-key.jks`, and synchronized across `releases/android/` (`Nandha_LeetCode_Intelligence_v4.9.4_latest.apk`, `Nandha-LeetCode-Tracker-Latest.apk`, `nandha-leetcode.apk`, `Nandha-LeetCode-PlayStore-Release.aab`, `Nandha-LeetCode-Tracker-PlayStore-Latest.aab`, `Nandha_LeetCode_Intelligence_v4.9.4_PlayStore.aab`), `frontend/public/`, `frontend/dist/`, and `/api/download/apk`.
+
+### Changelog v4.9.3 (Build 131 Milestone)
 - **🔍 Weekly Contest Code Similarity & Plagiarism Audit (`CodeSimilarityPage.tsx`, `code_similarity_service.py`, `code_similarity_exporter.py`, `code_similarity.py`, `models.py`, `role_access_registry.py`)**: Added `#/code-similarity` module to detect repeated & renamed-variable weekly contest code clusters (`Q1`–`Q4`), matched dark obsidian-navy hero header (`#0f1626 → #131b2e → #0b101d`) & matte KPI filter cards matching `ReportsPage` / `WeeklyContestPage`, official `CustomDropdown` + swipeable Mobile Filter Bottom Drawer (`<SwipeHandle />`, Reset & Apply), polished 9-column desktop evidence matrix aligned to website typography (`FastStudentRow` clean `Dept / Year`, dot-badged `Language`, color-weighted `Match %`, distinct calm `Needs Review` / semantic `Status` pill, monochrome `Solved Languages`, and `h-8` `Actions`), shared single-screen wrapped `NumberedCodeLines` code panes (`whitespace-pre-wrap` + `[overflow-wrap:anywhere]`, zero mobile right-edge clipping), 12-student per-cluster pagination, mobile tab-switched side-by-side submissions, viva questioning (`CodeSimilarityReview`), strict Role Access Control & mentor/HOD student scoping, and boxed NEC PDF & 2-sheet Excel evidence workbooks (`90–100%` / `80–90%`).
 - **🎨 Department Detail Drawer Matte Redesign (`DepartmentDetailDrawer.tsx`)**: Replaced purple/violet gradient headers, blurred blobs, rainbow filter pills, decorative sparkles icons, desktop drag handles, and duplicate engagement cards with a crisp matte light/dark architectural drawer featuring a solid cobalt icon badge, single-line mobile tab labels, distinct KPI cards (`Total Roster`, `Active Rate`, `Avg Solved`, `Contest Turnout`), unified mentor/mentee filters, and duplicate `"Year"` suffix deduplication.
 - **✨ Automatic What's New Update Cards (`WhatsNewTourModal.tsx`, `AppUpdateNotifier.tsx`, `public.py`, `vite.config.ts`)**: Upgraded the spotlight modal & build metadata pipeline to automatically surface the latest release highlights from `/api/public/whats-new` (and build-time fallback) once per deployed update revision across Web and Android APK.
