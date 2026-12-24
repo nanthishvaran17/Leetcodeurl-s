@@ -185,7 +185,8 @@ def test_code_similarity_clustering_rbac_reviews_and_exports():
             res_q = client.get("/api/code-similarity/analysis", params={"session_id": 50, "review_filter": "QUESTIONED"})
             assert res_q.status_code == 200
             assert res_q.json()["stats"]["repeated_clusters"] == 1
-            assert res_q.json()["clusters"][0]["students"][0]["question_note"] == "Explain loop in viva"
+            alice_q = next(s for s in res_q.json()["clusters"][0]["students"] if s["reg_no"] == "732224CC001")
+            assert alice_q["question_note"] == "Explain loop in viva"
 
             # Clearing review note & setting DISMISSED removes old note cleanly
             clr_rev = client.post(
@@ -194,7 +195,8 @@ def test_code_similarity_clustering_rbac_reviews_and_exports():
             )
             assert clr_rev.status_code == 200
             res_clr = client.get("/api/code-similarity/analysis", params={"session_id": 50})
-            assert res_clr.json()["clusters"][0]["students"][0]["question_note"] is None or res_clr.json()["clusters"][0]["students"][0]["question_note"] == ""
+            alice_clr = next(s for s in res_clr.json()["clusters"][0]["students"] if s["reg_no"] == "732224CC001")
+            assert alice_clr["question_note"] is None or alice_clr["question_note"] == ""
             res_q_empty = client.get("/api/code-similarity/analysis", params={"session_id": 50, "review_filter": "QUESTIONED"})
             assert res_q_empty.json()["stats"]["repeated_clusters"] == 0
 
@@ -457,6 +459,15 @@ class Solution {
         assert by_q[2]["match_type"] == "RENAMED_CLONE"
         assert by_q[2]["similarity_pct"] == 97.5
         assert 3 not in by_q
+
+        # Verify PDF renders cleanly for multi-cluster case too
+        from backend.exporters.code_similarity_exporter import export_code_similarity_pdf, _format_year_compact
+        assert _format_year_compact("3") == "III"
+        assert _format_year_compact("III Year") == "III"
+        assert _format_year_compact("2nd Year") == "II"
+        pdf_bytes = export_code_similarity_pdf(res, generated_by="Nanthish S (Admin)")
+        assert pdf_bytes[:4] == b"%PDF"
+        assert len(pdf_bytes) > 2000
     finally:
         invalidate_role_access_cache()
         db.close()

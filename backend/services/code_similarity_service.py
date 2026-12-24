@@ -426,15 +426,20 @@ def _match_dept_filter(student_dept: str, target_dept: Optional[str]) -> bool:
     return s == t
 
 
+def _normalize_year_display(raw_year: Any) -> str:
+    txt = str(raw_year or "").strip()
+    if not txt or txt in ("—", "-", "NONE", "None", "null"):
+        return "—"
+    cleaned = re.sub(r"\s*years?\b", "", txt, flags=re.IGNORECASE)
+    cleaned = re.sub(r"(?<=\d)(ST|ND|RD|TH)\b", "", cleaned, flags=re.IGNORECASE).strip().upper()
+    roman_map = {"1": "I", "2": "II", "3": "III", "4": "IV"}
+    return roman_map.get(cleaned, cleaned) or "—"
+
+
 def _match_year_filter(student_year: str, target_year: Optional[str]) -> bool:
     if not target_year or target_year.strip().upper() in ("", "ALL"):
         return True
-    t = target_year.strip().upper().replace("YEAR", "").strip()
-    s = (student_year or "").strip().upper().replace("YEAR", "").strip()
-    roman_map = {"1": "I", "2": "II", "3": "III", "4": "IV"}
-    t_norm = roman_map.get(t, t)
-    s_norm = roman_map.get(s, s)
-    return s_norm == t_norm
+    return _normalize_year_display(student_year) == _normalize_year_display(target_year)
 
 
 def _match_lang_filter(lang_display: str, lang_family: str, target_lang: Optional[str]) -> bool:
@@ -600,7 +605,7 @@ def analyze_session_code_similarity(
 
         dept_code = (dept_obj.code if dept_obj and dept_obj.code else None) or "GEN"
         dept_name = (dept_obj.name if dept_obj and dept_obj.name else None) or dept_code
-        year_val = (getattr(student, "year_level", None) or "").strip() or "—"
+        year_val = _normalize_year_display(getattr(student, "year_level", None))
 
         in_scope = True if allowed_ids is None else (student.id in allowed_ids)
         if in_scope:
@@ -839,16 +844,7 @@ def analyze_session_code_similarity(
 
         student_items = []
         _yr_rank_map = {"I": 1, "II": 2, "III": 3, "IV": 4}
-        filtered_members_sorted = sorted(
-            filtered_members,
-            key=lambda m: (
-                m["dept"],
-                _yr_rank_map.get(re.sub(r"\s*year\b", "", str(m["year"] or ""), flags=re.IGNORECASE).strip().upper(), 99),
-                (m["name"] or "").upper(),
-                m["reg_no"],
-            ),
-        )
-        for m in filtered_members_sorted:
+        for m in filtered_members:
             if cl["match_type"] != "UNIQUE":
                 matched_student_ids.add(m["student_id"])
             rev = review_map.get((cl["q_idx"], m["student_id"]))
@@ -895,6 +891,17 @@ def analyze_session_code_similarity(
                 "reviewed_by_name": rev.reviewed_by_name if rev else None,
                 "reviewed_at": rev.updated_at.isoformat() if (rev and rev.updated_at) else None,
             })
+
+        # Sort highest similarity match first (100% exact copiers grouped at top), then Dept -> Year -> Name
+        student_items.sort(
+            key=lambda item: (
+                -float(item["similarity_pct"]),
+                str(item["dept"]),
+                _yr_rank_map.get(str(item["year"]).upper(), 99),
+                str(item["name"]).upper(),
+                str(item["reg_no"]),
+            )
+        )
 
         visible_clusters.append({
             "cluster_id": cluster_id,
