@@ -557,9 +557,9 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
                 ParagraphStyle("ClCount", parent=tbl_hdr_st, fontSize=8.0, alignment=2),
             )
 
-            # Row 0 = Group Header Bar, Row 1 = Clean 7-Column Table Header (no messy inline Cohort row!)
+            # Row 0 = Group Header Bar, Row 1 = Clean 6-Column Table Header
             st_rows: List[List[Any]] = [
-                [banner_para, "", "", "", "", count_para, ""],
+                [banner_para, "", "", "", count_para, ""],
                 [
                     Paragraph("S.No", ParagraphStyle("SNoH", parent=tbl_hdr_st, alignment=1)),
                     Paragraph("Register No", ParagraphStyle("RegH", parent=tbl_hdr_st, alignment=1)),
@@ -567,13 +567,12 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
                     Paragraph("Dept / Year", ParagraphStyle("DeptH", parent=tbl_hdr_st, alignment=1)),
                     Paragraph("Code Match", ParagraphStyle("MatchH", parent=tbl_hdr_st, alignment=1)),
                     Paragraph("Submission ID", ParagraphStyle("SubH", parent=tbl_hdr_st, alignment=1)),
-                    Paragraph("Review Status / Remarks", ParagraphStyle("RevH", parent=tbl_hdr_st, alignment=1)),
                 ],
             ]
 
             extra_styles: List[Tuple[Any, ...]] = [
-                ("SPAN", (0, 0), (4, 0)),
-                ("SPAN", (5, 0), (6, 0)),
+                ("SPAN", (0, 0), (3, 0)),
+                ("SPAN", (4, 0), (5, 0)),
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B365D")),
                 ("VALIGN", (0, 0), (-1, 0), "MIDDLE"),
                 ("TOPPADDING", (0, 0), (-1, 0), 4),
@@ -600,14 +599,6 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
                 else:
                     variant_students.append(st)
 
-                raw_status = str(st.get("review_status") or "FLAGGED").upper()
-                note = (st.get("question_note") or "").strip()
-                rev_lbl = _format_review_label(raw_status)
-                rev_color = "#991B1B" if raw_status == "CONFIRMED_COPY" else ("#92400E" if raw_status == "QUESTION_RAISED" else ("#166534" if raw_status == "DISMISSED" else "#475569"))
-                rev_html = f'<font color="{rev_color}"><b>{xml_escape(rev_lbl)}</b></font>'
-                if note:
-                    rev_html += f"<br/>{xml_escape(note)}"
-
                 sub_id_txt = f"#{st.get('submission_id')}" if st.get("submission_id") else "—"
                 row_i = len(st_rows)
                 data_row_indices.append(row_i)
@@ -618,7 +609,6 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
                     Paragraph(xml_escape(dept_year_txt), tbl_center_st),
                     Paragraph(f'<font color="{pct_hex}"><b>{xml_escape(pct_str)}</b></font> • {xml_escape(type_lbl)}', tbl_center_st),
                     Paragraph(xml_escape(sub_id_txt), ParagraphStyle("SubCell", parent=tbl_cell_st, alignment=1)),
-                    Paragraph(rev_html, tbl_center_st),
                 ])
 
             for zebra_i, r_idx in enumerate(data_row_indices):
@@ -636,11 +626,10 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
                     Paragraph("—", tbl_center_st),
                     Paragraph("Matched", tbl_center_st),
                     Paragraph("—", tbl_center_st),
-                    Paragraph("Scope-protected", tbl_center_st),
                 ])
                 extra_styles.append(("BACKGROUND", (0, ext_i), (-1, ext_i), colors.HexColor("#F8FAFC")))
 
-            st_tbl = Table(st_rows, colWidths=[26, 72, 134, 64, 96, 63, 100], repeatRows=2)
+            st_tbl = Table(st_rows, colWidths=[28, 82, 178, 74, 118, 75], repeatRows=2)
             base_tbl_style = [
                 ("BOX", (0, 0), (-1, -1), 0.85, colors.HexColor("#0F172A")),
                 ("INNERGRID", (0, 1), (-1, -1), 0.35, colors.HexColor("#CBD5E1")),
@@ -767,7 +756,7 @@ def _compact_student_list_for_cell(students: List[Dict[str, Any]]) -> str:
         reg = str(s.get("reg_no") or "—").strip()
         name = str(s.get("name") or "—").strip()
         dept = str(s.get("dept") or "—").strip()
-        year = str(s.get("year") or "—").strip()
+        year = _format_year_compact(s.get("year"))
         entry = f"{idx}. {reg} - {name} ({dept} {year})"
         pair_buf.append(entry)
         if len(pair_buf) == 2:
