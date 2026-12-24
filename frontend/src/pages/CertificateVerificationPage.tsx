@@ -499,23 +499,23 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
           
           {/* Top Search Bar (when already inspecting a verified or failed record) */}
           {(verificationId || data) && (
-            <form onSubmit={handleSearchSubmit} className="mb-6 flex gap-2 w-full max-w-xl mx-auto">
-              <div className="relative flex-1">
+            <form onSubmit={handleSearchSubmit} className="mb-5 sm:mb-6 flex flex-col sm:flex-row gap-2 w-full max-w-xl mx-auto">
+              <div className="relative flex-1 min-w-0">
                 <label htmlFor="verifyTopInput" className="sr-only">Student Reg No, Staff ID, or Certificate Code</label>
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
                 <input
                   id="verifyTopInput"
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Enter Student Reg No, Staff ID, or Certificate Code..."
-                  className="w-full h-10 pl-10 pr-9 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-brand-500 rounded-lg text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors font-mono"
+                  className="w-full h-10 pl-9 pr-8 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-brand-500 rounded-lg text-[11px] sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors font-mono tracking-tight"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={() => { setSearchInput(''); setVerificationId(''); setData(null); setError(null); }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 cursor-pointer"
                     aria-label="Clear search"
                     title="Clear"
                   >
@@ -525,9 +525,9 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
               </div>
               <button
                 type="submit"
-                className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer"
+                className="h-10 px-5 w-full sm:w-auto bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4" />
+                <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>Verify</span>
               </button>
             </form>
@@ -1118,7 +1118,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                       <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-300 block">
                         Forensic Contest Audit Verified
                       </span>
-                      <h2 className="text-sm sm:text-base font-bold tracking-tight text-white truncate">
+                      <h2 className="text-sm sm:text-base font-bold tracking-tight text-white leading-snug break-words">
                         Official Contest Forensic Verification Report
                       </h2>
                     </div>
@@ -1139,7 +1139,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                       <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 block">
                         Contest Candidate
                       </span>
-                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight break-words">
                         {data.student_name}
                       </h3>
                       <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
@@ -1188,7 +1188,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                         <Trophy className="w-3 h-3 text-amber-500 shrink-0" />
                         <span>Contest</span>
                       </span>
-                      <strong className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block mt-1 truncate">
+                      <strong className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block mt-1 break-words leading-snug">
                         {data.contest_name}
                       </strong>
                     </div>
