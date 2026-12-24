@@ -1,7 +1,7 @@
 import { ModernSearchInput } from "../components/ui/ModernSearchInput";
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useDeferredValue } from "react";
 import { createPortal } from "react-dom";
-import { Search, RefreshCw, Filter, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Minus, FileSpreadsheet, FileText, AlertTriangle, CheckCircle2, Brain, Award, Users, Download, ExternalLink, BarChart2, Target, Code2, Shield, X, Check, Info, UserCheck, HelpCircle, Eye, Printer, LayoutGrid, List, SlidersHorizontal, ArrowUpDown, Activity } from 'lucide-react';
+import { Search, RefreshCw, Filter, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, TrendingDown, Minus, FileSpreadsheet, FileText, AlertTriangle, CheckCircle2, Brain, Award, Users, Download, ExternalLink, BarChart2, Target, Code2, Shield, X, Check, Info, HelpCircle, Eye, Printer, LayoutGrid, List, SlidersHorizontal, ArrowUpDown, Activity } from 'lucide-react';
 import api from "../services/api";
 import { formatRomanYear } from "../utils/filterUtils";
 import { useNotification } from "../context/NotificationContext";
@@ -612,11 +612,10 @@ export const HRCandidateFinderPage: React.FC = () => {
     identity: false,
     coding: false,
     contest: false,
-    readiness: false,
     results: false,
   });
 
-  const [desktopActiveTab, setDesktopActiveTab] = useState<'academic' | 'identity' | 'coding' | 'contest' | 'readiness' | 'results'>('academic');
+  const [desktopActiveTab, setDesktopActiveTab] = useState<'academic' | 'identity' | 'coding' | 'contest' | 'results'>('academic');
   const [desktopShowAllGrid, setDesktopShowAllGrid] = useState<boolean>(false);
 
   const showSectionFilter = useMemo(() => {
@@ -838,36 +837,6 @@ export const HRCandidateFinderPage: React.FC = () => {
     { value: "JavaScript", label: "JavaScript", badge: "JS", badgeColor: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300" },
     { value: "C", label: "C", badge: "C", badgeColor: "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-300" },
     { value: "MySQL", label: "MySQL", badge: "SQL", badgeColor: "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300" },
-  ];
-
-  const readinessOptions: SelectOption[] = [
-    { value: "all", label: "All Status", badge: "ALL", badgeColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" },
-    { value: "Ready", label: "Ready", badge: "READY", badgeColor: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" },
-    { value: "On Track", label: "Near Ready (On Track)", badge: "ON TRACK", badgeColor: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" },
-    { value: "Developing", label: "Developing", badge: "DEV", badgeColor: "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300" },
-    { value: "Attention", label: "Needs Attention", badge: "ATTN", badgeColor: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300" },
-  ];
-
-  const riskOptions: SelectOption[] = [
-    { value: "all", label: "All Risk Levels", badge: "ALL", badgeColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" },
-    { value: "Safe", label: "Safe Candidate", badge: "SAFE", badgeColor: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" },
-    { value: "At Risk", label: "At Risk Candidate", badge: "RISK", badgeColor: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" },
-    { value: "High Risk", label: "High Risk Candidate", badge: "HIGH", badgeColor: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300" },
-  ];
-
-  const priorityOptions: SelectOption[] = [
-    { value: "all", label: "All Priorities", badge: "ALL", badgeColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" },
-    { value: "Low", label: "Low Priority", badge: "LOW", badgeColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" },
-    { value: "Medium", label: "Medium Priority", badge: "MED", badgeColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" },
-    { value: "High", label: "High Priority", badge: "HIGH", badgeColor: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" },
-    { value: "Critical", label: "Critical Priority", badge: "CRIT", badgeColor: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300" },
-  ];
-
-  const trendOptions: SelectOption[] = [
-    { value: "all", label: "All Trends", badge: "ALL", badgeColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" },
-    { value: "up", label: "Improving (↑)", badge: "UP", badgeColor: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" },
-    { value: "stable", label: "Stable (→)", badge: "STABLE", badgeColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" },
-    { value: "down", label: "Declining (↓)", badge: "DOWN", badgeColor: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300" },
   ];
 
   const topNOptions: SelectOption[] = [
@@ -1953,49 +1922,6 @@ export const HRCandidateFinderPage: React.FC = () => {
     </div>
   );
 
-  const renderReadinessSection = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-      {renderRelationalFilter("Performance Score", "performance_score")}
-      <div>
-        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">Placement Readiness</label>
-        <CustomSelectPopover
-          value={filters.placement_readiness}
-          onChange={val => setFilters(p => ({ ...p, placement_readiness: val }))}
-          options={readinessOptions}
-          icon={<UserCheck className="w-4 h-4 text-emerald-500" />}
-        />
-      </div>
-      {renderRelationalFilter("Interview Score", "interview_readiness")}
-      <div>
-        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">Risk Level</label>
-        <CustomSelectPopover
-          value={filters.risk_level}
-          onChange={val => setFilters(p => ({ ...p, risk_level: val }))}
-          options={riskOptions}
-          icon={<Shield className="w-4 h-4 text-amber-500" />}
-        />
-      </div>
-      <div>
-        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">Improvement Priority</label>
-        <CustomSelectPopover
-          value={filters.improvement_priority}
-          onChange={val => setFilters(p => ({ ...p, improvement_priority: val }))}
-          options={priorityOptions}
-          icon={<Target className="w-4 h-4 text-indigo-500" />}
-        />
-      </div>
-      <div>
-        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">Trend</label>
-        <CustomSelectPopover
-          value={filters.trend}
-          onChange={val => setFilters(p => ({ ...p, trend: val }))}
-          options={trendOptions}
-          icon={<TrendingUp className="w-4 h-4 text-purple-500" />}
-        />
-      </div>
-    </div>
-  );
-
   const renderResultsSection = () => (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div>
@@ -2087,21 +2013,6 @@ export const HRCandidateFinderPage: React.FC = () => {
         filters.contest_top_pct.active,
       ].filter(Boolean).length,
       render: renderContestSection,
-    },
-    {
-      id: "readiness",
-      title: "Placement & Readiness",
-      icon: <UserCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />,
-      badgeColor: "text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40 border-brand-200 dark:border-brand-800",
-      activeCount: [
-        filters.placement_readiness !== "all",
-        filters.risk_level !== "all",
-        filters.improvement_priority !== "all",
-        filters.trend !== "all",
-        filters.performance_score.active,
-        filters.interview_readiness.active,
-      ].filter(Boolean).length,
-      render: renderReadinessSection,
     },
     {
       id: "results",
@@ -2465,8 +2376,8 @@ export const HRCandidateFinderPage: React.FC = () => {
         {/* COMPACT HORIZONTAL TAB MODE (Default: Ultra-Short Ergonomic Height) */}
         {!desktopShowAllGrid ? (
           <div className="space-y-3">
-            {/* 6 Horizontal Category Tabs in ONE Compact Row */}
-            <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
+            {/* 5 Horizontal Category Tabs in ONE Compact Row */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
               {[
                 {
                   id: 'academic' as const,
@@ -2501,18 +2412,10 @@ export const HRCandidateFinderPage: React.FC = () => {
                   accent: 'amber',
                 },
                 {
-                  id: 'readiness' as const,
-                  label: 'Readiness & Risk',
-                  shortSummary: filters.placement_readiness !== 'all' ? filters.placement_readiness : (filters.risk_level !== 'all' ? filters.risk_level : 'Readiness, Risk, Trend'),
-                  count: accordionSections[4].activeCount,
-                  icon: <UserCheck className="w-3.5 h-3.5" />,
-                  accent: 'blue',
-                },
-                {
                   id: 'results' as const,
                   label: 'Results & Sort',
                   shortSummary: `Top ${filters.top_n} | ${sortField}`,
-                  count: accordionSections[5].activeCount,
+                  count: accordionSections[4].activeCount,
                   icon: <BarChart2 className="w-3.5 h-3.5" />,
                   accent: 'cyan',
                 },
@@ -2554,7 +2457,6 @@ export const HRCandidateFinderPage: React.FC = () => {
               {desktopActiveTab === 'identity' && renderIdentitySection()}
               {desktopActiveTab === 'coding' && renderCodingSection()}
               {desktopActiveTab === 'contest' && renderContestSection()}
-              {desktopActiveTab === 'readiness' && renderReadinessSection()}
               {desktopActiveTab === 'results' && renderResultsSection()}
             </div>
           </div>
@@ -2579,17 +2481,11 @@ export const HRCandidateFinderPage: React.FC = () => {
               </div>
               {renderCodingSection()}
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
+            <div className="xl:col-span-2 p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5" /> Contest Performance
               </div>
               {renderContestSection()}
-            </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5" /> Placement &amp; Readiness
-              </div>
-              {renderReadinessSection()}
             </div>
             <div className="xl:col-span-2 p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
