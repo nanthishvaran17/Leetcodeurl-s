@@ -1,11 +1,13 @@
 import datetime
 from typing import Any, Dict, Optional, Tuple
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from backend.models import (
     LeetCodeBadge,
     LeetCodeContest,
     LeetCodeContestRatingHistory,
     LeetCodeLanguageStats,
+    LeetCodeSubmission,
     LeetCodeTopicStats,
 )
 
@@ -321,5 +323,106 @@ def sync_student_contest_history(
         upserted_count += 1
 
     return (upserted_count, removed_count)
+
+
+def sync_student_submissions(
+    db: Session,
+    student_id: int,
+    submissions_payload: Any,
+    *,
+    default_status: str = "Accepted",
+    now_dt: Optional[datetime.datetime] = None,
+) -> int:
+    """
+    Safely upserts recent LeetCodeSubmission rows for a student without
+    autoflush IntegrityError or PendingRollbackError on duplicate timestamps/concurrent writes.
+    """
+    if not isinstance(submissions_payload, list) or not submissions_payload:
+        return 0
+
+    base_now = (now_dt or datetime.datetime.now(datetime.timezone.utc))
+    if base_now.tzinfo is not None:
+        base_now = base_now.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+    deduped: Dict[Tuple[str, datetime.datetime], Dict[str, Any]] = {}
+    for sub in submissions_payload:
+        if not isinstance(sub, dict):
+            continue
+        tslug = str(sub.get("title_slug") or "").strip()
+        if not tslug:
+            continue
+        raw_ts = sub.get("submission_timestamp")
+        if raw_ts is None:
+            raw_ts = sub.get("timestamp")
+        try:
+            ts_int = int(raw_ts) if raw_ts is not None else 0
+        except (TypeError, ValueError):
+            ts_int = 0
+
+        if ts_int > 0:
+            dt_val = datetime.datetime.fromtimestamp(ts_int, tz=datetime.timezone.utc).replace(tzinfo=None)
+        else:
+            dt_val = base_now
+
+        key = (tslug, dt_val)
+        if key not in deduped:
+            deduped[key] = sub
+        else:
+            # Merge missing metadata if duplicate entry appears in payload
+            prev = deduped[key]
+            for fld in ("lang", "runtime_display", "memory_display", "title", "status_display"):
+                if not prev.get(fld) and sub.get(fld):
+                    prev[fld] = sub.get(fld)
+
+    if not deduped:
+        return 0
+
+    with db.no_autoflush:
+        existing_rows = (
+            db.query(LeetCodeSubmission)
+            .filter(LeetCodeSubmission.student_id == student_id)
+            .all()
+        )
+        existing_map: Dict[Tuple[str, datetime.datetime], LeetCodeSubmission] = {}
+        for row in existing_rows:
+            ts_key = row.submission_timestamp
+            if ts_key is not None and getattr(ts_key, "tzinfo", None) is not None:
+                ts_key = ts_key.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+            if row.title_slug and ts_key is not None:
+                existing_map[(str(row.title_slug).strip(), ts_key)] = row
+
+        stored = 0
+        for (tslug, dt_val), sub in deduped.items():
+            existing = existing_map.get((tslug, dt_val))
+            if existing is None:
+                try:
+                    with db.begin_nested():
+                        new_row = LeetCodeSubmission(
+                            student_id=student_id,
+                            title_slug=tslug,
+                            title=sub.get("title"),
+                            lang=sub.get("lang"),
+                            status_display=sub.get("status_display") or default_status,
+                            runtime_display=sub.get("runtime_display"),
+                            memory_display=sub.get("memory_display"),
+                            submission_timestamp=dt_val,
+                        )
+                        db.add(new_row)
+                    existing_map[(tslug, dt_val)] = new_row
+                    stored += 1
+                except IntegrityError:
+                    # Another concurrent writer inserted the same submission first; keep outer session healthy
+                    pass
+            else:
+                if not existing.lang and sub.get("lang"):
+                    existing.lang = sub.get("lang")
+                if not existing.runtime_display and sub.get("runtime_display"):
+                    existing.runtime_display = sub.get("runtime_display")
+                if not existing.memory_display and sub.get("memory_display"):
+                    existing.memory_display = sub.get("memory_display")
+                if not existing.title and sub.get("title"):
+                    existing.title = sub.get("title")
+
+        return stored
 
 

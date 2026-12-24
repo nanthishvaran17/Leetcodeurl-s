@@ -391,25 +391,24 @@ def test_excel_import_section_only_when_present():
 
 
 def test_patch_student_clears_placeholder_or_empty_section():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
     from backend.routes.students import update_student, StudentUpdateSchema
     from fastapi import BackgroundTasks
     from backend.models import Department, Section, Student, User
 
-    db = SessionLocal()
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=engine)
+    db = sessionmaker(autocommit=False, autoflush=False, bind=engine)()
     try:
-        dept = db.query(Department).first()
-        if not dept:
-            dept = Department(code="CSE", name="Computer Science and Engineering")
-            db.add(dept)
-            db.commit()
-            db.refresh(dept)
+        dept = Department(code="CSE", name="Computer Science and Engineering")
+        db.add(dept)
+        db.flush()
 
-        sec = db.query(Section).filter(Section.department_id == dept.id, Section.name == "A").first()
-        if not sec:
-            sec = Section(name="A", department_id=dept.id, year_level="III")
-            db.add(sec)
-            db.commit()
-            db.refresh(sec)
+        sec = Section(name="A", department_id=dept.id, year_level="III")
+        db.add(sec)
+        db.flush()
 
         st = Student(
             reg_no="TESTPATCHSEC01",
@@ -420,15 +419,19 @@ def test_patch_student_clears_placeholder_or_empty_section():
             is_active=True,
         )
         db.add(st)
+        db.flush()
+
+        admin = User(
+            username="test_sec_admin",
+            email="test_sec_admin@nandha.edu.in",
+            hashed_password="x",
+            role="Admin",
+            is_active=True,
+        )
+        db.add(admin)
         db.commit()
         db.refresh(st)
-
-        admin = db.query(User).filter(User.role.ilike("admin")).first()
-        if not admin:
-            admin = User(username="test_sec_admin", email="test_sec_admin@nandha.edu.in", hashed_password="x", role="Admin", is_active=True)
-            db.add(admin)
-            db.commit()
-            db.refresh(admin)
+        db.refresh(admin)
 
         bg = BackgroundTasks()
         # Clearing section via empty string clears section_id -> None
@@ -446,6 +449,4 @@ def test_patch_student_clears_placeholder_or_empty_section():
         db.refresh(st)
         assert st.section_id is None
     finally:
-        db.query(Student).filter(Student.reg_no == "TESTPATCHSEC01").delete(synchronize_session=False)
-        db.commit()
         db.close()

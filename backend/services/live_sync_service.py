@@ -1247,50 +1247,13 @@ _single_fetch_lock = threading.Lock()
 
 def upsert_recent_submissions_for_student(db: Session, student_id: int, subs_raw: List[Dict[str, Any]]) -> int:
     """Upsert genuine accepted LeetCode submissions into LeetCodeSubmission without duplicates."""
-    if not subs_raw:
-        return 0
-    now_dt = datetime.datetime.now(datetime.timezone.utc)
-    stored = 0
-    for sub in subs_raw:
-        if not isinstance(sub, dict):
-            continue
-        tslug = sub.get("title_slug")
-        if not tslug:
-            continue
-        raw_ts = sub.get("submission_timestamp") or sub.get("timestamp")
-        try:
-            ts_int = int(raw_ts) if raw_ts is not None else 0
-        except (TypeError, ValueError):
-            ts_int = 0
-        dt_val = datetime.datetime.fromtimestamp(ts_int, tz=datetime.timezone.utc).replace(tzinfo=None) if ts_int > 0 else now_dt.replace(tzinfo=None)
-
-        existing = db.query(LeetCodeSubmission).filter(
-            LeetCodeSubmission.student_id == student_id,
-            LeetCodeSubmission.title_slug == tslug,
-            LeetCodeSubmission.submission_timestamp == dt_val,
-        ).first()
-        if not existing:
-            db.add(LeetCodeSubmission(
-                student_id=student_id,
-                title_slug=tslug,
-                title=sub.get("title"),
-                lang=sub.get("lang"),
-                status_display=sub.get("status_display") or "Accepted",
-                runtime_display=sub.get("runtime_display"),
-                memory_display=sub.get("memory_display"),
-                submission_timestamp=dt_val,
-            ))
-            stored += 1
-        else:
-            if not existing.lang and sub.get("lang"):
-                existing.lang = sub.get("lang")
-            if not existing.runtime_display and sub.get("runtime_display"):
-                existing.runtime_display = sub.get("runtime_display")
-            if not existing.memory_display and sub.get("memory_display"):
-                existing.memory_display = sub.get("memory_display")
-            if not existing.title and sub.get("title"):
-                existing.title = sub.get("title")
-    return stored
+    from backend.services.badge_sync import sync_student_submissions
+    return sync_student_submissions(
+        db,
+        student_id,
+        subs_raw,
+        default_status="Accepted",
+    )
 
 
 def fetch_and_persist_recent_submissions_sync(db: Session, student_id: int, username: str, limit: int = 20) -> int:

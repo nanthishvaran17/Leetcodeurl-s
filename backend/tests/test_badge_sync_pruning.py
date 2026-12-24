@@ -327,3 +327,47 @@ def test_merge_phase_a_merges_skills():
     skills_by_name = {s["topic_name"]: s for s in merged["skills"]}
     assert skills_by_name["String"]["problems_solved"] == 158
     assert skills_by_name["Array"]["problems_solved"] == 297
+
+
+def test_sync_student_submissions_dedupes_without_integrity_or_rollback_error():
+    from backend.services.badge_sync import sync_student_submissions
+    from backend.models import LeetCodeSubmission
+
+    db = _make_memory_db()
+    try:
+        st = Student(
+            reg_no="732225IT226",
+            name="STUDENT SUB",
+            department_id=1,
+            year_level="II",
+            username="student_226",
+            is_active=True,
+        )
+        db.add(st)
+        db.flush()
+
+        fixed_now = datetime.datetime(2026, 12, 24, 16, 0, 0, tzinfo=datetime.timezone.utc)
+        # Duplicate entries with both identical timestamp and missing timestamp (falling back to now)
+        payload = [
+            {"title_slug": "two-sum", "title": "Two Sum", "lang": None, "submission_timestamp": 1735000000},
+            {"title_slug": "two-sum", "title": "Two Sum", "lang": "java", "submission_timestamp": 1735000000, "runtime_display": "2 ms"},
+            {"title_slug": "valid-anagram", "title": "Valid Anagram", "submission_timestamp": 0},
+            {"title_slug": "valid-anagram", "title": "Valid Anagram", "lang": "python3", "submission_timestamp": None},
+        ]
+        stored = sync_student_submissions(db, st.id, payload, default_status="Accepted", now_dt=fixed_now)
+        db.commit()
+        assert stored == 2
+
+        # Second call with identical + slightly overlapping payload must update safely without IntegrityError
+        stored_again = sync_student_submissions(db, st.id, payload, default_status="Accepted", now_dt=fixed_now)
+        db.commit()
+        assert stored_again == 0
+
+        rows = db.query(LeetCodeSubmission).filter(LeetCodeSubmission.student_id == st.id).all()
+        assert len(rows) == 2
+        by_slug = {r.title_slug: r for r in rows}
+        assert by_slug["two-sum"].lang == "java"
+        assert by_slug["two-sum"].runtime_display == "2 ms"
+        assert by_slug["valid-anagram"].lang == "python3"
+    finally:
+        db.close()

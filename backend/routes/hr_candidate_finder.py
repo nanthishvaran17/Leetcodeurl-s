@@ -522,52 +522,26 @@ def get_student_intelligence(
             async with httpx.AsyncClient(timeout=4.0, follow_redirects=True) as client:
                 return await fetch_recent_submissions(c_sub_username, client=client, limit=20)
 
+        s_id_val = int(student.id)
         try:
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
                 future = executor.submit(lambda: asyncio.run(_do_fetch_live_subs()))
                 res = future.result()
 
-            if res.get("status") == "ok":
+            if isinstance(res, dict) and res.get("status") == "ok":
+                from backend.services.badge_sync import sync_student_submissions
                 subs_raw = res.get("data", {}).get("submissions", [])
-                now_dt = datetime.datetime.now(datetime.timezone.utc)
-                for sub in subs_raw:
-                    tslug = sub.get("title_slug")
-                    if not tslug:
-                        continue
-                    raw_ts = sub.get("submission_timestamp")
-                    dt_val = datetime.datetime.fromtimestamp(raw_ts) if (raw_ts and isinstance(raw_ts, int) and raw_ts > 0) else now_dt
-
-                    existing = db.query(LeetCodeSubmission).filter(
-                        LeetCodeSubmission.student_id == student.id,
-                        LeetCodeSubmission.title_slug == tslug,
-                        LeetCodeSubmission.submission_timestamp == dt_val
-                    ).first()
-                    if not existing:
-                        existing = LeetCodeSubmission(
-                            student_id=student.id,
-                            title_slug=tslug,
-                            title=sub.get("title"),
-                            lang=sub.get("lang"),
-                            status_display=sub.get("status_display") or "—",
-                            runtime_display=sub.get("runtime_display"),
-                            memory_display=sub.get("memory_display"),
-                            submission_timestamp=dt_val
-                        )
-                        db.add(existing)
-                    else:
-                        if not existing.lang and sub.get("lang"):
-                            existing.lang = sub.get("lang")
-                        if not existing.runtime_display and sub.get("runtime_display"):
-                            existing.runtime_display = sub.get("runtime_display")
-                        if not existing.memory_display and sub.get("memory_display"):
-                            existing.memory_display = sub.get("memory_display")
-                        if not existing.title and sub.get("title"):
-                            existing.title = sub.get("title")
-
+                sync_student_submissions(
+                    db,
+                    s_id_val,
+                    subs_raw,
+                    default_status="—",
+                    now_dt=datetime.datetime.now(datetime.timezone.utc),
+                )
                 db.commit()
         except Exception as exc:
-            print(f"[LIVE SUBMISSIONS FETCH ERROR] student={student.id} username={c_sub_username}: {exc}")
             db.rollback()
+            print(f"[LIVE SUBMISSIONS FETCH ERROR] student={s_id_val} username={c_sub_username}: {exc}")
 
     sub_records = (
         db.query(LeetCodeSubmission)

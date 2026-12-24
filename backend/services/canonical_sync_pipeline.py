@@ -419,31 +419,15 @@ async def _sync_single_student_canonical_impl(
 
                     # Phase E recent submissions
                     if 'phase_e_res' in locals() and phase_e_res and isinstance(phase_e_res, dict) and phase_e_res.get("status") == "ok":
+                        from backend.services.badge_sync import sync_student_submissions
                         subs_raw = phase_e_res.get("data", {}).get("submissions", [])
-                        for sub in subs_raw:
-                            tslug = sub.get("title_slug")
-                            if not tslug:
-                                continue
-                            raw_ts = sub.get("submission_timestamp")
-                            dt_val = datetime.datetime.fromtimestamp(raw_ts) if (raw_ts and isinstance(raw_ts, int) and raw_ts > 0) else now_dt
-
-                            existing_sub = db_student.query(LeetCodeSubmission).filter(
-                                LeetCodeSubmission.student_id == st.id,
-                                LeetCodeSubmission.title_slug == tslug,
-                                LeetCodeSubmission.submission_timestamp == dt_val
-                            ).first()
-                            if not existing_sub:
-                                existing_sub = LeetCodeSubmission(
-                                    student_id=st.id,
-                                    title_slug=tslug,
-                                    title=sub.get("title"),
-                                    lang=sub.get("lang"),
-                                    status_display=sub.get("status_display") or "Accepted",
-                                    runtime_display=sub.get("runtime_display"),
-                                    memory_display=sub.get("memory_display"),
-                                    submission_timestamp=dt_val
-                                )
-                                db_student.add(existing_sub)
+                        sync_student_submissions(
+                            db_student,
+                            st.id,
+                            subs_raw,
+                            default_status="Accepted",
+                            now_dt=now_dt,
+                        )
 
                     # Phase B contest data (already fetched in network phase)
                     if phase_b_res and phase_b_res.get("status") == "ok" and phase_b_res.get("data"):
