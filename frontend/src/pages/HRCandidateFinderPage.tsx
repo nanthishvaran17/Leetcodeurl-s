@@ -2704,58 +2704,111 @@ export const HRCandidateFinderPage: React.FC = () => {
             <div key="candidates-results-body">
               {/* DESKTOP & TABLET FULL TABLE VIEW (>= 768px) */}
               <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-left text-xs whitespace-nowrap table-fixed">
-                  <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-navy-950/95 backdrop-blur-md border-b border-slate-200 dark:border-navy-800 text-[10px] font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                <table className="w-full table-auto text-xs border-collapse">
+                  <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-navy-950/95 backdrop-blur-md border-b border-slate-200 dark:border-navy-800 text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                     <tr>
-                      <th className="py-3.5 px-4 text-left w-[17%]">Student</th>
-                      <th className="py-3.5 px-3 text-left w-[11%]">Register No</th>
-                      <th className="py-3.5 px-2 text-center w-[6%]">Dept</th>
-                      <th className="py-3.5 px-2 text-center w-[6%]">Batch</th>
-                      <th className="py-3.5 px-2 text-center w-[7%] cursor-pointer hover:text-cyan-600 transition-colors" onClick={() => { setSortField("twelfth_cutoff"); setSortAsc(!sortAsc); }}>12th Cut-off</th>
-                      <th className="py-3.5 px-2 text-center w-[8%] cursor-pointer hover:text-blue-600 transition-colors" onClick={() => { setSortField("global_rank"); setSortAsc(!sortAsc); }}>Global Rank</th>
-                      <th className="py-3.5 px-2 text-center w-[7%] cursor-pointer hover:text-blue-600 transition-colors" onClick={() => { setSortField("total_solved"); setSortAsc(!sortAsc); }}>Total Solved</th>
-                      <th className="py-3.5 px-2 text-center w-[5%] cursor-pointer hover:text-emerald-600 transition-colors" onClick={() => { setSortField("easy_solved"); setSortAsc(!sortAsc); }}>Easy</th>
-                      <th className="py-3.5 px-2 text-center w-[5%] cursor-pointer hover:text-amber-600 transition-colors" onClick={() => { setSortField("medium_solved"); setSortAsc(!sortAsc); }}>Medium</th>
-                      <th className="py-3.5 px-2 text-center w-[5%] cursor-pointer hover:text-rose-600 transition-colors" onClick={() => { setSortField("hard_solved"); setSortAsc(!sortAsc); }}>Hard</th>
-                      <th className="py-3.5 px-2 text-center w-[8%] cursor-pointer hover:text-purple-600 transition-colors" onClick={() => { setSortField("contest_rating"); setSortAsc(!sortAsc); }}>Contest Rating</th>
-                      <th className="py-3.5 px-3 text-center w-[15%]">Action</th>
+                      <th className="py-3 px-2 text-center w-[1%] whitespace-nowrap">S.No</th>
+                      <th className="py-3 pl-2.5 pr-1.5 text-left w-[1%] whitespace-nowrap">Student</th>
+                      <th className="py-3 px-2 text-center w-[1%] whitespace-nowrap">Register No</th>
+                      <th className="py-3 px-2 text-center whitespace-nowrap">Dept</th>
+                      <th className="py-3 px-2 text-center whitespace-nowrap">Batch</th>
+                      <th
+                        className={`py-3 px-1.5 text-center leading-tight cursor-pointer hover:text-cyan-600 transition-colors ${sortField === "twelfth_cutoff" ? "text-cyan-600 dark:text-cyan-400" : ""}`}
+                        onClick={() => { setSortField("twelfth_cutoff"); setSortAsc(!sortAsc); }}
+                      >
+                        <span className="block">12th</span>
+                        <span className="block">Cut-off</span>
+                      </th>
+                      <th
+                        className={`py-3 px-1.5 text-center leading-tight cursor-pointer hover:text-blue-600 transition-colors ${sortField === "global_rank" ? "text-blue-600 dark:text-blue-400" : ""}`}
+                        onClick={() => { setSortField("global_rank"); setSortAsc(!sortAsc); }}
+                      >
+                        <span className="block">Global</span>
+                        <span className="block">Rank</span>
+                      </th>
+                      <th
+                        className={`py-3 px-1.5 text-center leading-tight cursor-pointer hover:text-blue-600 transition-colors ${sortField === "total_solved" ? "text-blue-600 dark:text-blue-400" : ""}`}
+                        onClick={() => { setSortField("total_solved"); setSortAsc(!sortAsc); }}
+                      >
+                        <span className="block">Total</span>
+                        <span className="block">Solved</span>
+                      </th>
+                      <th
+                        className={`py-3 px-1.5 text-center whitespace-nowrap cursor-pointer hover:text-emerald-600 transition-colors ${sortField === "easy_solved" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                        onClick={() => { setSortField("easy_solved"); setSortAsc(!sortAsc); }}
+                      >
+                        Easy
+                      </th>
+                      <th
+                        className={`py-3 px-1.5 text-center whitespace-nowrap cursor-pointer hover:text-amber-600 transition-colors ${sortField === "medium_solved" ? "text-amber-600 dark:text-amber-400" : ""}`}
+                        onClick={() => { setSortField("medium_solved"); setSortAsc(!sortAsc); }}
+                      >
+                        Medium
+                      </th>
+                      <th
+                        className={`py-3 px-1.5 text-center whitespace-nowrap cursor-pointer hover:text-rose-600 transition-colors ${sortField === "hard_solved" ? "text-rose-600 dark:text-rose-400" : ""}`}
+                        onClick={() => { setSortField("hard_solved"); setSortAsc(!sortAsc); }}
+                      >
+                        Hard
+                      </th>
+                      <th
+                        className={`py-3 px-1.5 text-center leading-tight cursor-pointer hover:text-purple-600 transition-colors ${sortField === "contest_rating" ? "text-purple-600 dark:text-purple-400" : ""}`}
+                        onClick={() => { setSortField("contest_rating"); setSortAsc(!sortAsc); }}
+                      >
+                        <span className="block">Contest</span>
+                        <span className="block">Rating</span>
+                      </th>
+                      <th className="py-3 px-2 text-center whitespace-nowrap">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-navy-800">
-                    {paginatedCandidates.map((c) => (
-                      <tr key={c.id} onClick={() => setSelectedCandidate(c)} className="hover:bg-blue-50/40 dark:hover:bg-navy-800/50 transition-colors cursor-pointer group">
-                        <td className="py-3.5 px-4 text-left font-bold text-slate-900 dark:text-white w-[17%]">
-                          <div className="flex items-center gap-2.5">
+                    {paginatedCandidates.map((c, idx) => (
+                      <tr key={c.id} onClick={() => setSelectedCandidate(c)} className="hover:bg-blue-50/50 dark:hover:bg-navy-800/50 transition-colors cursor-pointer group">
+                        <td className="py-3 px-2 text-center font-mono tabular-nums font-bold text-slate-500 dark:text-slate-400 text-xs w-[1%] whitespace-nowrap">
+                          {(currentPage - 1) * itemsPerPage + idx + 1}
+                        </td>
+                        <td className="py-3 pl-2.5 pr-1.5 text-left font-bold text-slate-900 dark:text-white w-[1%]">
+                          <div className="flex items-center gap-2 w-[168px]">
                             <div
-                              className="w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center font-black text-xs flex-shrink-0 print:bg-blue-600 print:text-white print:border print:border-blue-700"
+                              className="w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center font-black text-xs flex-shrink-0 shadow-2xs print:bg-blue-600 print:text-white print:border print:border-blue-700"
                               style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } as React.CSSProperties}
                             >
                               {c.name.charAt(0)}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <div className="font-bold text-slate-900 dark:text-white text-xs leading-tight break-words group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors print:text-slate-900">{c.name}</div>
-                              <div className="text-[10px] text-slate-700 dark:text-slate-300 font-mono leading-none break-all print:text-slate-600">{c.username}</div>
+                              <div
+                                className="font-bold text-slate-900 dark:text-white text-xs leading-tight truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors print:text-slate-900"
+                                title={c.name}
+                              >
+                                {c.name}
+                              </div>
+                              <div
+                                className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight truncate print:text-slate-600"
+                                title={c.username}
+                              >
+                                {c.username}
+                              </div>
                             </div>
                           </div>
                         </td>
-                        <td className="py-3.5 px-3 text-left font-mono text-slate-600 dark:text-slate-300 font-medium text-xs w-[11%]">{c.reg_no}</td>
-                        <td className="py-3.5 px-2 text-center w-[6%]">
+                        <td className="py-3 px-2 text-center font-mono tabular-nums text-slate-600 dark:text-slate-300 font-medium text-xs w-[1%] whitespace-nowrap">{c.reg_no}</td>
+                        <td className="py-3 px-1.5 text-center whitespace-nowrap">
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 font-bold text-[10px] border border-slate-200/60 dark:border-navy-700">
                             {c.dept_code}
                           </span>
                         </td>
-                        <td className="py-3.5 px-2 text-center font-semibold text-slate-600 dark:text-slate-400 text-xs w-[6%]">{c.batch}</td>
-                        <td className="py-3.5 px-2 text-center w-[7%]">
+                        <td className="py-3 px-1.5 text-center font-semibold tabular-nums text-slate-600 dark:text-slate-400 text-xs whitespace-nowrap">{c.batch}</td>
+                        <td className="py-3 px-1.5 text-center whitespace-nowrap">
                           {c.twelfth_cutoff !== null && c.twelfth_cutoff !== undefined ? (
-                            <span className="px-2 py-0.5 rounded-md bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 font-bold font-mono text-[10px] border border-cyan-200/60 dark:border-cyan-900/50">
+                            <span className="px-2 py-0.5 rounded-md bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 font-bold font-mono tabular-nums text-[10px] border border-cyan-200/60 dark:border-cyan-900/50">
                               {Number(c.twelfth_cutoff).toFixed(1)}
                             </span>
                           ) : (
                             <span className="text-slate-400 font-mono text-[10px]">—</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-2 text-center w-[8%]">
-                          <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-mono font-black text-xs border border-blue-200/60 dark:border-blue-900/50">
+                        <td className="py-3 px-1.5 text-center whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-mono tabular-nums font-black text-[11px] border border-blue-200/60 dark:border-blue-900/50">
                             {(() => {
                               const gr: any = c.global_rank;
                               if (gr === null || gr === undefined || gr === "" || gr === "N/A" || gr === "—") return "—";
@@ -2763,39 +2816,39 @@ export const HRCandidateFinderPage: React.FC = () => {
                                 const s = gr.trim();
                                 if (s.startsWith("#")) return s;
                                 const num = parseInt(s.replace(/\D/g, ""), 10);
-                                return !isNaN(num) && num > 0 ? `${num.toLocaleString()}` : "—";
+                                return !isNaN(num) && num > 0 ? `#${num.toLocaleString()}` : "—";
                               }
-                              if (typeof gr === "number" && gr > 0) return `${gr.toLocaleString()}`;
+                              if (typeof gr === "number" && gr > 0) return `#${gr.toLocaleString()}`;
                               return "—";
                             })()}
                           </span>
                         </td>
-                        <td className="py-3.5 px-2 text-center font-black text-slate-900 dark:text-white text-xs font-mono w-[7%]">{c.total_solved}</td>
-                        <td className="py-3.5 px-2 text-center font-bold text-emerald-600 dark:text-emerald-400 text-xs font-mono w-[5%]">{c.easy_solved}</td>
-                        <td className="py-3.5 px-2 text-center font-bold text-amber-600 dark:text-amber-400 text-xs font-mono w-[5%]">{c.medium_solved}</td>
-                        <td className="py-3.5 px-2 text-center font-bold text-rose-600 dark:text-rose-400 text-xs font-mono w-[5%]">{c.hard_solved}</td>
+                        <td className="py-3 px-1.5 text-center font-black text-slate-900 dark:text-white text-xs font-mono tabular-nums whitespace-nowrap">{c.total_solved}</td>
+                        <td className="py-3 px-1.5 text-center font-bold text-emerald-600 dark:text-emerald-400 text-xs font-mono tabular-nums whitespace-nowrap">{c.easy_solved}</td>
+                        <td className="py-3 px-1.5 text-center font-bold text-amber-600 dark:text-amber-400 text-xs font-mono tabular-nums whitespace-nowrap">{c.medium_solved}</td>
+                        <td className="py-3 px-1.5 text-center font-bold text-rose-600 dark:text-rose-400 text-xs font-mono tabular-nums whitespace-nowrap">{c.hard_solved}</td>
                         <td
-                          className="py-3.5 px-2 text-center font-bold text-brand-700 dark:text-brand-400 text-xs font-mono w-[8%] cursor-pointer"
+                          className="py-3 px-1.5 text-center font-bold text-brand-700 dark:text-brand-400 text-xs font-mono tabular-nums whitespace-nowrap cursor-pointer"
                           title={c.contest_rating != null && c.contest_rating > 0 ? `Exact Rating: ${Number(c.contest_rating).toFixed(3)}` : undefined}
                         >
                           {c.contest_rating != null && c.contest_rating > 0 ? Math.round(c.contest_rating).toLocaleString() : "—"}
                         </td>
-                        <td className="py-3.5 px-3 text-center w-[15%]">
-                          <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => setSelectedCandidate(c)}
-                              className="px-3 h-9 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                              className="px-2.5 h-8 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs"
                               title="View Detailed Student Analytics"
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              <span>View Profile</span>
+                              <span>View</span>
                             </button>
                             <a
                               href={c.leetcode_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:border-amber-500/60 transition-all shadow-2xs flex items-center justify-center shrink-0"
+                              className="w-8 h-8 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:border-amber-500/60 transition-all shadow-2xs flex items-center justify-center shrink-0"
                               title="Open LeetCode Profile"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
