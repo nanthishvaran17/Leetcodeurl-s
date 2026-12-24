@@ -229,7 +229,7 @@ const IdentityTimezoneHeader: React.FC<{
               Nandha LeetCode Tracker
             </h3>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              v4.9.3 - Live
+              v4.9.4 - Live
             </span>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
@@ -2290,11 +2290,11 @@ export const AppPreferencesTab: React.FC<AppPreferencesTabProps> = React.memo(
                   What&apos;s New &amp; Getting Started Guide
                 </h4>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
-                  v4.9.3
+                  v4.9.4
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Review new v4.9.3 features, where tools are located, and quick workspace settings.
+                Review new v4.9.4 features, where tools are located, and quick workspace settings.
               </p>
             </div>
           </div>

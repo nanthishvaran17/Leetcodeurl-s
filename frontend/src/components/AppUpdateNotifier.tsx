@@ -6,7 +6,7 @@ const APP_BUILD_VERSION_KEY = 'nec_app_build_version';
 const RELEASE_META =
   typeof __APP_RELEASE_META__ !== 'undefined'
     ? __APP_RELEASE_META__
-    : { version: '4.9.3', buildStamp: '2026-12-23-v4.9.3' };
+    : { version: '4.9.4', buildStamp: '2026-12-24-v4.9.4' };
 // Current app deployment revision timestamp (derived automatically from package/changelog at build time)
 const CURRENT_BUILD_TIMESTAMP = RELEASE_META.buildStamp;
 const CURRENT_VERSION_LABEL = `v${RELEASE_META.version}`;

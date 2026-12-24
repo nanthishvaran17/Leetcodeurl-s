@@ -18,7 +18,7 @@ function cleanReleaseLine(text: string): string {
 }
 
 function readReleaseMeta() {
-  let version = '4.9.3';
+  let version = '4.9.4';
   try {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(rootDir, './package.json'), 'utf8'));
     if (pkg?.version) version = String(pkg.version);

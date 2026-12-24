@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.9.3-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.3%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.9.4-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.4%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -40,12 +40,17 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 131`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 132`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
 ## Version 4.9.x – 4.7.x — Campus Server, Audit Integrity, Mobile UX & Forensic Engine (Current)
+
+### [4.9.4] - 2026-12-24 (Campus & Play Store Production Release — Build 132 Milestone)
+- **🔍 Contest Code Similarity Page & Mobile Filter Drawer Polish (`CodeSimilarityPage.tsx`, `code_similarity_service.py`)**: Aligned the hero banner (`#0f1626 → #131b2e → #0b101d`), matte KPI tiles, `Problem Solved` + `Language` table columns, FastStudentRow-matched typography, single-screen wrapped code viewer, and swipeable mobile Filter Bottom Drawer with zero horizontal overflow across web & Android viewports.
+- **🔄 Full Version Sync Across Web, Backend & Android Endpoints (`package.json`, `vite.config.ts`, `build.gradle`, `backend/main.py`, `public.py`, `notifications.py`, `WhatsNewTourModal.tsx`, `AppUpdateNotifier.tsx`, `InstallAppPrompt.tsx`)**: Synchronized `v4.9.4` (Build `132`) across FastAPI health/OpenAPI metadata, Vite release telemetry, What's New spotlight cards, FCM/system notifications, and all documentation & release badges.
+- **📦 Signed Android APK & Play Store AAB Parity (`releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`)**: Rebuilt `frontend/dist`, synced Capacitor 7, compiled signed `app-release.apk` & `app-release.aab` (`versionCode 132`, `targetSdkVersion 36`, 0 native `.so` libs), and updated every APK & AAB target (`Nandha_LeetCode_Intelligence_v4.9.4_latest.apk`, `Nandha-LeetCode-Tracker-Latest.apk`, `nandha-leetcode.apk`, `Nandha-LeetCode-PlayStore-Release.aab`, `Nandha-LeetCode-Tracker-PlayStore-Latest.aab`).
 
 ### [4.9.3] - 2026-12-23 (Campus Production Release — Build 131 Milestone)
 - **🔍 Weekly Contest Code Similarity & Plagiarism Audit (`CodeSimilarityPage.tsx`, `code_similarity_service.py`, `code_similarity_exporter.py`, `code_similarity.py`, `models.py`, `role_access_registry.py`)**: Added `#/code-similarity` module to detect repeated & renamed-variable weekly contest code clusters (`Q1`–`Q4`), matched dark obsidian-navy hero header (`#0f1626 → #131b2e → #0b101d`) & matte KPI filter cards matching `ReportsPage` / `WeeklyContestPage`, official `CustomDropdown` + swipeable Mobile Filter Bottom Drawer (`<SwipeHandle />`, Reset & Apply), polished 9-column desktop evidence matrix aligned to website typography (`FastStudentRow` clean `Dept / Year`, dot-badged `Language`, color-weighted `Match %`, distinct calm `Needs Review` / semantic `Status` pill, monochrome `Solved Languages`, and `h-8` `Actions`), shared single-screen wrapped `NumberedCodeLines` code panes (`whitespace-pre-wrap` + `[overflow-wrap:anywhere]`, zero mobile right-edge clipping), 12-student per-cluster pagination, mobile tab-switched side-by-side submissions, viva questioning (`CodeSimilarityReview`), strict Role Access Control & mentor/HOD student scoping, and boxed NEC PDF & 2-sheet Excel evidence workbooks (`90–100%` / `80–90%`).

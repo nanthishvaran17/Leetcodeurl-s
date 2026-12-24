@@ -125,7 +125,7 @@ def get_public_whats_new():
     def _build_release_notes():
         repo_root = pathlib.Path(__file__).resolve().parents[2]
         changelog_path = repo_root / "CHANGELOG.md"
-        version = "4.9.3"
+        version = "4.9.4"
         date_str = ""
         title = "Platform Update"
         raw_section = ""

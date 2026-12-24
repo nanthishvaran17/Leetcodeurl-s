@@ -87,14 +87,14 @@ We actively maintain and provide regular security patches for production release
 
 | Ecosystem Component | Supported Branch / Build | Current Production Version | Security Patch SLA | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Web Application** | `main` | **v4.9.3** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
-| **Android Native App (.APK / .AAB)** | `releases/android` | **v4.9.3 (VersionCode 131)** | Same-Day Signed Re-release | 🟢 **Active Support** |
+| **Web Application** | `main` | **v4.9.4** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
+| **Android Native App (.APK / .AAB)** | `releases/android` | **v4.9.4 (VersionCode 132)** | Same-Day Signed Re-release | 🟢 **Active Support** |
 | **Desktop Client (.EXE)** | `releases/windows` | **v4.7.3** | Next Maintenance Window | 🟢 **Active Support** |
-| **FastAPI Core Engine** | `backend/` | **v4.9.3** | Continuous Live Hotfix | 🟢 **Active Support** |
+| **FastAPI Core Engine** | `backend/` | **v4.9.4** | Continuous Live Hotfix | 🟢 **Active Support** |
 | **Historical Releases** | Tags `< v4.6.0` | Legacy Builds | End-of-Life | 🔴 **Unsupported** |
 
 > [!IMPORTANT]
-> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.9.3 (VersionCode 131) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, live FCM push sync, campus HTTP/LAN (`10.11.16.250`) mixed-content hardening, and strict mentee-scoped governance.
+> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.9.4 (VersionCode 132) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, live FCM push sync, campus HTTP/LAN (`10.11.16.250`) mixed-content hardening, and strict mentee-scoped governance.
 
 ---
 
@@ -178,4 +178,4 @@ Researchers who submit valid, actionable, and previously unknown vulnerabilities
 
 > [!NOTE]
 > *Nandha Engineering College (Autonomous) reserves the right to amend this Security Policy at any time. All updates are committed directly to this repository.*  
-> **Last Verified & Audited:** December 23, 2026 • Platform Version 4.9.3 (Build 131)
+> **Last Verified & Audited:** December 24, 2026 • Platform Version 4.9.4 (Build 132)

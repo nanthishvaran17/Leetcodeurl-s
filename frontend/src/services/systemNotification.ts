@@ -80,12 +80,12 @@ let channelsInitialized = false;
 export const initSystemNotificationChannels = async () => {
   if (channelsInitialized || !isNativeMobile() || Capacitor.getPlatform() !== 'android') return;
   try {
-    if (localStorage.getItem('nec_sys_channels_v') === '4.9.3') {
+    if (localStorage.getItem('nec_sys_channels_v') === '4.9.4') {
       channelsInitialized = true;
       return;
     }
     await Promise.all(SYSTEM_CHANNELS.map((ch) => LocalNotifications.createChannel(ch)));
-    localStorage.setItem('nec_sys_channels_v', '4.9.3');
+    localStorage.setItem('nec_sys_channels_v', '4.9.4');
     channelsInitialized = true;
     console.log('[SystemNotification] Android heads-up notification channels configured.');
   } catch (err) {

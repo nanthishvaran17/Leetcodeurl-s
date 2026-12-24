@@ -1567,9 +1567,11 @@ export const CodeSimilarityPage: React.FC = () => {
                                       <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">{st.dept} / {st.year}</span>
                                     </div>
                                   </div>
+                                {st.review_status && st.review_status !== 'FLAGGED' && (
                                   <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border shrink-0 ${revMeta.cls}`}>
                                     {revMeta.label}
                                   </span>
+                                )}
                                 </div>
 
                                 {st.question_note && (
@@ -1577,26 +1579,6 @@ export const CodeSimilarityPage: React.FC = () => {
                                     Question: {st.question_note}
                                   </p>
                                 )}
-
-                                {(() => {
-                                  const filteredLangs = (st.contest_languages || []).filter(
-                                    (clItem) => qIdx === null || clItem.q_idx === qIdx
-                                  );
-                                  if (filteredLangs.length === 0) return null;
-                                  return (
-                                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                                      <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Solved:</span>
-                                      {filteredLangs.map((clItem) => (
-                                        <span
-                                          key={`${st.student_id}-${clItem.q_idx}`}
-                                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${langBadgeClass()}`}
-                                        >
-                                          <span className="font-bold text-brand-600 dark:text-brand-400">{clItem.q_label}:</span> {clItem.lang}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  );
-                                })()}
 
                                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                                   <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
@@ -1643,38 +1625,31 @@ export const CodeSimilarityPage: React.FC = () => {
                           })}
                         </div>
 
-                        {/* Desktop Table — Top-Level Balanced 9-Column Evidence Matrix */}
+                        {/* Desktop Table — Clean 7-Column Evidence Matrix */}
                         <div className="hidden sm:block rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#16191F] shadow-2xs overflow-x-auto stylish-scrollbar">
                           <table className="w-full text-left border-collapse text-xs">
                             <thead>
                               <tr className="bg-slate-50/95 dark:bg-[#0D1015] border-b border-slate-200/90 dark:border-white/[0.08] text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                 <th className="py-3 pl-4 pr-2 w-12 text-center whitespace-nowrap">S.No</th>
-                                <th className="py-3 px-2.5 min-w-[175px] max-w-[210px] text-left">Student</th>
-                                <th className="py-3 px-2.5 text-center whitespace-nowrap">Dept / Year</th>
-                                <th className="py-3 px-2.5 min-w-[190px] text-left">Problem Solved</th>
-                                <th className="py-3 px-2 text-center whitespace-nowrap">Language</th>
-                                <th className="py-3 px-2 text-center whitespace-nowrap">Match %</th>
-                                <th className="py-3 px-2.5 text-center whitespace-nowrap">Status &amp; Faculty Question</th>
-                                <th className="py-3 px-2.5 text-center whitespace-nowrap">Solved Languages</th>
-                                <th className="py-3 pl-2.5 pr-4 text-center whitespace-nowrap w-[1%]">Actions</th>
+                                <th className="py-3 px-3 min-w-[190px] text-left">Student</th>
+                                <th className="py-3 px-3 text-center whitespace-nowrap">Dept / Year</th>
+                                <th className="py-3 px-3 min-w-[220px] text-left">Problem Solved</th>
+                                <th className="py-3 px-3 text-center whitespace-nowrap">Language</th>
+                                <th className="py-3 px-3 text-center whitespace-nowrap">Match %</th>
+                                <th className="py-3 pl-3 pr-4 text-center whitespace-nowrap w-[1%]">Actions</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                               {visibleStudents.map((st, idx) => {
-                                const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
                                 const solvedLang = st.lang || cluster.lang;
-                                const filteredContestLangs = (st.contest_languages || []).filter(
-                                  (clItem) => qIdx === null || clItem.q_idx === qIdx
-                                );
-                                const badgesToShow = filteredContestLangs.length > 0
-                                  ? filteredContestLangs
-                                  : [{ q_idx: cluster.q_idx, q_label: cluster.question_label, lang: solvedLang }];
+                                const hasCustomReview = Boolean(st.review_status && st.review_status !== 'FLAGGED');
+                                const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
                                 return (
                                   <tr key={st.student_id} className="group hover:bg-brand-50/35 dark:hover:bg-white/[0.03] transition-colors">
                                     <td className="py-3.5 pl-4 pr-2 text-center font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                                       {idx + 1}
                                     </td>
-                                    <td className="py-3.5 px-2.5 max-w-[210px]">
+                                    <td className="py-3.5 px-3 max-w-[240px]">
                                       <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug truncate uppercase" title={st.name}>
                                         {st.name}
                                       </div>
@@ -1693,14 +1668,24 @@ export const CodeSimilarityPage: React.FC = () => {
                                             #{st.submission_id}
                                           </span>
                                         )}
+                                        {hasCustomReview && (
+                                          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-sans font-semibold border whitespace-nowrap ${revMeta.cls}`}>
+                                            {revMeta.label}
+                                          </span>
+                                        )}
                                       </div>
+                                      {st.question_note && (
+                                        <p className="text-[11px] text-amber-800 dark:text-amber-200 mt-1 line-clamp-1 font-medium" title={st.question_note}>
+                                          Note: {st.question_note}
+                                        </p>
+                                      )}
                                     </td>
-                                    <td className="py-3.5 px-2.5 text-center whitespace-nowrap text-xs">
+                                    <td className="py-3.5 px-3 text-center whitespace-nowrap text-xs">
                                       <span className="font-bold text-slate-900 dark:text-white">{st.dept}</span>
                                       <span className="text-slate-400 dark:text-slate-500 mx-1">/</span>
                                       <span className="font-semibold text-slate-600 dark:text-slate-300">{st.year}</span>
                                     </td>
-                                    <td className="py-3.5 px-2.5 min-w-[190px] max-w-[260px]">
+                                    <td className="py-3.5 px-3 min-w-[220px] max-w-[300px]">
                                       <div className="flex items-start gap-2 min-w-0">
                                         <span className="inline-flex px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/70 shrink-0 mt-0.5">
                                           {cluster.question_label}
@@ -1710,7 +1695,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                         </span>
                                       </div>
                                     </td>
-                                    <td className="py-3.5 px-2 text-center whitespace-nowrap">
+                                    <td className="py-3.5 px-3 text-center whitespace-nowrap">
                                       <div className="inline-flex flex-col items-center gap-0.5">
                                         <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200">
                                           <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${langDotClass(solvedLang)}`} />
@@ -1723,40 +1708,12 @@ export const CodeSimilarityPage: React.FC = () => {
                                         )}
                                       </div>
                                     </td>
-                                    <td className="py-3.5 px-2 text-center whitespace-nowrap">
+                                    <td className="py-3.5 px-3 text-center whitespace-nowrap">
                                       <span className={`text-xs font-mono tabular-nums ${matchPctTextClass(st.similarity_pct)}`}>
                                         {st.similarity_pct}%
                                       </span>
                                     </td>
-                                    <td className="py-3.5 px-2.5 text-center">
-                                      <div className="flex flex-col items-center justify-center">
-                                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${revMeta.cls}`}>
-                                          {revMeta.label}
-                                        </span>
-                                        {st.question_note && (
-                                          <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-1 line-clamp-2 font-medium max-w-[200px] text-center">
-                                            {st.question_note}
-                                          </p>
-                                        )}
-                                      </div>
-                                    </td>
-                                    <td className="py-3.5 px-2.5 text-center">
-                                      <div className="inline-flex flex-wrap items-center justify-center gap-1 max-w-[190px]">
-                                        {badgesToShow.map((clItem) => (
-                                          <span
-                                            key={`${st.student_id}-${clItem.q_idx}`}
-                                            title={`${clItem.q_label} solved in ${clItem.lang}`}
-                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-medium border whitespace-nowrap ${langBadgeClass()}`}
-                                          >
-                                            <span className={clItem.q_idx === cluster.q_idx ? 'font-bold text-brand-600 dark:text-brand-400' : 'font-semibold text-slate-500 dark:text-slate-400'}>
-                                              {clItem.q_label}:
-                                            </span>
-                                            <span className="font-semibold">{clItem.lang}</span>
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </td>
-                                    <td className="py-3.5 pl-2.5 pr-4 text-center whitespace-nowrap w-[1%]">
+                                    <td className="py-3.5 pl-3 pr-4 text-center whitespace-nowrap w-[1%]">
                                       <div className="inline-flex items-center gap-1.5">
                                         <button
                                           type="button"
