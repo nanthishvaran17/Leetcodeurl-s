@@ -998,26 +998,27 @@ export const CodeSimilarityPage: React.FC = () => {
 
   return (
     <div className="space-y-4 sm:space-y-5 pb-28 sm:pb-20">
-      {/* Page Header — Rich Cohesive Banner (Focused on Title, Scope & Live Code Sync) */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-indigo-600 to-brand-700 dark:from-[#1A2233] dark:via-[#16191F] dark:to-[#181D29] text-white border border-brand-500/30 dark:border-white/[0.08] p-4 sm:p-5 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 dark:bg-brand-500/20 text-white border border-white/25 dark:border-brand-400/30 flex items-center justify-center shrink-0">
+      {/* Institutional Hero Header Banner — Matches Reports & Weekly Contest Pages */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0f1626] via-[#131b2e] to-[#0b101d] dark:from-[#111622] dark:via-[#141925] dark:to-[#0D1015] text-white border border-white/[0.09] p-4 sm:p-5 md:p-6 shadow-xl shadow-slate-950/15">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(37,99,235,0.14),transparent_60%)]" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-5">
+          <div className="flex items-start gap-3 sm:gap-3.5 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-brand-600/20 text-brand-400 border border-brand-500/30 flex items-center justify-center shrink-0">
               <Code2 size={20} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-xl font-bold text-white tracking-tight">
-                  Contest Code Similarity Audit
+                <h1 className="text-lg sm:text-xl md:text-2xl font-display tracking-tight text-white uppercase font-black leading-tight">
+                  Contest Code <span className="text-slate-300 font-bold">Similarity Audit</span>
                 </h1>
                 {scopeBadgeText && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 dark:bg-white/[0.08] text-white dark:text-slate-200 border border-white/20 dark:border-white/10">
-                    <Lock size={11} className="text-white/90 dark:text-brand-400" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/[0.08] text-slate-200 border border-white/10">
+                    <Lock size={11} className="text-brand-400" />
                     {scopeBadgeText}
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-white/85 dark:text-slate-300 mt-1 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-300/90 mt-1.5 leading-relaxed font-medium">
                 Detect identical &amp; structurally cloned weekly contest solutions across students, inspect verbatim code side-by-side, and export NEC evidence dossiers.
               </p>
             </div>
@@ -1028,7 +1029,7 @@ export const CodeSimilarityPage: React.FC = () => {
               type="button"
               onClick={handleSyncCodes}
               disabled={syncingCodes || loading}
-              className="w-full sm:w-auto justify-center whitespace-nowrap h-10 px-4 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-brand-700 dark:bg-white/[0.1] dark:hover:bg-white/[0.16] dark:text-white border border-white/40 dark:border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
+              className="w-full sm:w-auto justify-center whitespace-nowrap h-10 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white shadow-md shadow-brand-600/25 border border-brand-500/30 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:opacity-50 shrink-0"
             >
               <RefreshCw size={14} className={syncingCodes ? 'animate-spin' : ''} />
               <span>{syncingCodes ? 'Syncing Contest Codes...' : 'Fetch Contest Codes'}</span>
@@ -1037,7 +1038,7 @@ export const CodeSimilarityPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Interactive Color-Coded KPI Cards */}
+      {/* Interactive Institutional KPI Filter Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <button
           type="button"
@@ -1048,25 +1049,25 @@ export const CodeSimilarityPage: React.FC = () => {
           }}
           className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
             !onlyRepeated
-              ? 'bg-indigo-50/90 dark:bg-[#192030] border-indigo-400 dark:border-indigo-500/60 ring-2 ring-indigo-500/20'
-              : 'bg-indigo-50/55 hover:bg-indigo-50 dark:bg-[#171C26] dark:hover:bg-[#1B2230] border-indigo-200/80 dark:border-indigo-500/20'
+              ? 'bg-white dark:bg-[#192030] border-brand-500 ring-2 ring-brand-500/20'
+              : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 min-w-0">
-              <span className="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 flex items-center justify-center shrink-0">
-                <Code2 size={13} className="text-indigo-600 dark:text-indigo-300" />
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-brand-50 dark:bg-brand-500/15 border border-brand-200/80 dark:border-brand-500/25 flex items-center justify-center shrink-0">
+                <Code2 size={13} className="text-brand-600 dark:text-brand-400" />
               </span>
               <span className="truncate">Verbatim Codes</span>
             </span>
-            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-300 shrink-0 hidden min-[380px]:inline">
+            <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0 hidden min-[380px]:inline">
               {!onlyRepeated ? 'All Active' : 'View All'}
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-2">
             {stats.scoped_submissions}
           </div>
-          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
             {!onlyRepeated
               ? 'Showing repeated + unique codes'
               : stats.total_submissions !== stats.scoped_submissions
@@ -1085,23 +1086,23 @@ export const CodeSimilarityPage: React.FC = () => {
           }}
           className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
             onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
-              ? 'bg-rose-50/90 dark:bg-[#23181D] border-rose-400 dark:border-rose-500/60 ring-2 ring-rose-500/20'
-              : 'bg-rose-50/55 hover:bg-rose-50 dark:bg-[#1E171B] dark:hover:bg-[#241B1F] border-rose-200/80 dark:border-rose-500/20'
+              ? 'bg-white dark:bg-[#1E171B] border-rose-400 dark:border-rose-500/60 ring-2 ring-rose-500/15'
+              : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 min-w-0">
-              <span className="w-6 h-6 rounded-lg bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center shrink-0">
-                <Layers size={13} className="text-rose-600 dark:text-rose-300" />
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-500/25 flex items-center justify-center shrink-0">
+                <Layers size={13} className="text-rose-600 dark:text-rose-400" />
               </span>
               <span className="truncate">Repeated Clusters</span>
             </span>
-            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-300 shrink-0 hidden min-[380px]:inline">Focus</span>
+            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0 hidden min-[380px]:inline">Focus</span>
           </div>
           <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
             {stats.repeated_clusters}
           </div>
-          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
             {stats.exact_copy_clusters} exact • {stats.structural_clone_clusters} cloned
           </div>
         </button>
@@ -1111,25 +1112,25 @@ export const CodeSimilarityPage: React.FC = () => {
           onClick={handleToggleAllClusters}
           className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
             allClustersExpanded
-              ? 'bg-sky-50/90 dark:bg-[#16212C] border-sky-400 dark:border-sky-500/60 ring-2 ring-sky-500/20'
-              : 'bg-sky-50/55 hover:bg-sky-50 dark:bg-[#161D26] dark:hover:bg-[#1A232E] border-sky-200/80 dark:border-sky-500/20'
+              ? 'bg-white dark:bg-[#16212C] border-brand-500 ring-2 ring-brand-500/20'
+              : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 min-w-0">
-              <span className="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center shrink-0">
-                <Users size={13} className="text-sky-600 dark:text-sky-300" />
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200/80 dark:border-sky-500/25 flex items-center justify-center shrink-0">
+                <Users size={13} className="text-sky-600 dark:text-sky-400" />
               </span>
               <span className="truncate">Matched Students</span>
             </span>
-            <span className="text-[10px] font-bold text-sky-600 dark:text-sky-300 shrink-0 hidden min-[380px]:inline">
+            <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0 hidden min-[380px]:inline">
               {allClustersExpanded ? 'Collapse' : 'Expand All'}
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-2">
             {stats.matched_students_count}
           </div>
-          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
             {allClustersExpanded ? 'All groups expanded below' : 'Tap to inspect all students'}
           </div>
         </button>
@@ -1142,25 +1143,25 @@ export const CodeSimilarityPage: React.FC = () => {
           }}
           className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
             reviewFilter === 'QUESTIONED'
-              ? 'bg-amber-50/90 dark:bg-[#231D14] border-amber-400 dark:border-amber-500/60 ring-2 ring-amber-500/20'
-              : 'bg-amber-50/55 hover:bg-amber-50 dark:bg-[#1E1A15] dark:hover:bg-[#241F18] border-amber-200/80 dark:border-amber-500/20'
+              ? 'bg-white dark:bg-[#231D14] border-amber-500 ring-2 ring-amber-500/20'
+              : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 min-w-0">
-              <span className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center shrink-0">
-                <MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-300" />
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-500/25 flex items-center justify-center shrink-0">
+                <MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-400" />
               </span>
               <span className="truncate">Questions Raised</span>
             </span>
-            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-300 shrink-0 hidden min-[380px]:inline">
+            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 shrink-0 hidden min-[380px]:inline">
               {reviewFilter === 'QUESTIONED' ? 'Filtered' : 'Filter'}
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400 mt-2">
             {stats.questions_raised_count}
           </div>
-          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
             {reviewFilter === 'QUESTIONED' ? 'Tap again to show all' : 'Tap to filter flagged'}
           </div>
         </button>
