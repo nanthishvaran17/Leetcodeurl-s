@@ -683,6 +683,7 @@ def analyze_session_code_similarity(
                 "contest_languages": [
                     {"q_idx": qk, "q_label": f"Q{qk}", "lang": ql}
                     for qk, ql in sorted(student_contest_langs_map.get(m["student_id"], {}).items())
+                    if not q_idx or qk == int(q_idx)
                 ],
                 "review_status": r_status,
                 "question_note": rev.question_note if rev else "",

@@ -94,6 +94,7 @@ class Solution:
 
     db.add_all([
         ContestSubmissionCode(session_id=50, student_id=101, reg_no="732224CC001", username="alice_lc", q_idx=1, problem_slug="total-character-score", submission_id="9001", lang="python3", code=code_py_a),
+        ContestSubmissionCode(session_id=50, student_id=101, reg_no="732224CC001", username="alice_lc", q_idx=2, problem_slug="second-problem-slug", submission_id="9005", lang="java", code=code_py_unique),
         ContestSubmissionCode(session_id=50, student_id=102, reg_no="732224CC002", username="bob_lc", q_idx=1, problem_slug="total-character-score", submission_id="9002", lang="python3", code=code_py_b),
         ContestSubmissionCode(session_id=50, student_id=103, reg_no="732224IT001", username="charlie_lc", q_idx=1, problem_slug="total-character-score", submission_id="9003", lang="python3", code=code_py_b),
         ContestSubmissionCode(session_id=50, student_id=104, reg_no="732224CS099", username="unique_lc", q_idx=1, problem_slug="total-character-score", submission_id="9004", lang="python3", code=code_py_unique),
@@ -134,9 +135,17 @@ def test_code_similarity_clustering_rbac_reviews_and_exports():
             assert _match_dept_filter("CSE(CS)", "CSE(CS)") is True
             assert _match_dept_filter("CSE(IOT)", "CSE(CS)") is False
             assert _match_dept_filter("CSE", "CSE(CS)") is False
-            res_cs = client.get("/api/code-similarity/analysis", params={"session_id": 50, "dept": "CSE(CS)", "year": "III"})
+            res_cs = client.get("/api/code-similarity/analysis", params={"session_id": 50, "dept": "CSE(CS)", "year": "III", "q_idx": 1})
             assert res_cs.status_code == 200
-            assert {s["reg_no"] for s in res_cs.json()["clusters"][0]["students"]} == {"732224CC001", "732224CC002"}
+            cs_students = res_cs.json()["clusters"][0]["students"]
+            assert {s["reg_no"] for s in cs_students} == {"732224CC001", "732224CC002"}
+            alice_row = next(s for s in cs_students if s["reg_no"] == "732224CC001")
+            assert [cl["q_idx"] for cl in alice_row["contest_languages"]] == [1]
+
+            # When All Questions (q_idx omitted) is queried, Alice shows both Q1 and Q2 languages
+            res_all_q = client.get("/api/code-similarity/analysis", params={"session_id": 50, "dept": "CSE(CS)", "year": "III"})
+            alice_all = next(s for s in res_all_q.json()["clusters"][0]["students"] if s["reg_no"] == "732224CC001")
+            assert [cl["q_idx"] for cl in alice_all["contest_languages"]] == [1, 2]
 
             # 4. HOD scope strictly limits students to CSE(CS) and reports external peer count without PII
             current_actor["user"] = hod_cs

@@ -998,84 +998,47 @@ export const CodeSimilarityPage: React.FC = () => {
 
   return (
     <div className="space-y-4 sm:space-y-5 pb-28 sm:pb-20">
-      {/* Page Header — Crisp Human-Crafted Surface (Light & Graphite Dark) */}
-      <div className="rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200/90 dark:border-white/[0.08] p-4 sm:p-5 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-[#232834] text-white border border-slate-800 dark:border-white/10 flex items-center justify-center shrink-0">
-              <Code2 size={21} />
+      {/* Page Header — Rich Cohesive Banner (Focused on Title, Scope & Live Code Sync) */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-indigo-600 to-brand-700 dark:from-[#1A2233] dark:via-[#16191F] dark:to-[#181D29] text-white border border-brand-500/30 dark:border-white/[0.08] p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-4">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 dark:bg-brand-500/20 text-white border border-white/25 dark:border-brand-400/30 flex items-center justify-center shrink-0">
+              <Code2 size={20} />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                <h1 className="text-base sm:text-xl font-bold text-white tracking-tight">
                   Contest Code Similarity Audit
                 </h1>
                 {scopeBadgeText && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-white/[0.06] dark:text-slate-300 border border-slate-200 dark:border-white/10">
-                    <Lock size={11} className="text-slate-500 dark:text-slate-400" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 dark:bg-white/[0.08] text-white dark:text-slate-200 border border-white/20 dark:border-white/10">
+                    <Lock size={11} className="text-white/90 dark:text-brand-400" />
                     {scopeBadgeText}
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                Detect identical &amp; structurally cloned weekly contest solutions across students, inspect verbatim code side-by-side, raise viva questions, and export NEC evidence dossiers.
+              <p className="text-xs sm:text-sm text-white/85 dark:text-slate-300 mt-1 leading-relaxed">
+                Detect identical &amp; structurally cloned weekly contest solutions across students, inspect verbatim code side-by-side, and export NEC evidence dossiers.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0">
-            {canModifyReviews && (
-              <button
-                type="button"
-                onClick={handleSyncCodes}
-                disabled={syncingCodes || loading}
-                className="flex-1 lg:flex-initial justify-center whitespace-nowrap h-10 px-3 sm:px-3.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-800 dark:bg-[#1B1F27] dark:hover:bg-[#232834] dark:text-slate-100 border border-slate-200 dark:border-white/10 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw size={13} className={`${syncingCodes ? 'animate-spin ' : ''}text-slate-600 dark:text-slate-300`} />
-                <span className="sm:hidden">{syncingCodes ? 'Syncing...' : 'Fetch Codes'}</span>
-                <span className="hidden sm:inline">{syncingCodes ? 'Syncing Codes...' : 'Fetch Contest Codes'}</span>
-              </button>
-            )}
+          {canModifyReviews && (
             <button
               type="button"
-              onClick={() => handleExport('pdf')}
-              disabled={exportingFmt !== null || loading}
-              className="flex-1 lg:flex-initial justify-center whitespace-nowrap h-10 px-3 sm:px-4 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-500 text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              onClick={handleSyncCodes}
+              disabled={syncingCodes || loading}
+              className="w-full sm:w-auto justify-center whitespace-nowrap h-10 px-4 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-brand-700 dark:bg-white/[0.1] dark:hover:bg-white/[0.16] dark:text-white border border-white/40 dark:border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
             >
-              <Download size={13} />
-              <span>
-                {exportingFmt === 'pdf'
-                  ? 'PDF...'
-                  : (
-                    <>
-                      <span className="hidden min-[430px]:inline">Download </span>PDF
-                    </>
-                  )}
-              </span>
+              <RefreshCw size={14} className={syncingCodes ? 'animate-spin' : ''} />
+              <span>{syncingCodes ? 'Syncing Contest Codes...' : 'Fetch Contest Codes'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => handleExport('excel')}
-              disabled={exportingFmt !== null || loading}
-              className="flex-1 lg:flex-initial justify-center whitespace-nowrap h-10 px-3 sm:px-4 rounded-xl text-xs font-semibold bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#1B1F27] dark:hover:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-500/25 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <FileSpreadsheet size={13} className="text-emerald-600 dark:text-emerald-400" />
-              <span>
-                {exportingFmt === 'excel'
-                  ? 'Excel...'
-                  : (
-                    <>
-                      <span className="hidden min-[430px]:inline">Download </span>Excel
-                    </>
-                  )}
-              </span>
-            </button>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Interactive KPI Filter Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Interactive Color-Coded KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <button
           type="button"
           onClick={() => {
@@ -1083,26 +1046,32 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter('ALL');
             scrollToResults();
           }}
-          className={`text-left rounded-xl bg-white dark:bg-[#16191F] border p-4 transition-all cursor-pointer ${!onlyRepeated
-            ? 'border-brand-500 ring-2 ring-brand-500/20'
-            : 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700'
-            }`}
+          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
+            !onlyRepeated
+              ? 'bg-indigo-50/90 dark:bg-[#192030] border-indigo-400 dark:border-indigo-500/60 ring-2 ring-indigo-500/20'
+              : 'bg-indigo-50/55 hover:bg-indigo-50 dark:bg-[#171C26] dark:hover:bg-[#1B2230] border-indigo-200/80 dark:border-indigo-500/20'
+          }`}
         >
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
-            <span className="flex items-center gap-1.5"><Code2 size={13} className="text-brand-600 dark:text-brand-400" /> Verbatim Codes</span>
-            <span className="text-[10px] font-semibold text-brand-600 dark:text-brand-400">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 flex items-center justify-center shrink-0">
+                <Code2 size={13} className="text-indigo-600 dark:text-indigo-300" />
+              </span>
+              <span className="truncate">Verbatim Codes</span>
+            </span>
+            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-300 shrink-0 hidden min-[380px]:inline">
               {!onlyRepeated ? 'All Active' : 'View All'}
             </span>
           </div>
-          <div className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white mt-1">
+          <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-2">
             {stats.scoped_submissions}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">
             {!onlyRepeated
               ? 'Showing repeated + unique codes'
               : stats.total_submissions !== stats.scoped_submissions
                 ? `${stats.total_submissions} institutional total`
-                : 'Click to include unique codes'}
+                : 'Tap to include unique codes'}
           </div>
         </button>
 
@@ -1114,19 +1083,25 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter('ALL');
             scrollToResults();
           }}
-          className={`text-left rounded-xl bg-white dark:bg-[#16191F] border p-4 transition-all cursor-pointer ${onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
-            ? 'border-rose-400 dark:border-rose-700 ring-2 ring-rose-500/15'
-            : 'border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-slate-700'
-            }`}
+          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
+            onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
+              ? 'bg-rose-50/90 dark:bg-[#23181D] border-rose-400 dark:border-rose-500/60 ring-2 ring-rose-500/20'
+              : 'bg-rose-50/55 hover:bg-rose-50 dark:bg-[#1E171B] dark:hover:bg-[#241B1F] border-rose-200/80 dark:border-rose-500/20'
+          }`}
         >
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
-            <span className="flex items-center gap-1.5"><Layers size={13} className="text-rose-500" /> Repeated Clusters</span>
-            <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">Focus</span>
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center shrink-0">
+                <Layers size={13} className="text-rose-600 dark:text-rose-300" />
+              </span>
+              <span className="truncate">Repeated Clusters</span>
+            </span>
+            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-300 shrink-0 hidden min-[380px]:inline">Focus</span>
           </div>
-          <div className="text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-1">
+          <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
             {stats.repeated_clusters}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">
             {stats.exact_copy_clusters} exact • {stats.structural_clone_clusters} cloned
           </div>
         </button>
@@ -1134,22 +1109,28 @@ export const CodeSimilarityPage: React.FC = () => {
         <button
           type="button"
           onClick={handleToggleAllClusters}
-          className={`text-left rounded-xl bg-white dark:bg-[#16191F] border p-4 transition-all cursor-pointer ${allClustersExpanded
-            ? 'border-brand-500 ring-2 ring-brand-500/20'
-            : 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700'
-            }`}
+          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
+            allClustersExpanded
+              ? 'bg-sky-50/90 dark:bg-[#16212C] border-sky-400 dark:border-sky-500/60 ring-2 ring-sky-500/20'
+              : 'bg-sky-50/55 hover:bg-sky-50 dark:bg-[#161D26] dark:hover:bg-[#1A232E] border-sky-200/80 dark:border-sky-500/20'
+          }`}
         >
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
-            <span className="flex items-center gap-1.5"><Users size={13} className="text-brand-600 dark:text-brand-400" /> Matched Students</span>
-            <span className="text-[10px] font-semibold text-brand-600 dark:text-brand-400">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center shrink-0">
+                <Users size={13} className="text-sky-600 dark:text-sky-300" />
+              </span>
+              <span className="truncate">Matched Students</span>
+            </span>
+            <span className="text-[10px] font-bold text-sky-600 dark:text-sky-300 shrink-0 hidden min-[380px]:inline">
               {allClustersExpanded ? 'Collapse' : 'Expand All'}
             </span>
           </div>
-          <div className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white mt-1">
+          <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-2">
             {stats.matched_students_count}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            {allClustersExpanded ? 'All groups expanded below' : 'Click to inspect all students'}
+          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+            {allClustersExpanded ? 'All groups expanded below' : 'Tap to inspect all students'}
           </div>
         </button>
 
@@ -1159,28 +1140,34 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter((prev) => (prev === 'QUESTIONED' ? 'ALL' : 'QUESTIONED'));
             scrollToResults();
           }}
-          className={`text-left rounded-xl bg-white dark:bg-[#16191F] border p-4 transition-all cursor-pointer ${reviewFilter === 'QUESTIONED'
-            ? 'border-amber-500 ring-2 ring-amber-500/20'
-            : 'border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-slate-700'
-            }`}
+          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
+            reviewFilter === 'QUESTIONED'
+              ? 'bg-amber-50/90 dark:bg-[#231D14] border-amber-400 dark:border-amber-500/60 ring-2 ring-amber-500/20'
+              : 'bg-amber-50/55 hover:bg-amber-50 dark:bg-[#1E1A15] dark:hover:bg-[#241F18] border-amber-200/80 dark:border-amber-500/20'
+          }`}
         >
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
-            <span className="flex items-center gap-1.5"><MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-400" /> Questions Raised</span>
-            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center shrink-0">
+                <MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-300" />
+              </span>
+              <span className="truncate">Questions Raised</span>
+            </span>
+            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-300 shrink-0 hidden min-[380px]:inline">
               {reviewFilter === 'QUESTIONED' ? 'Filtered' : 'Filter'}
             </span>
           </div>
-          <div className="text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400 mt-1">
+          <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400 mt-2">
             {stats.questions_raised_count}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            {reviewFilter === 'QUESTIONED' ? 'Click again to show all' : 'Click to filter flagged'}
+          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+            {reviewFilter === 'QUESTIONED' ? 'Tap again to show all' : 'Tap to filter flagged'}
           </div>
         </button>
       </div>
 
-      {/* Mobile Compact Filter & Search Bar */}
-      <div className="sm:hidden rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-2.5">
+      {/* Mobile Compact Search, Filter & Dedicated Export Bar */}
+      <div className="sm:hidden rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-3 space-y-2.5 shadow-2xs">
         <div className="flex items-center gap-2">
           <div className="relative flex-1 min-w-0">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1220,10 +1207,58 @@ export const CodeSimilarityPage: React.FC = () => {
             )}
           </button>
         </div>
+
+        {/* Dedicated Equal-Sized PDF & Excel Export Actions on Mobile */}
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+          <button
+            type="button"
+            onClick={() => handleExport('pdf')}
+            disabled={exportingFmt !== null || loading}
+            className="w-full h-10 px-3 rounded-xl text-xs font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200/90 dark:bg-brand-500/15 dark:hover:bg-brand-500/25 dark:text-brand-300 dark:border-brand-500/30 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            <Download size={14} className="shrink-0" />
+            <span>{exportingFmt === 'pdf' ? 'Generating PDF...' : 'Download PDF'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExport('excel')}
+            disabled={exportingFmt !== null || loading}
+            className="w-full h-10 px-3 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/30 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            <FileSpreadsheet size={14} className="shrink-0" />
+            <span>{exportingFmt === 'excel' ? 'Exporting...' : 'Download Excel'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Desktop Filters Toolbar (Official Website CustomDropdown with Viewport Portal & Auto-Flip) */}
-      <div className="hidden sm:block rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-3.5 sm:p-4 space-y-3">
+      {/* Desktop Filters & Evidence Export Toolbar */}
+      <div className="hidden sm:block rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-3.5 sm:p-4 space-y-3 shadow-2xs">
+        <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-white/[0.06]">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            <SlidersHorizontal size={14} className="text-brand-600 dark:text-brand-400" />
+            <span>Audit Filters &amp; Evidence Dossier Export</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleExport('pdf')}
+              disabled={exportingFmt !== null || loading}
+              className="h-9 px-3.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
+            >
+              <Download size={13} />
+              <span>{exportingFmt === 'pdf' ? 'Generating PDF...' : 'Download PDF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExport('excel')}
+              disabled={exportingFmt !== null || loading}
+              className="h-9 px-3.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
+            >
+              <FileSpreadsheet size={13} />
+              <span>{exportingFmt === 'excel' ? 'Exporting...' : 'Download Excel'}</span>
+            </button>
+          </div>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <CustomDropdown
             id="sim-session-select"
@@ -1539,19 +1574,25 @@ export const CodeSimilarityPage: React.FC = () => {
                                   </p>
                                 )}
 
-                                {st.contest_languages && st.contest_languages.length > 0 && (
-                                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                                    <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Solved:</span>
-                                    {st.contest_languages.map((clItem) => (
-                                      <span
-                                        key={`${st.student_id}-${clItem.q_idx}`}
-                                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${langBadgeClass(clItem.lang)}`}
-                                      >
-                                        {clItem.q_label}: {clItem.lang}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
+                                {(() => {
+                                  const filteredLangs = (st.contest_languages || []).filter(
+                                    (clItem) => qIdx === null || clItem.q_idx === qIdx
+                                  );
+                                  if (filteredLangs.length === 0) return null;
+                                  return (
+                                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                      <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Solved:</span>
+                                      {filteredLangs.map((clItem) => (
+                                        <span
+                                          key={`${st.student_id}-${clItem.q_idx}`}
+                                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${langBadgeClass(clItem.lang)}`}
+                                        >
+                                          {clItem.q_label}: {clItem.lang}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  );
+                                })()}
 
                                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                                   <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
@@ -1597,100 +1638,111 @@ export const CodeSimilarityPage: React.FC = () => {
                           })}
                         </div>
 
-                        {/* Desktop Table */}
-                        <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#16191F] overflow-x-auto stylish-scrollbar">
+                        {/* Desktop Table — Top-Level Balanced 9-Column Evidence Matrix */}
+                        <div className="hidden sm:block rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#16191F] shadow-2xs overflow-x-auto stylish-scrollbar">
                           <table className="w-full text-left border-collapse text-xs">
                             <thead>
-                              <tr className="bg-slate-100 dark:bg-[#0D1015] border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                                <th className="py-3 px-3 w-12 text-center">S.No</th>
-                                <th className="py-3 px-3">Student</th>
-                                <th className="py-3 px-3 whitespace-nowrap">Dept / Year</th>
-                                <th className="py-3 px-3">Problem Solved</th>
-                                <th className="py-3 px-3 text-center whitespace-nowrap">Language</th>
-                                <th className="py-3 px-3 text-center whitespace-nowrap">Match %</th>
-                                <th className="py-3 px-3 text-center whitespace-nowrap">Status &amp; Faculty Question</th>
-                                <th className="py-3 px-3 text-center whitespace-nowrap">Solved Languages</th>
-                                <th className="py-3 px-3 pr-4 text-center whitespace-nowrap w-[1%]">Actions</th>
+                              <tr className="bg-slate-50/95 dark:bg-[#0D1015] border-b border-slate-200/90 dark:border-white/[0.08] text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th className="py-3 pl-4 pr-2 w-12 text-center whitespace-nowrap">S.No</th>
+                                <th className="py-3 px-2.5 min-w-[175px] max-w-[210px] text-left">Student</th>
+                                <th className="py-3 px-2.5 text-center whitespace-nowrap">Dept / Year</th>
+                                <th className="py-3 px-2.5 min-w-[190px] text-left">Problem Solved</th>
+                                <th className="py-3 px-2 text-center whitespace-nowrap">Language</th>
+                                <th className="py-3 px-2 text-center whitespace-nowrap">Match %</th>
+                                <th className="py-3 px-2.5 text-center whitespace-nowrap">Status &amp; Faculty Question</th>
+                                <th className="py-3 px-2.5 text-center whitespace-nowrap">Solved Languages</th>
+                                <th className="py-3 pl-2.5 pr-4 text-center whitespace-nowrap w-[1%]">Actions</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                            <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                               {visibleStudents.map((st, idx) => {
                                 const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
                                 const solvedLang = st.lang || cluster.lang;
+                                const filteredContestLangs = (st.contest_languages || []).filter(
+                                  (clItem) => qIdx === null || clItem.q_idx === qIdx
+                                );
+                                const badgesToShow = filteredContestLangs.length > 0
+                                  ? filteredContestLangs
+                                  : [{ q_idx: cluster.q_idx, q_label: cluster.question_label, lang: solvedLang }];
                                 return (
-                                  <tr key={st.student_id} className="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
-                                    <td className="py-3 px-3 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">{idx + 1}</td>
-                                    <td className="py-3 px-3">
-                                      <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug">{st.name}</div>
-                                      <div className="flex items-center gap-2 text-[11px] font-mono mt-1">
+                                  <tr key={st.student_id} className="group hover:bg-brand-50/35 dark:hover:bg-white/[0.03] transition-colors">
+                                    <td className="py-3.5 pl-4 pr-2 text-center">
+                                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-100 dark:bg-white/[0.06] font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                                        {idx + 1}
+                                      </span>
+                                    </td>
+                                    <td className="py-3.5 px-2.5 max-w-[210px]">
+                                      <div className="font-bold text-[13px] text-slate-900 dark:text-white leading-snug truncate" title={st.name}>
+                                        {st.name}
+                                      </div>
+                                      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono mt-1">
                                         <button
                                           type="button"
                                           onClick={() => handleCopy(`d-reg-${st.student_id}`, st.reg_no)}
-                                          className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold hover:text-brand-600 flex items-center gap-1 cursor-pointer"
+                                          className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1B1F27] text-slate-800 dark:text-slate-200 font-semibold border border-slate-200/70 dark:border-white/10 hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-1 cursor-pointer transition-colors"
                                           title="Copy register number"
                                         >
                                           <span>{st.reg_no}</span>
                                           {copiedKey === `d-reg-${st.student_id}` && <Check size={10} className="text-emerald-500" />}
                                         </button>
                                         {st.submission_id && (
-                                          <span className="text-slate-600 dark:text-slate-300 font-medium">Sub #{st.submission_id}</span>
+                                          <span className="text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+                                            #{st.submission_id}
+                                          </span>
                                         )}
                                       </div>
                                     </td>
-                                    <td className="py-3 px-3 whitespace-nowrap">
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
+                                    <td className="py-3.5 px-2.5 text-center whitespace-nowrap">
+                                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-[#1B1F27] text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-white/10">
                                         {st.dept} • {st.year}
                                       </span>
                                     </td>
-                                    <td className="py-3 px-3 max-w-[220px]">
-                                      <div className="flex items-center gap-2 min-w-0">
-                                        <span className="inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300 border border-brand-200 dark:border-brand-800 shrink-0">
+                                    <td className="py-3.5 px-2.5 min-w-[190px] max-w-[260px]">
+                                      <div className="flex items-start gap-2 min-w-0">
+                                        <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300 border border-brand-200 dark:border-brand-800 shrink-0 mt-0.5">
                                           {cluster.question_label}
                                         </span>
-                                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title={cluster.problem_title}>
+                                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug line-clamp-2" title={cluster.problem_title}>
                                           {cluster.problem_title}
                                         </span>
                                       </div>
                                     </td>
-                                    <td className="py-3 px-3 text-center whitespace-nowrap">
+                                    <td className="py-3.5 px-2 text-center whitespace-nowrap">
                                       <div className="inline-flex flex-col items-center gap-0.5">
-                                        <span className={`inline-flex px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold border ${langBadgeClass(solvedLang)}`}>
+                                        <span className={`inline-flex px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${langBadgeClass(solvedLang)}`}>
                                           {solvedLang}
                                         </span>
                                         {st.runtime_display && st.runtime_display !== '—' && (
-                                          <span className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+                                          <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                                             {st.runtime_display}
                                           </span>
                                         )}
                                       </div>
                                     </td>
-                                    <td className="py-3 px-3 text-center whitespace-nowrap">
-                                      <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold border ${matchPctBadgeClass(st.similarity_pct)}`}>
+                                    <td className="py-3.5 px-2 text-center whitespace-nowrap">
+                                      <span className={`inline-flex px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold border tabular-nums ${matchPctBadgeClass(st.similarity_pct)}`}>
                                         {st.similarity_pct}%
                                       </span>
                                     </td>
-                                    <td className="py-3 px-3 text-center">
+                                    <td className="py-3.5 px-2.5 text-center">
                                       <div className="flex flex-col items-center justify-center">
                                         <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${revMeta.cls}`}>
                                           {revMeta.label}
                                         </span>
                                         {st.question_note && (
-                                          <p className="text-xs text-slate-800 dark:text-slate-200 mt-1 line-clamp-2 font-medium max-w-xs text-center">
+                                          <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-1 line-clamp-2 font-medium max-w-[200px] text-center">
                                             {st.question_note}
                                           </p>
                                         )}
                                       </div>
                                     </td>
-                                    <td className="py-3 px-3 text-center">
-                                      <div className="inline-flex flex-wrap items-center justify-center gap-1 max-w-[230px]">
-                                        {(st.contest_languages && st.contest_languages.length > 0
-                                          ? st.contest_languages
-                                          : [{ q_idx: cluster.q_idx, q_label: cluster.question_label, lang: solvedLang }]
-                                        ).map((clItem) => (
+                                    <td className="py-3.5 px-2.5 text-center">
+                                      <div className="inline-flex flex-wrap items-center justify-center gap-1 max-w-[190px]">
+                                        {badgesToShow.map((clItem) => (
                                           <span
                                             key={`${st.student_id}-${clItem.q_idx}`}
                                             title={`${clItem.q_label} solved in ${clItem.lang}`}
-                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(clItem.lang)} ${clItem.q_idx === cluster.q_idx ? 'ring-1 ring-current/30' : 'opacity-90'}`}
+                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(clItem.lang)} ${clItem.q_idx === cluster.q_idx ? 'ring-1 ring-current/25' : 'opacity-85'}`}
                                           >
                                             <span className="font-bold">{clItem.q_label}:</span>
                                             <span>{clItem.lang}</span>
@@ -1698,7 +1750,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                         ))}
                                       </div>
                                     </td>
-                                    <td className="py-3 px-3 pr-4 text-center whitespace-nowrap w-[1%]">
+                                    <td className="py-3.5 pl-2.5 pr-4 text-center whitespace-nowrap w-[1%]">
                                       <div className="inline-flex items-center gap-1.5">
                                         <button
                                           type="button"
@@ -1709,7 +1761,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                               compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
                                             })
                                           }
-                                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                                          className="h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-[#1B1F27] dark:hover:bg-[#242934] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/10 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                                         >
                                           <Eye size={13} /> View Code
                                         </button>
@@ -1717,7 +1769,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                           <button
                                             type="button"
                                             onClick={() => openReviewModal(cluster, [st])}
-                                            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white inline-flex items-center gap-1 cursor-pointer"
+                                            className="h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-2xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                                           >
                                             <MessageSquarePlus size={13} /> Question
                                           </button>
