@@ -134,7 +134,8 @@ def resolve_contest_problem_slugs(session: WeeklySession) -> Dict[int, str]:
         if not c_slug and session.contest_name:
             m = re.search(r'(\d+)', session.contest_name)
             if m:
-                c_slug = f"weekly-contest-{m.group(1)}"
+                prefix = "biweekly-contest" if "biweekly" in session.contest_name.lower() else "weekly-contest"
+                c_slug = f"{prefix}-{m.group(1)}"
         if c_slug:
             try:
                 q = """
@@ -205,11 +206,16 @@ def sync_contest_submission_codes_for_session(
                 query_wpr = query_wpr.limit(limit_solvers)
             solvers = query_wpr.all()
 
+        student_ids = list({r.student_id for r in solvers if r.student_id})
+        student_map = {
+            st.id: st
+            for st in (db.query(Student).filter(Student.id.in_(student_ids)).all() if student_ids else [])
+        }
         if target_dept or target_year:
             from backend.services.official_contest_ranking_service import filter_students_by_dept_and_year
             filtered_solvers = []
             for r in solvers:
-                st = db.query(Student).filter(Student.id == r.student_id).first()
+                st = student_map.get(r.student_id)
                 if st and filter_students_by_dept_and_year([st], target_dept, target_year):
                     filtered_solvers.append(r)
             solvers = filtered_solvers
@@ -221,10 +227,16 @@ def sync_contest_submission_codes_for_session(
         skipped_count = 0
         failed_count = 0
 
+        # Pre-load existing cached codes in a single query
+        existing_map = {
+            (row.student_id, row.q_idx): row
+            for row in db.query(ContestSubmissionCode).filter(ContestSubmissionCode.session_id == session_id).all()
+        }
+
         # Build list of (student, q_idx, problem_slug) to sync
         sync_tasks = []
         for r in solvers:
-            st = db.query(Student).filter(Student.id == r.student_id).first()
+            st = student_map.get(r.student_id)
             if not st or not st.username:
                 continue
 
@@ -235,14 +247,16 @@ def sync_contest_submission_codes_for_session(
                     if not slug:
                         continue
 
-                    # Check if already in DB
-                    existing = db.query(ContestSubmissionCode).filter(
-                        ContestSubmissionCode.session_id == session_id,
-                        ContestSubmissionCode.student_id == st.id,
-                        ContestSubmissionCode.q_idx == q_idx
-                    ).first()
+                    existing = existing_map.get((st.id, q_idx))
+                    existing_clean = re.sub(r"\s+", " ", (existing.code or "")).strip().lower() if existing else ""
+                    is_stub = (
+                        not existing
+                        or not existing_clean
+                        or len(existing_clean) < 25
+                        or existing_clean in ("return true", "return true;", "return false", "return false;", "pass")
+                    )
 
-                    if existing and not force_refresh and existing.code and "return true" not in existing.code:
+                    if not force_refresh and not is_stub:
                         skipped_count += 1
                         continue
 
@@ -272,6 +286,8 @@ def sync_contest_submission_codes_for_session(
                         detected_lang = local_sub.lang
                         runtime_disp = local_sub.runtime_display
                         memory_disp = local_sub.memory_display
+                        if getattr(local_sub, "submission_id", None):
+                            sub_id = str(local_sub.submission_id).strip()
                 except Exception:
                     pass
 

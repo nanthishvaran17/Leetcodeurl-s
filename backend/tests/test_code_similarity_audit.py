@@ -141,6 +141,7 @@ def test_code_similarity_clustering_rbac_reviews_and_exports():
             assert {s["reg_no"] for s in cs_students} == {"732224CC001", "732224CC002"}
             alice_row = next(s for s in cs_students if s["reg_no"] == "732224CC001")
             assert [cl["q_idx"] for cl in alice_row["contest_languages"]] == [1]
+            assert alice_row["contest_solved_count"] == 2
 
             # When All Questions (q_idx omitted) is queried, Alice shows both Q1 and Q2 languages
             res_all_q = client.get("/api/code-similarity/analysis", params={"session_id": 50, "dept": "CSE(CS)", "year": "III"})
@@ -174,13 +175,33 @@ def test_code_similarity_clustering_rbac_reviews_and_exports():
             )
             assert deny_rev.status_code == 403
 
-            # Faculty CAN raise question on own mentee 101
+            # Faculty CAN raise question on own mentee 101 and filter by review_filter=QUESTIONED
             ok_rev = client.post(
                 "/api/code-similarity/review",
                 json={"session_id": 50, "q_idx": 1, "student_ids": [101], "status": "QUESTION_RAISED", "question_note": "Explain loop in viva"},
             )
             assert ok_rev.status_code == 200
             assert ok_rev.json()["updated_count"] == 1
+            res_q = client.get("/api/code-similarity/analysis", params={"session_id": 50, "review_filter": "QUESTIONED"})
+            assert res_q.status_code == 200
+            assert res_q.json()["stats"]["repeated_clusters"] == 1
+            assert res_q.json()["clusters"][0]["students"][0]["question_note"] == "Explain loop in viva"
+
+            # Clearing review note & setting DISMISSED removes old note cleanly
+            clr_rev = client.post(
+                "/api/code-similarity/review",
+                json={"session_id": 50, "q_idx": 1, "student_ids": [101], "status": "DISMISSED", "question_note": ""},
+            )
+            assert clr_rev.status_code == 200
+            res_clr = client.get("/api/code-similarity/analysis", params={"session_id": 50})
+            assert res_clr.json()["clusters"][0]["students"][0]["question_note"] is None or res_clr.json()["clusters"][0]["students"][0]["question_note"] == ""
+            res_q_empty = client.get("/api/code-similarity/analysis", params={"session_id": 50, "review_filter": "QUESTIONED"})
+            assert res_q_empty.json()["stats"]["repeated_clusters"] == 0
+
+            # Boolean Java solution with 'return true;' is NOT filtered out as trivial placeholder
+            from backend.services.code_similarity_service import _is_placeholder_or_trivial
+            assert _is_placeholder_or_trivial("class Solution {\n  public boolean isValid(String s) {\n    if (s.isEmpty()) return true;\n    return false;\n  }\n}") is False
+            assert _is_placeholder_or_trivial("return true;") is True
 
             # 6. Admin turns off code-similarity for Faculty -> API enforces 403 immediately
             current_actor["user"] = admin_user
@@ -275,3 +296,167 @@ def test_code_similarity_excel_separates_90_to_100_and_80_to_90_categories():
     assert high_regs == ["732224CC010", "732224CC011"]
     assert ws_crit.cell(row=2, column=2).value == "90% - 100% (Critical Copy)"
     assert ws_high.cell(row=2, column=2).value == "80% - 90% (High Copy)"
+
+
+def test_code_similarity_language_filter_and_unique_export():
+    from backend.exporters.code_similarity_exporter import export_code_similarity_excel
+
+    SessionLocalTest = _setup_test_db()
+    db = SessionLocalTest()
+    invalidate_role_access_cache()
+    admin_user, _, _ = _seed_similarity_fixture(db)
+
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_user] = lambda: admin_user
+
+    try:
+        with TestClient(app) as client:
+            # 1. available_languages accurately counts repeated clusters per language
+            res_all = client.get("/api/code-similarity/analysis", params={"session_id": 50})
+            assert res_all.status_code == 200
+            langs_meta = {item["lang"]: item for item in res_all.json()["available_languages"]}
+            assert langs_meta["Python 3"]["repeated_clusters"] == 1
+            assert langs_meta["Java"]["repeated_clusters"] == 0
+            assert langs_meta["Java"]["students"] == 1
+
+            # 2. Filtering by Java with only_repeated=false returns only Java unique submission
+            res_java = client.get(
+                "/api/code-similarity/analysis",
+                params={"session_id": 50, "lang": "Java", "only_repeated": "false"},
+            )
+            assert res_java.status_code == 200
+            java_body = res_java.json()
+            assert java_body["filters_applied"]["lang"] == "Java"
+            assert java_body["stats"]["scoped_submissions"] == 1
+            assert java_body["stats"]["repeated_clusters"] == 0
+            assert java_body["stats"]["matched_students_count"] == 0
+            assert len(java_body["clusters"]) == 1
+            assert java_body["clusters"][0]["match_type"] == "UNIQUE"
+            assert java_body["clusters"][0]["lang"] == "Java"
+
+            # 3. Export Excel & PDF with lang=Java & only_repeated=false
+            pdf_res = client.get(
+                "/api/code-similarity/export/pdf",
+                params={"session_id": 50, "lang": "Java", "only_repeated": "false"},
+            )
+            assert pdf_res.status_code == 200
+            assert pdf_res.content[:4] == b"%PDF"
+
+            xlsx_res = client.get(
+                "/api/code-similarity/export/excel",
+                params={"session_id": 50, "lang": "Java", "only_repeated": "false"},
+            )
+            assert xlsx_res.status_code == 200
+            wb = openpyxl.load_workbook(io.BytesIO(xlsx_res.content))
+            # Original / unique submission must NOT appear in 90-100% Critical Copy
+            assert wb["90% - 100% (Critical Copy)"].cell(row=2, column=2).value == "No student submissions in 90% - 100% category"
+            assert wb["Matched Student Evidence"].cell(row=2, column=2).value == "Original / Unique Solution"
+            assert wb["Matched Student Evidence"].cell(row=2, column=4).value == "732224CC001"
+    finally:
+        app.dependency_overrides.clear()
+        invalidate_role_access_cache()
+        db.close()
+
+
+def test_exact_whitespace_clone_renamed_clone_and_no_false_boilerplate_merge():
+    from backend.services.code_similarity_service import analyze_session_code_similarity
+
+    SessionLocalTest = _setup_test_db()
+    db = SessionLocalTest()
+    invalidate_role_access_cache()
+    try:
+        dept = Department(id=1, name="CSE", code="CSE")
+        admin = User(id=1, username="adm", email="adm@nandhaengg.org", role="Admin", hashed_password="x")
+        db.add_all([dept, admin])
+        db.flush()
+        for sid in range(1, 7):
+            db.add(Student(id=sid, reg_no=f"732224CS00{sid}", name=f"St{sid}", department_id=1, year_level="III", is_active=True))
+        db.add(WeeklySession(id=60, session_code="WEEK-TEST-60", session_date="2026-12-20", contest_name="WC 600", status="FINALIZED"))
+        db.flush()
+
+        # Exact copy pair differing ONLY in whitespace & comments
+        exact_a = """
+class Solution {
+    public int minScore(int[] nums, int k) {
+        int best = Integer.MAX_VALUE;
+        for (int i = 0; i < nums.length; i++) {
+            best = Math.min(best, nums[i] + k);
+        }
+        return best;
+    }
+}
+"""
+        exact_b = "class Solution{public int minScore(int[] nums,int k){int best=Integer.MAX_VALUE;for(int i=0;i<nums.length;i++){best=Math.min(best,nums[i]+k);}return best;}}"
+
+        # Renamed clone pair on Q2 (consistent alpha-renaming)
+        clone_a = """
+class Solution {
+    public int maxWindow(int[] arr) {
+        int ans = 0;
+        for (int x : arr) {
+            if (x > 10) ans += x;
+        }
+        return ans;
+    }
+}
+"""
+        clone_b = """
+class Solution {
+    public int maxWindow(int[] vals) {
+        int res = 0;
+        for (int num : vals) {
+            if (num > 10) res += num;
+        }
+        return res;
+    }
+}
+"""
+
+        # Two genuinely DIFFERENT Q3 algorithms sharing only LeetCode boilerplate
+        diff_a = """
+class Solution {
+    public int countValid(int[] nums) {
+        java.util.HashSet<Integer> seen = new java.util.HashSet<>();
+        int sum = 0;
+        for (int v : nums) {
+            if (seen.add(v)) sum += v;
+        }
+        return sum;
+    }
+}
+"""
+        diff_b = """
+class Solution {
+    public int countValid(int[] nums) {
+        java.util.Arrays.sort(nums);
+        int cnt = 1;
+        for (int i = 1; i < nums.length; i++) {
+            if (nums[i] != nums[i - 1]) cnt++;
+        }
+        return nums.length == 0 ? 0 : cnt;
+    }
+}
+"""
+
+        db.add_all([
+            ContestSubmissionCode(session_id=60, student_id=1, reg_no="732224CS001", q_idx=1, problem_slug="p1", submission_id="101", lang="java", code=exact_a),
+            ContestSubmissionCode(session_id=60, student_id=2, reg_no="732224CS002", q_idx=1, problem_slug="p1", submission_id="102", lang="java", code=exact_b),
+            ContestSubmissionCode(session_id=60, student_id=3, reg_no="732224CS003", q_idx=2, problem_slug="p2", submission_id="103", lang="java", code=clone_a),
+            ContestSubmissionCode(session_id=60, student_id=4, reg_no="732224CS004", q_idx=2, problem_slug="p2", submission_id="104", lang="java", code=clone_b),
+            ContestSubmissionCode(session_id=60, student_id=5, reg_no="732224CS005", q_idx=3, problem_slug="p3", submission_id="105", lang="java", code=diff_a),
+            ContestSubmissionCode(session_id=60, student_id=6, reg_no="732224CS006", q_idx=3, problem_slug="p3", submission_id="106", lang="java", code=diff_b),
+        ])
+        db.commit()
+
+        res = analyze_session_code_similarity(db, admin, session_id=60, min_similarity=80.0, only_repeated=True)
+        clusters = res["clusters"]
+        assert len(clusters) == 2  # Q3 distinct algorithms must NOT falsely merge
+        by_q = {c["q_idx"]: c for c in clusters}
+        assert by_q[1]["match_type"] == "EXACT_COPY"
+        assert by_q[1]["similarity_pct"] == 100.0
+        assert by_q[2]["match_type"] == "RENAMED_CLONE"
+        assert by_q[2]["similarity_pct"] == 97.5
+        assert 3 not in by_q
+    finally:
+        invalidate_role_access_cache()
+        db.close()

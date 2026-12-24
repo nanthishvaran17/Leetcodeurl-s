@@ -54,6 +54,7 @@ interface SimilarityStudentItem {
   time_seconds?: number | null;
   similarity_pct: number;
   code: string;
+  contest_solved_count?: number;
   contest_languages?: {
     q_idx: number;
     q_label: string;
@@ -112,6 +113,8 @@ interface SimilarityAnalysisResponse {
     year: string;
     q_idx: number | null;
     match_type: string;
+    lang?: string;
+    review_filter?: string;
     only_repeated: boolean;
   };
   stats: {
@@ -138,6 +141,7 @@ interface SimilarityAnalysisResponse {
     lang: string;
     submissions: number;
     students: number;
+    repeated_clusters?: number;
   }[];
 }
 
@@ -171,6 +175,10 @@ const MATCH_BADGE_META: Record<string, { label: string; cls: string }> = {
   HIGH_SIMILARITY: {
     label: 'High Match',
     cls: 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800',
+  },
+  UNIQUE: {
+    label: 'Original / Unique',
+    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
   },
 };
 
@@ -580,6 +588,7 @@ export const CodeSimilarityPage: React.FC = () => {
   const [data, setData] = useState<SimilarityAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const skipAutoFetchSessionRef = React.useRef<number | null>(null);
+  const fetchSeqRef = React.useRef<number>(0);
 
   const [sessionId, setSessionId] = useState<number | undefined>(undefined);
   const [dept, setDept] = useState<string>('ALL');
@@ -589,6 +598,7 @@ export const CodeSimilarityPage: React.FC = () => {
   const [langFilter, setLangFilter] = useState<string>('ALL');
   const [minSimilarity, setMinSimilarity] = useState<number>(80);
   const [onlyRepeated, setOnlyRepeated] = useState<boolean>(true);
+  const [autoUniqueMode, setAutoUniqueMode] = useState<boolean>(false);
   const [reviewFilter, setReviewFilter] = useState<'ALL' | 'QUESTIONED'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedClusters, setExpandedClusters] = useState<Record<string, boolean>>({});
@@ -636,6 +646,7 @@ export const CodeSimilarityPage: React.FC = () => {
   }, [inspectTarget]);
 
   const fetchAnalysis = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -643,6 +654,8 @@ export const CodeSimilarityPage: React.FC = () => {
         dept,
         year,
         match_type: matchType,
+        lang: langFilter,
+        review_filter: reviewFilter,
         min_similarity: minSimilarity,
         only_repeated: onlyRepeated,
       };
@@ -651,27 +664,54 @@ export const CodeSimilarityPage: React.FC = () => {
       if (searchQuery.trim()) params.search = searchQuery.trim();
 
       const res = await api.get<SimilarityAnalysisResponse>('/code-similarity/analysis', { params });
+      if (seq !== fetchSeqRef.current) return;
       setData(res.data);
+
+      // Sync single-department HOD selection cleanly so desktop dropdown displays active dept instead of placeholder
+      const authDepts = res.data.scope?.authorized_dept_codes;
+      if (res.data.scope?.scope_type === 'DEPARTMENT' && authDepts && authDepts.length === 1 && dept === 'ALL') {
+        setDept(authDepts[0]);
+      }
+
+      // Keep selected language aligned with active session/dept/year & auto-show unique submissions when 0 repeated clusters exist
+      const langsMeta = res.data.available_languages || [];
+      if (langFilter !== 'ALL') {
+        const matchedLang = langsMeta.find((item) => item.lang.toLowerCase() === langFilter.toLowerCase());
+        if (!matchedLang) {
+          setLangFilter('ALL');
+          if (autoUniqueMode) {
+            setOnlyRepeated(true);
+            setAutoUniqueMode(false);
+          }
+        } else if ((matchedLang.repeated_clusters ?? 0) === 0 && matchedLang.submissions > 0 && onlyRepeated) {
+          setAutoUniqueMode(true);
+          setOnlyRepeated(false);
+        }
+      }
+
       if (!sessionId && res.data.session?.id) {
         skipAutoFetchSessionRef.current = res.data.session.id;
         setSessionId(res.data.session.id);
       }
-      // Auto-expand the top cluster on load for immediate visibility
+      // Auto-expand the top visible cluster for immediate inspection
       if (res.data.clusters && res.data.clusters.length > 0) {
         setExpandedClusters((prev) => {
-          if (Object.keys(prev).length > 0) return prev;
+          if (res.data.clusters.some((c) => prev[c.cluster_id])) return prev;
           return { [res.data.clusters[0].cluster_id]: true };
         });
       }
     } catch (err: unknown) {
+      if (seq !== fetchSeqRef.current) return;
       const detail = (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail
         || (err as { message?: string })?.message
         || 'Failed to load code similarity analysis.';
       setError(detail);
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
-  }, [sessionId, dept, year, qIdx, matchType, minSimilarity, onlyRepeated, searchQuery]);
+  }, [sessionId, dept, year, qIdx, matchType, langFilter, reviewFilter, minSimilarity, onlyRepeated, searchQuery, autoUniqueMode]);
 
   useEffect(() => {
     if (sessionId && skipAutoFetchSessionRef.current === sessionId) {
@@ -718,6 +758,8 @@ export const CodeSimilarityPage: React.FC = () => {
         dept,
         year,
         match_type: matchType,
+        lang: langFilter,
+        review_filter: reviewFilter,
         min_similarity: minSimilarity,
         only_repeated: onlyRepeated,
         _t: Date.now(),
@@ -992,7 +1034,30 @@ export const CodeSimilarityPage: React.FC = () => {
     setMinSimilarity(80);
     setReviewFilter('ALL');
     setOnlyRepeated(true);
+    setAutoUniqueMode(false);
     setSearchQuery('');
+  };
+
+  const handleSelectLanguage = (targetLang: string) => {
+    triggerHaptic('selection');
+    const nextLang = targetLang === langFilter ? 'ALL' : targetLang;
+    if (nextLang === 'ALL') {
+      setLangFilter('ALL');
+      if (autoUniqueMode) {
+        setOnlyRepeated(true);
+        setAutoUniqueMode(false);
+      }
+      return;
+    }
+    const langMeta = availableLanguages.find((item) => item.lang.toLowerCase() === nextLang.toLowerCase());
+    setLangFilter(nextLang);
+    if (langMeta && (langMeta.repeated_clusters ?? 0) === 0 && langMeta.submissions > 0) {
+      setOnlyRepeated(false);
+      setAutoUniqueMode(true);
+    } else if (autoUniqueMode) {
+      setOnlyRepeated(true);
+      setAutoUniqueMode(false);
+    }
   };
 
   return (
@@ -1042,6 +1107,7 @@ export const CodeSimilarityPage: React.FC = () => {
         <button
           type="button"
           onClick={() => {
+            setAutoUniqueMode(false);
             setOnlyRepeated((prev) => !prev);
             setReviewFilter('ALL');
             scrollToResults();
@@ -1071,13 +1137,20 @@ export const CodeSimilarityPage: React.FC = () => {
               ? 'Repeated + unique answers'
               : stats.total_submissions !== stats.scoped_submissions
                 ? `${stats.total_submissions} total across campus`
-                : 'Repeated + unique student codes'}
+                : 'Tap to include unique codes'}
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => {
+            setAutoUniqueMode(false);
+            if (langFilter !== 'ALL') {
+              const langMeta = availableLanguages.find((l) => l.lang.toLowerCase() === langFilter.toLowerCase());
+              if (langMeta && (langMeta.repeated_clusters ?? 0) === 0) {
+                setLangFilter('ALL');
+              }
+            }
             setOnlyRepeated(true);
             setMatchType('ALL');
             setReviewFilter('ALL');
@@ -1161,7 +1234,7 @@ export const CodeSimilarityPage: React.FC = () => {
             {stats.questions_raised_count}
           </div>
           <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-            {reviewFilter === 'QUESTIONED' ? 'Tap again to show all groups' : 'Students questioned or flagged'}
+            {reviewFilter === 'QUESTIONED' ? 'Tap again to show all groups' : 'Students questioned or confirmed'}
           </div>
         </button>
       </div>
@@ -1386,7 +1459,7 @@ export const CodeSimilarityPage: React.FC = () => {
             </span>
             <button
               type="button"
-              onClick={() => setLangFilter('ALL')}
+              onClick={() => handleSelectLanguage('ALL')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${langFilter === 'ALL'
                 ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
                 : 'bg-slate-50 dark:bg-[#111318] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1394,24 +1467,27 @@ export const CodeSimilarityPage: React.FC = () => {
             >
               All Languages
             </button>
-            {availableLanguages.map((item) => (
-              <button
-                key={item.lang}
-                type="button"
-                onClick={() => setLangFilter((prev) => (prev === item.lang ? 'ALL' : item.lang))}
-                title={`${item.students} unique students • ${item.submissions} submissions`}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-all inline-flex items-center gap-1.5 ${langFilter === item.lang
-                  ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
-                  : 'bg-slate-50 dark:bg-[#111318] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${langFilter === item.lang ? 'bg-white' : langDotClass(item.lang)}`} />
-                <span className="font-mono">{item.lang}</span>
-                <span className={`font-sans ${langFilter === item.lang ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'}`}>
-                  ({item.students})
-                </span>
-              </button>
-            ))}
+            {availableLanguages.map((item) => {
+              const hasRepeated = (item.repeated_clusters ?? 0) > 0;
+              return (
+                <button
+                  key={item.lang}
+                  type="button"
+                  onClick={() => handleSelectLanguage(item.lang)}
+                  title={`${item.students} unique student${item.students === 1 ? '' : 's'} • ${item.submissions} submission${item.submissions === 1 ? '' : 's'} • ${hasRepeated ? `${item.repeated_clusters} repeated group(s)` : '0 repeated matches (click to view original code)'}`}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-all inline-flex items-center gap-1.5 ${langFilter === item.lang
+                    ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
+                    : 'bg-slate-50 dark:bg-[#111318] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${langFilter === item.lang ? 'bg-white' : langDotClass(item.lang)}`} />
+                  <span className="font-mono">{item.lang}</span>
+                  <span className={`font-sans ${langFilter === item.lang ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'}`}>
+                    ({item.students})
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -1431,23 +1507,78 @@ export const CodeSimilarityPage: React.FC = () => {
             <span className="text-sm font-medium">{error}</span>
           </div>
         ) : visibleClusters.length === 0 ? (
-          <div className="rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
-            <CheckCircle2 size={28} className="mx-auto text-emerald-500" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              {reviewFilter === 'QUESTIONED' ? 'No Questioned Submissions Found' : 'No Repeated Code Clusters Found'}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              {reviewFilter === 'QUESTIONED'
-                ? 'No clusters currently have raised viva questions or confirmed copy flags under these filters.'
-                : stats.scoped_submissions === 0
-                  ? 'No verbatim submissions are cached for this contest & filter yet. Click "Fetch Contest Codes" to sync live code from LeetCode, or switch to another session.'
-                  : 'No submissions exceeded your selected similarity threshold inside the active role/department/year filter.'}
-            </p>
+          <div className="rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] p-8 sm:p-10 text-center space-y-3">
+            <CheckCircle2 size={30} className="mx-auto text-emerald-500" />
+            <div className="space-y-1">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                {reviewFilter === 'QUESTIONED'
+                  ? 'No Questioned Submissions Found'
+                  : langFilter !== 'ALL' && onlyRepeated
+                    ? `No Repeated Code Clusters Found in ${langFilter}`
+                    : 'No Repeated Code Clusters Found'}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+                {reviewFilter === 'QUESTIONED'
+                  ? 'No clusters currently have raised viva questions or confirmed copy flags under these filters.'
+                  : stats.scoped_submissions === 0
+                    ? 'No verbatim submissions are cached for this contest & filter yet. Click "Fetch Contest Codes" to sync live code from LeetCode, or switch to another session.'
+                    : onlyRepeated
+                      ? `All ${stats.scoped_submissions} verified submission${stats.scoped_submissions === 1 ? '' : 's'}${langFilter !== 'ALL' ? ` in ${langFilter}` : ''} are original with 0 repeated plagiarism clusters above ${minSimilarity}%.`
+                      : 'No submissions matched the active filter criteria (Question / Match Type / Search).'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {onlyRepeated && stats.scoped_submissions > 0 && reviewFilter === 'ALL' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoUniqueMode(false);
+                    setOnlyRepeated(false);
+                  }}
+                  className="h-9 px-3.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
+                >
+                  <Code2 size={14} />
+                  <span>View {stats.scoped_submissions} Original Submission{stats.scoped_submissions === 1 ? '' : 's'}</span>
+                </button>
+              )}
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="h-9 px-3.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <RotateCcw size={13} />
+                  <span>Reset Filters</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
+            {!onlyRepeated && langFilter !== 'ALL' && (() => {
+              const langMeta = availableLanguages.find((item) => item.lang.toLowerCase() === langFilter.toLowerCase());
+              if (!langMeta || (langMeta.repeated_clusters ?? 0) > 0) return null;
+              return (
+                <div className="rounded-xl bg-emerald-50/90 dark:bg-emerald-950/35 border border-emerald-200/90 dark:border-emerald-800/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200 font-medium">
+                    <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>
+                      <strong>0 repeated code clusters</strong> found in <strong className="font-mono">{langMeta.lang}</strong> — showing <strong>{langMeta.submissions}</strong> verified original submission{langMeta.submissions === 1 ? '' : 's'} by <strong>{langMeta.students}</strong> student{langMeta.students === 1 ? '' : 's'}.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectLanguage('ALL')}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-[#16191F] text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-700 hover:bg-emerald-100/70 cursor-pointer shrink-0"
+                  >
+                    Back to All Languages
+                  </button>
+                </div>
+              );
+            })()}
             {visibleClusters.map((cluster) => {
               const isExpanded = Boolean(expandedClusters[cluster.cluster_id]);
+              const isUniqueCluster = cluster.match_type === 'UNIQUE';
               const matchMeta = MATCH_BADGE_META[cluster.match_type] || MATCH_BADGE_META.HIGH_SIMILARITY;
               const raisedCount = cluster.students.filter((s) => s.review_status === 'QUESTION_RAISED' || s.review_status === 'CONFIRMED_COPY').length;
 
@@ -1477,14 +1608,20 @@ export const CodeSimilarityPage: React.FC = () => {
                             {cluster.lang}
                           </span>
                           <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${matchMeta.cls}`}>
-                            {matchMeta.label} ({cluster.similarity_pct}%)
+                            {isUniqueCluster ? matchMeta.label : `${matchMeta.label} (${cluster.similarity_pct}%)`}
                           </span>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
-                          <span className="font-semibold text-rose-600 dark:text-rose-400">
-                            Submitted by {cluster.total_matching_students} student{cluster.total_matching_students === 1 ? '' : 's'}
-                          </span>
+                          {isUniqueCluster ? (
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                              Verified original submission (no matching peers)
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-rose-600 dark:text-rose-400">
+                              Submitted by {cluster.total_matching_students} student{cluster.total_matching_students === 1 ? '' : 's'}
+                            </span>
+                          )}
                           {cluster.external_peer_count > 0 && (
                             <span>
                               ({cluster.scoped_student_count} in your scope + {cluster.external_peer_count} external peer{cluster.external_peer_count === 1 ? '' : 's'})
@@ -1511,7 +1648,7 @@ export const CodeSimilarityPage: React.FC = () => {
                           className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer"
                         >
                           <GitCompare size={13} />
-                          <span>Inspect Code</span>
+                          <span>{isUniqueCluster && cluster.external_peer_count === 0 ? 'View Code' : 'Inspect Code'}</span>
                         </button>
                         {canModifyReviews && (
                           <button
@@ -1582,11 +1719,11 @@ export const CodeSimilarityPage: React.FC = () => {
 
                                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                                   <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-                                    <span className={`text-xs font-mono tabular-nums whitespace-nowrap ${matchPctTextClass(st.similarity_pct)}`}>
-                                      {st.similarity_pct}%
+                                    <span className={`text-xs font-mono tabular-nums whitespace-nowrap ${isUniqueCluster ? 'text-emerald-600 dark:text-emerald-400 font-bold' : matchPctTextClass(st.similarity_pct)}`}>
+                                      {isUniqueCluster ? 'Unique' : `${st.similarity_pct}%`}
                                     </span>
                                     <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-[10.5px] font-mono font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                                      {Math.min(4, Math.max(1, st.contest_languages?.length || 1))}/4
+                                      {Math.min(4, Math.max(1, st.contest_solved_count ?? st.contest_languages?.length ?? 1))}/4
                                     </span>
                                     <span className="text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                                       {st.lang || cluster.lang}
@@ -1645,7 +1782,7 @@ export const CodeSimilarityPage: React.FC = () => {
                             <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                               {visibleStudents.map((st, idx) => {
                                 const solvedLang = st.lang || cluster.lang;
-                                const solvedCount = Math.min(4, Math.max(1, st.contest_languages?.length || 1));
+                                const solvedCount = Math.min(4, Math.max(1, st.contest_solved_count ?? st.contest_languages?.length ?? 1));
                                 const solvedTooltip = st.contest_languages?.length
                                   ? `Solved ${st.contest_languages.map((q) => q.q_label).join(', ')} in this contest`
                                   : `Solved ${cluster.question_label} in this contest`;
@@ -1731,8 +1868,8 @@ export const CodeSimilarityPage: React.FC = () => {
                                       </div>
                                     </td>
                                     <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                                      <span className={`text-xs font-mono tabular-nums ${matchPctTextClass(st.similarity_pct)}`}>
-                                        {st.similarity_pct}%
+                                      <span className={`text-xs font-mono tabular-nums ${isUniqueCluster ? 'text-emerald-600 dark:text-emerald-400 font-bold' : matchPctTextClass(st.similarity_pct)}`}>
+                                        {isUniqueCluster ? 'Unique' : `${st.similarity_pct}%`}
                                       </span>
                                     </td>
                                     <td className="py-3.5 pl-3 pr-4 text-center whitespace-nowrap w-[1%]">
@@ -1986,6 +2123,79 @@ export const CodeSimilarityPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Solved Languages */}
+                {availableLanguages.length > 0 && (
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      Solved Languages
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLanguage('ALL')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${langFilter === 'ALL'
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
+                          : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                          }`}
+                      >
+                        All Languages
+                      </button>
+                      {availableLanguages.map((item) => (
+                        <button
+                          key={item.lang}
+                          type="button"
+                          onClick={() => handleSelectLanguage(item.lang)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${langFilter === item.lang
+                            ? 'bg-brand-600 text-white border-brand-600'
+                            : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                            }`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${langFilter === item.lang ? 'bg-white' : langDotClass(item.lang)}`} />
+                          <span className="font-mono">{item.lang}</span>
+                          <span className={langFilter === item.lang ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'}>
+                            ({item.students})
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Submission Scope */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Submission Scope
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoUniqueMode(false);
+                        setOnlyRepeated(true);
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${onlyRepeated
+                        ? 'bg-brand-600 text-white border-brand-600'
+                        : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                        }`}
+                    >
+                      Repeated Only
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoUniqueMode(false);
+                        setOnlyRepeated(false);
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${!onlyRepeated
+                        ? 'bg-brand-600 text-white border-brand-600'
+                        : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                        }`}
+                    >
+                      Include Unique
+                    </button>
+                  </div>
+                </div>
+
                 {/* Match Type & Sensitivity */}
                 <div className="space-y-1.5">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
@@ -2054,109 +2264,146 @@ export const CodeSimilarityPage: React.FC = () => {
       )}
 
       {/* Side-by-Side Code Comparison Modal (Viewport-Locked Frame, Zero Overlap) */}
-      {inspectTarget && typeof document !== 'undefined' && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[999999] bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6"
-          onClick={(e) => e.target === e.currentTarget && setInspectTarget(null)}
-        >
-          <div className="w-full sm:w-[96vw] sm:max-w-6xl h-[92dvh] sm:h-[88dvh] rounded-t-[26px] sm:rounded-2xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
-            <SwipeHandle onClose={() => setInspectTarget(null)} className="pt-2.5 pb-1 lg:hidden shrink-0" pillClassName="bg-slate-300 dark:bg-slate-700 w-12 h-1.5" />
-            <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-200 dark:border-white/[0.08] shrink-0">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-brand-600 text-white">
-                    {inspectTarget.cluster.cluster_id}
-                  </span>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                    Code Comparison — {inspectTarget.cluster.question_label}: {inspectTarget.cluster.problem_title}
-                  </h2>
+      {inspectTarget && typeof document !== 'undefined' && (() => {
+        const isSingleOriginalInspect =
+          inspectTarget.cluster.match_type === 'UNIQUE' &&
+          inspectTarget.cluster.students.length <= 1 &&
+          inspectTarget.cluster.external_peer_count === 0;
+        return createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[999999] bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6"
+            onClick={(e) => e.target === e.currentTarget && setInspectTarget(null)}
+          >
+            <div className="w-full sm:w-[96vw] sm:max-w-6xl h-[92dvh] sm:h-[88dvh] rounded-t-[26px] sm:rounded-2xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
+              <SwipeHandle onClose={() => setInspectTarget(null)} className="pt-2.5 pb-1 lg:hidden shrink-0" pillClassName="bg-slate-300 dark:bg-slate-700 w-12 h-1.5" />
+              <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-200 dark:border-white/[0.08] shrink-0">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-brand-600 text-white">
+                      {inspectTarget.cluster.cluster_id}
+                    </span>
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                      {isSingleOriginalInspect ? 'Verified Submission' : 'Code Comparison'} — {inspectTarget.cluster.question_label}: {inspectTarget.cluster.problem_title}
+                    </h2>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {canModifyReviews && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targets = inspectTarget.compareStudent
+                          ? [inspectTarget.primaryStudent, inspectTarget.compareStudent]
+                          : [inspectTarget.primaryStudent];
+                        openReviewModal(inspectTarget.cluster, targets);
+                      }}
+                      className="h-9 px-3 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <MessageSquarePlus size={14} />
+                      <span className="hidden sm:inline">Question</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setInspectTarget(null)}
+                    aria-label="Close code comparison"
+                    className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#1B1F27] dark:hover:bg-white/[0.1] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectTarget(null)}
-                aria-label="Close code comparison"
-                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#1B1F27] dark:hover:bg-white/[0.1] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
 
-            {/* Mobile & Tablet Switcher Between Student 1 & Peer 2 */}
-            <div className="lg:hidden grid grid-cols-2 gap-2 p-2.5 bg-slate-50 dark:bg-[#0D1015] border-b border-slate-200 dark:border-white/[0.08] shrink-0">
-              <button
-                type="button"
-                onClick={() => setMobileComparePane('primary')}
-                className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${mobileComparePane === 'primary'
-                  ? 'bg-brand-600 text-white border-brand-600'
-                  : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
-                  }`}
-              >
-                1. {inspectTarget.primaryStudent.name}
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileComparePane('peer')}
-                className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${mobileComparePane === 'peer'
-                  ? 'bg-brand-600 text-white border-brand-600'
-                  : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
-                  }`}
-              >
-                2. {inspectTarget.compareStudent ? inspectTarget.compareStudent.name : 'Matched Peer'}
-              </button>
-            </div>
+              {/* Mobile & Tablet Switcher Between Student 1 & Peer 2 */}
+              {!isSingleOriginalInspect && (
+                <div className="lg:hidden grid grid-cols-2 gap-2 p-2.5 bg-slate-50 dark:bg-[#0D1015] border-b border-slate-200 dark:border-white/[0.08] shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileComparePane('primary')}
+                    className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${mobileComparePane === 'primary'
+                      ? 'bg-brand-600 text-white border-brand-600'
+                      : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
+                      }`}
+                  >
+                    1. {inspectTarget.primaryStudent.name}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileComparePane('peer')}
+                    className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${mobileComparePane === 'peer'
+                      ? 'bg-brand-600 text-white border-brand-600'
+                      : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
+                      }`}
+                  >
+                    2. {inspectTarget.compareStudent ? inspectTarget.compareStudent.name : 'Matched Peer'}
+                  </button>
+                </div>
+              )}
 
-            <div className="flex-1 min-h-0 overflow-hidden p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-              {/* Pane 1: Primary Student */}
-              <div className={`${mobileComparePane === 'primary' ? 'flex' : 'hidden lg:flex'} h-full min-h-0 rounded-xl border border-slate-200 dark:border-white/[0.08] overflow-hidden flex-col bg-slate-50 dark:bg-[#0D1015]`}>
-                <div className="px-3.5 py-2.5 bg-white dark:bg-[#16191F] border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {inspectTarget.primaryStudent.name} ({inspectTarget.primaryStudent.reg_no})
+              <div className={`flex-1 min-h-0 overflow-hidden p-3 sm:p-4 lg:p-5 grid grid-cols-1 ${isSingleOriginalInspect ? '' : 'lg:grid-cols-2'} gap-3 sm:gap-4`}>
+                {/* Pane 1: Primary Student */}
+                <div className={`${isSingleOriginalInspect || mobileComparePane === 'primary' ? 'flex' : 'hidden lg:flex'} h-full min-h-0 rounded-xl border border-slate-200 dark:border-white/[0.08] overflow-hidden flex-col bg-slate-50 dark:bg-[#0D1015]`}>
+                  <div className="px-3.5 py-2.5 bg-white dark:bg-[#16191F] border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        {inspectTarget.primaryStudent.name} ({inspectTarget.primaryStudent.reg_no})
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-300 truncate">
+                        {inspectTarget.primaryStudent.dept} / {inspectTarget.primaryStudent.year} • {inspectTarget.primaryStudent.lang} • {isSingleOriginalInspect ? 'Original Verified Code' : `Match ${inspectTarget.primaryStudent.similarity_pct}%`}
+                      </div>
                     </div>
-                    <div className="text-[11px] font-mono text-slate-500 dark:text-slate-300 truncate">
-                      {inspectTarget.primaryStudent.dept} / {inspectTarget.primaryStudent.year} • {inspectTarget.primaryStudent.lang} • Match {inspectTarget.primaryStudent.similarity_pct}%
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
+                        #{inspectTarget.primaryStudent.submission_id || '—'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(`cmp-p1-${inspectTarget.primaryStudent.student_id}`, inspectTarget.primaryStudent.code)}
+                        className="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-[#1B1F27] dark:hover:bg-[#242934] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedKey === `cmp-p1-${inspectTarget.primaryStudent.student_id}` ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                        <span>{copiedKey === `cmp-p1-${inspectTarget.primaryStudent.student_id}` ? 'Copied' : 'Copy'}</span>
+                      </button>
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 shrink-0">
-                    #{inspectTarget.primaryStudent.submission_id || '—'}
-                  </span>
+                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 stylish-scrollbar">
+                    <NumberedCodeLines code={inspectTarget.primaryStudent.code} />
+                  </div>
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 stylish-scrollbar">
-                  <NumberedCodeLines code={inspectTarget.primaryStudent.code} />
-                </div>
-              </div>
 
-              {/* Pane 2: Searchable Custom Peer Student Selector */}
-              <div className={`${mobileComparePane === 'peer' ? 'flex' : 'hidden lg:flex'} h-full min-h-0 rounded-xl border border-slate-200 dark:border-white/[0.08] overflow-hidden flex-col bg-slate-50 dark:bg-[#0D1015]`}>
-                <div className="px-3 py-2 bg-white dark:bg-[#16191F] border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
-                  {inspectTarget.cluster.students.length > 1 ? (
-                    <ComparePeerSelector
-                      peers={inspectTarget.cluster.students.filter(
-                        (s) => s.student_id !== inspectTarget.primaryStudent.student_id
+                {/* Pane 2: Searchable Custom Peer Student Selector */}
+                {!isSingleOriginalInspect && (
+                  <div className={`${mobileComparePane === 'peer' ? 'flex' : 'hidden lg:flex'} h-full min-h-0 rounded-xl border border-slate-200 dark:border-white/[0.08] overflow-hidden flex-col bg-slate-50 dark:bg-[#0D1015]`}>
+                    <div className="px-3 py-2 bg-white dark:bg-[#16191F] border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+                      {inspectTarget.cluster.students.length > 1 ? (
+                        <ComparePeerSelector
+                          peers={inspectTarget.cluster.students.filter(
+                            (s) => s.student_id !== inspectTarget.primaryStudent.student_id
+                          )}
+                          selectedPeer={inspectTarget.compareStudent}
+                          onSelect={(found) =>
+                            setInspectTarget((prev) => (prev ? { ...prev, compareStudent: found } : null))
+                          }
+                        />
+                      ) : (
+                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300 py-1">
+                          Matched with {inspectTarget.cluster.external_peer_count} peer(s) outside your mentor scope
+                        </span>
                       )}
-                      selectedPeer={inspectTarget.compareStudent}
-                      onSelect={(found) =>
-                        setInspectTarget((prev) => (prev ? { ...prev, compareStudent: found } : null))
-                      }
-                    />
-                  ) : (
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300 py-1">
-                      Matched with {inspectTarget.cluster.external_peer_count} peer(s) outside your mentor scope
-                    </span>
-                  )}
-                </div>
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 stylish-scrollbar">
-                  <NumberedCodeLines code={inspectTarget.compareStudent ? inspectTarget.compareStudent.code : inspectTarget.cluster.canonical_code} />
-                </div>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 stylish-scrollbar">
+                      <NumberedCodeLines code={inspectTarget.compareStudent ? inspectTarget.compareStudent.code : inspectTarget.cluster.canonical_code} />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body
+        );
+      })()}
 
       {/* Faculty Question / Review Modal */}
       {reviewTarget && typeof document !== 'undefined' && createPortal(

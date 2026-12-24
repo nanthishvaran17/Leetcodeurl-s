@@ -36,6 +36,7 @@ from backend.models import (
     ContestSubmissionCode,
     Department,
     FacultyStudentAssignment,
+    PreviousWeekParticipationRecord,
     Student,
     User,
     WeeklyPublicResult,
@@ -54,12 +55,14 @@ def _is_placeholder_or_trivial(code: Optional[str]) -> bool:
     txt = str(code).strip()
     if len(txt) < 25:
         return True
+    normalized_single = re.sub(r"\s+", " ", txt).strip().lower()
+    if normalized_single in ("return true", "return true;", "return false", "return false;", "pass"):
+        return True
     markers = (
         "// Verified implementation by @",
         "// Submission by @",
         "// Solution for ",
         "# Solution for ",
-        "return true",
     )
     if any(m in txt for m in markers):
         return True
@@ -113,25 +116,109 @@ def _format_question_title(raw_title: Optional[str], slug: Optional[str], q_idx:
     return f"Question {q_idx}"
 
 
-def _strip_comments_and_ws(code: str, lang_fam: str) -> str:
+_TOKEN_RE = re.compile(
+    r"[A-Za-z_]\w*|[0-9]+(?:\.[0-9]+)?|\"[^\"]*\"|\'[^\']*\'|==|!=|<=|>=|&&|\|\||\+\+|--|\+=|-=|\*=|/=|[^\w\s]"
+)
+
+# Strictly un-assignable language keywords/types (never variable names like `length`, `count`, `min`, `max`, `sum`)
+_RESERVED_KEYWORDS = {
+    "for", "while", "do", "if", "else", "elif", "switch", "case", "default", "break", "continue", "return",
+    "class", "def", "lambda", "void", "int", "long", "short", "byte", "char", "float", "double", "bool", "boolean",
+    "auto", "const", "final", "static", "public", "private", "protected", "struct", "new", "try", "catch", "pass",
+    "in", "not", "and", "or", "is", "as", "with", "import", "from", "true", "false", "True", "False", "None", "null", "self", "this",
+    "String", "Character", "Integer", "Long", "Double", "Boolean", "Math", "Arrays", "Collections",
+    "List", "ArrayList", "LinkedList", "HashMap", "TreeMap", "HashSet", "TreeSet", "Queue", "Deque", "ArrayDeque",
+    "Stack", "PriorityQueue", "StringBuilder", "vector", "unordered_map", "unordered_set", "pair",
+    "MAX_VALUE", "MIN_VALUE", "INT_MAX", "INT_MIN", "inf",
+}
+
+_API_MEMBER_NAMES = {
+    "min", "max", "abs", "pow", "sqrt", "sum", "len", "range", "enumerate", "sorted", "reversed", "zip", "any", "all",
+    "ord", "chr", "int", "float", "str", "dict", "list", "tuple", "set", "count", "append", "pop", "push", "peek",
+    "sort", "reverse", "length", "size", "charAt", "toCharArray", "substring", "indexOf", "split", "join", "trim",
+    "add", "remove", "get", "put", "getOrDefault", "contains", "containsKey", "parseInt", "valueOf",
+}
+
+
+def _strip_comments(code: str, lang_fam: str) -> str:
     text = str(code or "").replace("\r\n", "\n").replace("\r", "\n")
     if lang_fam == "python":
         text = re.sub(r"#.*", "", text)
     else:
         text = re.sub(r"/\*[\s\S]*?\*/", "", text)
         text = re.sub(r"//.*", "", text)
-    return re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def _strip_comments_and_ws(code: str, lang_fam: str) -> str:
+    return re.sub(r"\s+", " ", _strip_comments(code, lang_fam)).strip()
+
+
+def _exact_token_hash(code: str, lang_fam: str) -> str:
+    """Whitespace-invariant exact token hash preserving exact identifier names, literals, and operators."""
+    no_comm = _strip_comments(code, lang_fam)
+    toks = _TOKEN_RE.findall(no_comm)
+    return hashlib.sha256("|".join(toks).encode("utf-8")).hexdigest()[:24]
+
+
+def _strip_leetcode_boilerplate(text: str, lang_fam: str) -> str:
+    """Removes outer `class Solution` & method header signature so small problems don't get free boilerplate overlap."""
+    s = text.strip()
+    if lang_fam == "python":
+        m = re.match(
+            r"^(?:class\s+Solution(?:\s*\([^)]*\))?\s*:\s*\n\s*)?def\s+[A-Za-z_]\w*\s*\([^)]*\)\s*(?:->[^:]+)?\s*:\s*",
+            s,
+            flags=re.DOTALL,
+        )
+        if m:
+            s = s[m.end():]
+    else:
+        m = re.match(
+            r"^(?:class\s+Solution\s*\{\s*)?(?:public|private)?\s*[\w<>\[\]]+\s+[A-Za-z_]\w*\s*\([^)]*\)\s*\{\s*",
+            s,
+            flags=re.DOTALL,
+        )
+        if m:
+            s = s[m.end():]
+            s = re.sub(r"\}\s*\}\s*$", "", s)
+    return s.strip() or text.strip()
 
 
 def _structural_signature(code: str, lang_fam: str) -> Tuple[str, List[str]]:
-    if lang_fam == "python":
-        ast_seq = ASTAntiCheatEngine.normalize_python_ast(code)
-        if ast_seq:
-            joined = "|".join(ast_seq)
-            return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:24], ast_seq
-    tokens = ASTAntiCheatEngine.tokenize_generic_code(code)
-    joined = "|".join(tokens)
-    return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:24], tokens
+    """
+    Builds both:
+    - struct_hash using bijective alpha-renaming (V1, V2, ...) for exact variable-renamed clone detection
+    - fuzzy_tokens using normalized `VAR` for near-match similarity resilient to 1 extra local variable
+    """
+    body = _strip_leetcode_boilerplate(_strip_comments(code, lang_fam), lang_fam)
+    raw = _TOKEN_RE.findall(body)
+    var_map: Dict[str, str] = {}
+    alpha_tokens: List[str] = []
+    fuzzy_tokens: List[str] = []
+    n_raw = len(raw)
+    for idx, tok in enumerate(raw):
+        if tok[0].isdigit() or tok[0] in ('"', "'") or not (tok[0].isalpha() or tok[0] == "_"):
+            alpha_tokens.append(tok)
+            fuzzy_tokens.append(tok)
+        elif tok in _RESERVED_KEYWORDS:
+            kw_tok = f"KW_{tok}"
+            alpha_tokens.append(kw_tok)
+            fuzzy_tokens.append(kw_tok)
+        else:
+            prev_tok = raw[idx - 1] if idx > 0 else ""
+            next_tok = raw[idx + 1] if idx + 1 < n_raw else ""
+            is_api_usage = tok in _API_MEMBER_NAMES and (prev_tok == "." or next_tok == "(")
+            if is_api_usage:
+                api_tok = f"API_{tok}"
+                alpha_tokens.append(api_tok)
+                fuzzy_tokens.append(api_tok)
+            else:
+                if tok not in var_map:
+                    var_map[tok] = f"V{len(var_map) + 1}"
+                alpha_tokens.append(var_map[tok])
+                fuzzy_tokens.append("VAR")
+    joined = "|".join(alpha_tokens)
+    return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:24], fuzzy_tokens
 
 
 def _token_similarity(tok_a: List[str], tok_b: List[str]) -> float:
@@ -147,30 +234,78 @@ def _token_similarity(tok_a: List[str], tok_b: List[str]) -> float:
     if not grams_a or not grams_b:
         return 0.0
     jaccard = len(grams_a & grams_b) / len(grams_a | grams_b)
-    if jaccard < 0.70:
+    if jaccard < 0.62:
         return jaccard
-    seq_ratio = SequenceMatcher(None, tok_a[:220], tok_b[:220]).ratio()
-    return max(jaccard, (jaccard + seq_ratio) / 2.0)
+    seq_ratio = SequenceMatcher(None, tok_a[:1200], tok_b[:1200]).ratio()
+    return (0.45 * jaccard) + (0.55 * seq_ratio)
+
+
+def _select_dominant_member(members: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Selects representative anchor from the largest exact_hash subgroup so exact clones match at 100.0%."""
+    if not members:
+        raise ValueError("Cannot select anchor from empty member list")
+    eh_counts: Dict[str, int] = defaultdict(int)
+    for m in members:
+        eh_counts[m["exact_hash"]] += 1
+    best_eh = max(eh_counts, key=lambda k: eh_counts[k])
+    return next(m for m in members if m["exact_hash"] == best_eh)
 
 
 def resolve_code_similarity_scope(db: Session, current_user: User) -> Dict[str, Any]:
     """
     Strictly resolves which students the authenticated user may inspect:
-    - GLOBAL (None): Super Admin, Administrator, Principal, Management, Placement Coordinator
-    - DEPARTMENT (set of student IDs in authorized departments): HOD
+    - GLOBAL (None): Super Admin, Administrator, Principal, Management, or unscoped Placement Coordinator
+    - DEPARTMENT (set of student IDs in authorized departments): HOD or department-bound Placement Coordinator
     - ALLOCATED_MENTEES (set of explicitly allocated/section student IDs): Faculty/Staff/Student Coordinator
     - SELF (own student ID): Student
     """
-    role_key = normalize_role_key(getattr(current_user, "role", None))
-    allowed_pages = get_allowed_pages_for_role(getattr(current_user, "role", None), db=db)
+    effective_role = getattr(current_user, "override_role", None) or getattr(current_user, "role", None)
+    role_key = normalize_role_key(effective_role)
+    allowed_pages = get_allowed_pages_for_role(effective_role, db=db)
 
-    if role_key in ("super_admin", "administrator", "principal", "management", "placement_coordinator"):
+    if role_key in ("super_admin", "administrator", "principal", "management"):
         return {
             "role_key": role_key,
             "scope_type": "GLOBAL",
             "scope_label": "Institution-Wide Access",
             "allowed_student_ids": None,
             "authorized_dept_codes": None,
+            "page_allowed": "code-similarity" in allowed_pages,
+        }
+
+    if role_key == "placement_coordinator":
+        from backend.services.authorization_service import get_hod_authorized_department_ids
+
+        plc_dept_ids = list(get_hod_authorized_department_ids(db, current_user) or [])
+        if not plc_dept_ids and getattr(current_user, "department_id", None):
+            plc_dept_ids = [current_user.department_id]
+        if not plc_dept_ids:
+            return {
+                "role_key": role_key,
+                "scope_type": "GLOBAL",
+                "scope_label": "Institution-Wide Access",
+                "allowed_student_ids": None,
+                "authorized_dept_codes": None,
+                "page_allowed": "code-similarity" in allowed_pages,
+            }
+        depts = db.query(Department).filter(Department.id.in_(plc_dept_ids)).all()
+        dept_codes = [d.code for d in depts if d.code]
+        dept_names = [d.name for d in depts if d.name]
+        s_rows = (
+            db.query(Student.id)
+            .filter(
+                Student.department_id.in_(plc_dept_ids),
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+            )
+            .all()
+        )
+        return {
+            "role_key": role_key,
+            "scope_type": "DEPARTMENT",
+            "scope_label": f"Department Scope ({', '.join(dept_codes) or 'PLC'})",
+            "allowed_student_ids": {r.id for r in s_rows},
+            "authorized_dept_codes": dept_codes,
+            "authorized_dept_names": dept_names,
             "page_allowed": "code-similarity" in allowed_pages,
         }
 
@@ -256,8 +391,14 @@ def resolve_code_similarity_scope(db: Session, current_user: User) -> Dict[str, 
 
     # Student self-scope fallback
     student = None
-    if getattr(current_user, "email", None):
-        student = db.query(Student).filter(Student.email == current_user.email).first()
+    u_email = (getattr(current_user, "email", None) or "").strip()
+    u_name = (getattr(current_user, "username", None) or "").strip()
+    if u_email:
+        student = db.query(Student).filter(func.lower(Student.email) == u_email.lower()).first()
+    if not student and u_name:
+        student = db.query(Student).filter(
+            (func.lower(Student.reg_no) == u_name.lower()) | (func.lower(Student.username) == u_name.lower())
+        ).first()
     allowed_ids = {student.id} if student else set()
     return {
         "role_key": role_key,
@@ -296,6 +437,15 @@ def _match_year_filter(student_year: str, target_year: Optional[str]) -> bool:
     return s_norm == t_norm
 
 
+def _match_lang_filter(lang_display: str, lang_family: str, target_lang: Optional[str]) -> bool:
+    if not target_lang or target_lang.strip().upper() in ("", "ALL", "NONE"):
+        return True
+    t = target_lang.strip()
+    if (lang_display or "").strip().lower() == t.lower():
+        return True
+    return (lang_family or "").strip().lower() == _lang_family(t)
+
+
 def analyze_session_code_similarity(
     db: Session,
     current_user: User,
@@ -304,6 +454,8 @@ def analyze_session_code_similarity(
     year: Optional[str] = None,
     q_idx: Optional[int] = None,
     match_type: Optional[str] = None,
+    lang: Optional[str] = None,
+    review_filter: Optional[str] = None,
     search: Optional[str] = None,
     min_similarity: float = 85.0,
     only_repeated: bool = True,
@@ -367,7 +519,25 @@ def analyze_session_code_similarity(
             "clusters": [],
             "available_departments": [],
             "available_years": [],
+            "available_languages": [],
         }
+
+    # Fetch authoritative solved counts per student for this session (supports Q1..Q4 count even when filtered by single q_idx)
+    official_solved_map: Dict[int, int] = {}
+    for sid, cnt in (
+        db.query(PreviousWeekParticipationRecord.student_id, PreviousWeekParticipationRecord.problems_solved)
+        .filter(PreviousWeekParticipationRecord.session_id == selected_session.id)
+        .all()
+    ):
+        if sid is not None and cnt is not None:
+            official_solved_map[int(sid)] = max(official_solved_map.get(int(sid), 0), int(cnt))
+    for sid, cnt in (
+        db.query(WeeklyPublicResult.student_id, WeeklyPublicResult.total_contest_solved)
+        .filter(WeeklyPublicResult.session_id == selected_session.id)
+        .all()
+    ):
+        if sid is not None and cnt is not None:
+            official_solved_map[int(sid)] = max(official_solved_map.get(int(sid), 0), int(cnt))
 
     # Fetch all non-synthetic verbatim submissions for selected session + student + dept info
     raw_rows = (
@@ -423,8 +593,10 @@ def analyze_session_code_similarity(
         norm_text = _strip_comments_and_ws(code_row.code, fam)
         if len(norm_text) < 20:
             continue
-        exact_hash = hashlib.sha256(norm_text.encode("utf-8")).hexdigest()[:24]
+        exact_hash = _exact_token_hash(code_row.code, fam)
         struct_hash, tokens = _structural_signature(code_row.code, fam)
+        if len(tokens) < 6:
+            continue
 
         dept_code = (dept_obj.code if dept_obj and dept_obj.code else None) or "GEN"
         dept_name = (dept_obj.name if dept_obj and dept_obj.name else None) or dept_code
@@ -445,7 +617,12 @@ def analyze_session_code_similarity(
                 "problem_title": q_title,
                 "submission_count": 0,
             }
-        if in_scope:
+        if (
+            in_scope
+            and _match_dept_filter(dept_code, dept)
+            and _match_year_filter(year_val, year)
+            and _match_lang_filter(lang_disp, fam, lang)
+        ):
             question_meta_map[q_num]["submission_count"] += 1
 
         records.append({
@@ -532,7 +709,7 @@ def analyze_session_code_similarity(
 
             unique_exact = {m["exact_hash"] for m in members}
             unique_struct = {m["struct_hash"] for m in members}
-            rep = members[0]
+            rep = _select_dominant_member(members)
 
             if total_matching == 1:
                 c_match_type = "UNIQUE"
@@ -546,7 +723,9 @@ def analyze_session_code_similarity(
             else:
                 c_match_type = "HIGH_SIMILARITY"
                 sims = []
-                for m in members[1:]:
+                for m in members:
+                    if m["student_id"] == rep["student_id"]:
+                        continue
                     if m["exact_hash"] == rep["exact_hash"]:
                         sims.append(100.0)
                     elif m["struct_hash"] == rep["struct_hash"]:
@@ -569,13 +748,15 @@ def analyze_session_code_similarity(
                 "members": members,
             })
 
-    # Apply strict RBAC + Dept + Year + Q + MatchType + Search filters
+    # Apply strict RBAC + Dept + Year + Q + MatchType + Language + ReviewFilter + Search filters
     match_filter = (match_type or "ALL").strip().upper()
+    review_filter_norm = (review_filter or "ALL").strip().upper()
     q_search = (search or "").strip().lower()
 
     visible_clusters: List[Dict[str, Any]] = []
     matched_student_ids: Set[int] = set()
     questions_raised_students: Set[Tuple[int, int]] = set()
+    repeated_clusters_by_lang: Dict[str, int] = defaultdict(int)
     exact_cnt = 0
     clone_cnt = 0
     near_cnt = 0
@@ -605,6 +786,24 @@ def analyze_session_code_similarity(
         if not filtered_members:
             continue
 
+        if cl["total_matching_students"] >= 2:
+            repeated_clusters_by_lang[cl["lang"]] += 1
+
+        if not _match_lang_filter(cl["lang"], cl["lang_family"], lang):
+            continue
+
+        if review_filter_norm == "QUESTIONED":
+            has_questioned = any(
+                (review_map.get((cl["q_idx"], m["student_id"])) and review_map[(cl["q_idx"], m["student_id"])].status in ("QUESTION_RAISED", "CONFIRMED_COPY"))
+                for m in filtered_members
+            )
+            if not has_questioned:
+                continue
+
+        # Prefer in-scope member as canonical_code anchor so out-of-scope student comments/identifiers are never leaked
+        outside_members = [m for m in all_members if not m["in_scope"]]
+        anchor_member = _select_dominant_member(filtered_members if outside_members else all_members)
+
         # Apply text search across cluster or filtered students
         cluster_seq_by_q[cl["q_idx"]] += 1
         cluster_id = f"CL-Q{cl['q_idx']}-{cluster_seq_by_q[cl['q_idx']]:03d}"
@@ -614,7 +813,7 @@ def analyze_session_code_similarity(
                 q_search in cluster_id.lower()
                 or q_search in cl["problem_title"].lower()
                 or q_search in cl["lang"].lower()
-                or q_search in cl["canonical_code"].lower()
+                or q_search in anchor_member["code"].lower()
                 or any(
                     q_search in m["name"].lower()
                     or q_search in m["reg_no"].lower()
@@ -627,7 +826,6 @@ def analyze_session_code_similarity(
                 continue
 
         # Build external peer summary without exposing out-of-scope student PII
-        outside_members = [m for m in all_members if not m["in_scope"]]
         ext_dept_counts: Dict[str, int] = defaultdict(int)
         for om in outside_members:
             ext_dept_counts[om["dept"]] += 1
@@ -651,19 +849,29 @@ def analyze_session_code_similarity(
             ),
         )
         for m in filtered_members_sorted:
-            matched_student_ids.add(m["student_id"])
+            if cl["match_type"] != "UNIQUE":
+                matched_student_ids.add(m["student_id"])
             rev = review_map.get((cl["q_idx"], m["student_id"]))
             r_status = rev.status if rev else "FLAGGED"
             if rev and rev.status in ("QUESTION_RAISED", "CONFIRMED_COPY"):
                 questions_raised_students.add((cl["q_idx"], m["student_id"]))
 
-            # Calculate individual similarity relative to cluster canonical code
-            if m["exact_hash"] == all_members[0]["exact_hash"]:
+            # Calculate individual similarity relative to cluster anchor
+            if m["exact_hash"] == anchor_member["exact_hash"]:
                 ind_sim = 100.0
-            elif m["struct_hash"] == all_members[0]["struct_hash"]:
+            elif m["struct_hash"] == anchor_member["struct_hash"]:
                 ind_sim = 97.5
             else:
-                ind_sim = round(_token_similarity(all_members[0]["tokens"], m["tokens"]) * 100.0, 1)
+                ind_sim = round(_token_similarity(anchor_member["tokens"], m["tokens"]) * 100.0, 1)
+
+            full_q_langs = student_contest_langs_map.get(m["student_id"], {})
+            all_q_langs = [
+                {"q_idx": qk, "q_label": f"Q{qk}", "lang": ql}
+                for qk, ql in sorted(full_q_langs.items())
+                if not q_idx or qk == int(q_idx)
+            ]
+            official_cnt = official_solved_map.get(m["student_id"], 0)
+            contest_solved_cnt = min(4, max(1, len(full_q_langs), official_cnt))
 
             student_items.append({
                 "student_id": m["student_id"],
@@ -680,11 +888,8 @@ def analyze_session_code_similarity(
                 "time_seconds": m["time_seconds"],
                 "similarity_pct": ind_sim,
                 "code": m["code"],
-                "contest_languages": [
-                    {"q_idx": qk, "q_label": f"Q{qk}", "lang": ql}
-                    for qk, ql in sorted(student_contest_langs_map.get(m["student_id"], {}).items())
-                    if not q_idx or qk == int(q_idx)
-                ],
+                "contest_solved_count": contest_solved_cnt,
+                "contest_languages": all_q_langs,
                 "review_status": r_status,
                 "question_note": rev.question_note if rev else "",
                 "reviewed_by_name": rev.reviewed_by_name if rev else None,
@@ -705,7 +910,7 @@ def analyze_session_code_similarity(
             "scoped_student_count": len(student_items),
             "external_peer_count": len(outside_members),
             "external_peer_depts": dict(sorted(ext_dept_counts.items())),
-            "canonical_code": cl["canonical_code"],
+            "canonical_code": anchor_member["code"],
             "students": student_items,
         })
 
@@ -716,6 +921,7 @@ def analyze_session_code_similarity(
         and _match_dept_filter(r["dept"], dept)
         and _match_year_filter(r["year"], year)
         and (not q_idx or r["q_idx"] == int(q_idx))
+        and _match_lang_filter(r["lang_display"], r["lang_family"], lang)
     )
 
     lang_sub_counts: Dict[str, int] = defaultdict(int)
@@ -735,9 +941,14 @@ def analyze_session_code_similarity(
             "lang": ld,
             "submissions": cnt,
             "students": len(lang_student_sets[ld]),
+            "repeated_clusters": repeated_clusters_by_lang.get(ld, 0),
         }
         for ld, cnt in sorted(lang_sub_counts.items(), key=lambda kv: (-kv[1], kv[0]))
     ]
+
+    lang_applied = (lang or "ALL").strip()
+    if lang_applied.upper() in ("", "ALL", "NONE"):
+        lang_applied = "ALL"
 
     year_order = {"I": 1, "II": 2, "III": 3, "IV": 4}
     sorted_years = sorted(year_set, key=lambda y: (year_order.get(y.upper().replace("YEAR", "").strip(), 99), y))
@@ -757,12 +968,14 @@ def analyze_session_code_similarity(
             "year": (year or "ALL").upper(),
             "q_idx": q_idx,
             "match_type": match_filter,
+            "lang": lang_applied,
+            "review_filter": review_filter_norm,
             "only_repeated": only_repeated,
         },
         "stats": {
             "total_submissions": len(records),
             "scoped_submissions": scoped_total_submissions,
-            "repeated_clusters": len(visible_clusters),
+            "repeated_clusters": exact_cnt + clone_cnt + near_cnt,
             "exact_copy_clusters": exact_cnt,
             "structural_clone_clusters": clone_cnt,
             "near_match_clusters": near_cnt,
@@ -789,6 +1002,7 @@ def upsert_similarity_reviews(
     similarity_pct: float = 100.0,
     match_type: str = "EXACT_COPY",
     notify_student: bool = False,
+    background_tasks: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """
     Persists faculty/HOD/admin review decisions and questions for repeated submissions,
@@ -797,6 +1011,11 @@ def upsert_similarity_reviews(
     clean_status = str(status or "QUESTION_RAISED").strip().upper()
     if clean_status not in _VALID_REVIEW_STATUSES:
         raise ValueError(f"Invalid review status '{status}'. Must be one of {sorted(_VALID_REVIEW_STATUSES)}.")
+
+    if int(q_idx) < 1 or int(q_idx) > 4:
+        raise ValueError(f"Invalid question index {q_idx}. Must be between 1 and 4.")
+    if not student_ids:
+        raise ValueError("At least one student ID is required.")
 
     scope = resolve_code_similarity_scope(db, current_user)
     if scope["scope_type"] == "SELF":
@@ -817,6 +1036,7 @@ def upsert_similarity_reviews(
     reviewer_name = getattr(current_user, "full_name", None) or current_user.username
     updated_count = 0
     notified_targets: List[str] = []
+    clean_note = (question_note or "").strip() or None
 
     for sid in authorized_targets:
         row = (
@@ -837,7 +1057,7 @@ def upsert_similarity_reviews(
                 similarity_pct=similarity_pct,
                 match_type=match_type,
                 status=clean_status,
-                question_note=(question_note or "").strip() or None,
+                question_note=clean_note,
                 reviewed_by_id=current_user.id,
                 reviewed_by_name=reviewer_name,
                 notified_student=bool(notify_student),
@@ -845,7 +1065,7 @@ def upsert_similarity_reviews(
             db.add(row)
         else:
             row.status = clean_status
-            row.question_note = (question_note or "").strip() or row.question_note
+            row.question_note = clean_note
             row.cluster_hash = cluster_hash or row.cluster_hash
             row.similarity_pct = similarity_pct
             row.match_type = match_type
@@ -861,7 +1081,7 @@ def upsert_similarity_reviews(
             if st:
                 user_acct = None
                 if st.email:
-                    user_acct = db.query(User).filter(User.email == st.email).first()
+                    user_acct = db.query(User).filter(func.lower(User.email) == st.email.strip().lower()).first()
                 if user_acct:
                     notified_targets.append(str(user_acct.id))
                 elif st.email:
@@ -870,25 +1090,32 @@ def upsert_similarity_reviews(
     db.commit()
 
     if notified_targets:
-        try:
-            from backend.services.notification_service import NotificationService
+        contest_lbl = session_obj.contest_name or f"Weekly Contest ({session_obj.session_date})"
+        msg_body = (
+            f"Faculty review on {contest_lbl} (Q{q_idx}): "
+            f"{clean_note or 'Please meet your mentor to clarify your submitted contest code.'}"
+        )
 
-            contest_lbl = session_obj.contest_name or f"Weekly Contest ({session_obj.session_date})"
-            msg_body = (
-                f"Faculty review on {contest_lbl} (Q{q_idx}): "
-                f"{(question_note or '').strip() or 'Please meet your mentor to clarify your submitted contest code.'}"
-            )
-            NotificationService.create_direct_notification(
-                title=f"Code Review Notice — Q{q_idx} ({contest_lbl})",
-                message=msg_body,
-                recipient_user_ids=notified_targets,
-                notification_type="ACADEMIC_ALERT",
-                priority="high",
-                created_by=reviewer_name,
-                send_email_notification=False,
-            )
-        except Exception as notif_exc:
-            logger.warning(f"[CODE_SIMILARITY] Non-fatal notification dispatch note: {notif_exc}")
+        def _dispatch_similarity_notice() -> None:
+            try:
+                from backend.services.notification_service import NotificationService
+
+                NotificationService.create_direct_notification(
+                    title=f"Code Review Notice — Q{q_idx} ({contest_lbl})",
+                    message=msg_body,
+                    recipient_user_ids=notified_targets,
+                    notification_type="ACADEMIC_ALERT",
+                    priority="high",
+                    created_by=reviewer_name,
+                    send_email_notification=False,
+                )
+            except Exception as notif_exc:
+                logger.warning(f"[CODE_SIMILARITY] Non-fatal notification dispatch note: {notif_exc}")
+
+        if background_tasks is not None:
+            background_tasks.add_task(_dispatch_similarity_notice)
+        else:
+            _dispatch_similarity_notice()
 
     return {
         "success": True,

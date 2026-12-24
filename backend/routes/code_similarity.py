@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -93,6 +93,8 @@ def get_code_similarity_analysis(
     year: Optional[str] = Query("ALL"),
     q_idx: Optional[int] = Query(None),
     match_type: Optional[str] = Query("ALL"),
+    lang: Optional[str] = Query("ALL"),
+    review_filter: Optional[str] = Query("ALL"),
     search: Optional[str] = Query(None),
     min_similarity: float = Query(80.0, ge=70.0, le=100.0),
     only_repeated: bool = Query(True),
@@ -109,6 +111,8 @@ def get_code_similarity_analysis(
         year=year,
         q_idx=q_idx,
         match_type=match_type,
+        lang=lang,
+        review_filter=review_filter,
         search=search,
         min_similarity=min_similarity,
         only_repeated=only_repeated,
@@ -118,6 +122,7 @@ def get_code_similarity_analysis(
 @router.post("/review")
 def save_code_similarity_review(
     payload: CodeReviewRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -136,6 +141,7 @@ def save_code_similarity_review(
             similarity_pct=payload.similarity_pct,
             match_type=payload.match_type,
             notify_student=payload.notify_student,
+            background_tasks=background_tasks,
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
@@ -187,6 +193,8 @@ def download_code_similarity_pdf(
     year: Optional[str] = Query("ALL"),
     q_idx: Optional[int] = Query(None),
     match_type: Optional[str] = Query("ALL"),
+    lang: Optional[str] = Query("ALL"),
+    review_filter: Optional[str] = Query("ALL"),
     search: Optional[str] = Query(None),
     min_similarity: float = Query(80.0, ge=70.0, le=100.0),
     only_repeated: bool = Query(True),
@@ -203,6 +211,8 @@ def download_code_similarity_pdf(
         year=year,
         q_idx=q_idx,
         match_type=match_type,
+        lang=lang,
+        review_filter=review_filter,
         search=search,
         min_similarity=min_similarity,
         only_repeated=only_repeated,
@@ -230,6 +240,8 @@ def download_code_similarity_excel(
     year: Optional[str] = Query("ALL"),
     q_idx: Optional[int] = Query(None),
     match_type: Optional[str] = Query("ALL"),
+    lang: Optional[str] = Query("ALL"),
+    review_filter: Optional[str] = Query("ALL"),
     search: Optional[str] = Query(None),
     min_similarity: float = Query(80.0, ge=70.0, le=100.0),
     only_repeated: bool = Query(True),
@@ -246,6 +258,8 @@ def download_code_similarity_excel(
         year=year,
         q_idx=q_idx,
         match_type=match_type,
+        lang=lang,
+        review_filter=review_filter,
         search=search,
         min_similarity=min_similarity,
         only_repeated=only_repeated,

@@ -223,9 +223,11 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
     dept_filter = str(filters.get("dept") or "ALL")
     year_filter = str(filters.get("year") or "ALL")
     q_filter = filters.get("q_idx")
+    lang_filter = str(filters.get("lang") or "ALL").strip()
     dept_display = _resolve_dept_display(dept_filter, clusters)
     year_display = "All Years" if year_filter in ("ALL", "", "NONE") else f"{year_filter} Year"
-    q_display = f"Q{q_filter}" if q_filter else "All Questions (Q1–Q4)"
+    q_base = f"Q{q_filter}" if q_filter else "All Questions (Q1–Q4)"
+    q_display = q_base if lang_filter.upper() in ("ALL", "", "NONE") else f"{q_base} • {lang_filter}"
     generated_at_str = now_ist().strftime("%d-%b-%Y %I:%M %p IST")
 
     trace_seed = f"{session.get('id')}|{dept_filter}|{year_filter}|{len(clusters)}|{generated_at_str}"
@@ -420,7 +422,11 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
                 )
                 scoped_n = len(sts)
                 total_n = int(cl.get("total_matching_students") or scoped_n)
-                cnt_str = f"{scoped_n} Students" if scoped_n == total_n else f"{scoped_n} / {total_n}"
+                is_unique_cluster = str(cl.get("match_type") or "").upper() == "UNIQUE"
+                if is_unique_cluster:
+                    cnt_str = "1 Student"
+                else:
+                    cnt_str = f"{scoped_n} Student{'s' if scoped_n != 1 else ''}" if scoped_n == total_n else f"{scoped_n} / {total_n}"
 
                 dept_yr_tally: Dict[Tuple[str, str], int] = defaultdict(int)
                 for st in sts:
@@ -430,10 +436,11 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
                 reg_list = [str(st.get("reg_no") or st.get("name") or "") for st in sts if (st.get("reg_no") or st.get("name"))]
                 regs_txt = (", ".join(reg_list[:8]) + f" (+{len(reg_list) - 8})") if len(reg_list) > 8 else (", ".join(reg_list) or "—")
 
+                match_summary_lbl = "Original" if is_unique_cluster else f"{float(cl.get('similarity_pct', 100.0)):.1f}%"
                 r_i = len(sum_rows)
                 sum_rows.append([
                     Paragraph(f"<b>{xml_escape(str(cl.get('cluster_id') or 'CL'))}</b>", tbl_bold_st),
-                    Paragraph(xml_escape(f"{cl.get('lang', 'Code')} • {float(cl.get('similarity_pct', 100.0)):.1f}%"), tbl_center_st),
+                    Paragraph(xml_escape(f"{cl.get('lang', 'Code')} • {match_summary_lbl}"), tbl_center_st),
                     Paragraph(f"<b>{xml_escape(cnt_str)}</b>", ParagraphStyle("SumCC", parent=tbl_bold_st, alignment=1, textColor=colors.HexColor("#1E3A8A"))),
                     Paragraph(xml_escape(tally_txt), tbl_cell_st),
                     Paragraph(xml_escape(regs_txt), tbl_cell_st),
@@ -500,7 +507,10 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
             )
             scoped_cnt = len(students_sorted)
             total_same = int(cl.get("total_matching_students") or scoped_cnt)
-            count_badge_txt = f"Matched: {total_same} Students" if scoped_cnt == total_same else f"{scoped_cnt} Shown ({total_same} Total Same Code)"
+            if str(cl.get("match_type") or "").upper() == "UNIQUE":
+                count_badge_txt = "Original Submission (1 Student)"
+            else:
+                count_badge_txt = f"Matched: {total_same} Students" if scoped_cnt == total_same else f"{scoped_cnt} Shown ({total_same} Total Same Code)"
 
             cohort_keys = [
                 (str(s.get("dept") or "—"), _format_year_compact(s.get("year")))
@@ -647,7 +657,10 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
             # High-contrast dark code block directly after matching students
             wrapped_code = _wrap_code_for_pdf(cl.get("canonical_code", ""))
             code_line_count = wrapped_code.count("\n") + 1
-            code_hdr_lbl = f"Submitted Code ({c_id} • {q_lbl} • {lang}) — Shared by {total_same} Student{'s' if total_same != 1 else ''}"
+            if str(cl.get("match_type") or "").upper() == "UNIQUE":
+                code_hdr_lbl = f"Submitted Code ({c_id} • {q_lbl} • {lang}) — Original Submission (1 Student)"
+            else:
+                code_hdr_lbl = f"Submitted Code ({c_id} • {q_lbl} • {lang}) — Shared by {total_same} Student{'s' if total_same != 1 else ''}"
             code_box = Table(
                 [
                     [Paragraph(f"<b>{xml_escape(code_hdr_lbl)}</b>", ParagraphStyle("CodeHdr", parent=lbl_st, fontSize=7.5, textColor=colors.HexColor("#0F172A")))],
@@ -687,6 +700,9 @@ def export_code_similarity_pdf(analysis: Dict[str, Any], generated_by: str = "Fa
 
 def _classify_similarity_band(sim_pct: float) -> str:
     """Categorizes similarity % into clear staff-friendly severity bands."""
+def _classify_similarity_band(sim_pct: float, match_type: str = "") -> str:
+    if str(match_type or "").upper() == "UNIQUE":
+        return "Original / Unique Solution"
     if sim_pct >= 90.0:
         return "90% - 100% (Critical Copy)"
     if sim_pct >= 80.0:
@@ -694,7 +710,9 @@ def _classify_similarity_band(sim_pct: float) -> str:
     return "Below 80% (Moderate)"
 
 
-def _band_sort_order(sim_pct: float) -> int:
+def _band_sort_order(sim_pct: float, match_type: str = "") -> int:
+    if str(match_type or "").upper() == "UNIQUE":
+        return 3
     if sim_pct >= 90.0:
         return 0
     if sim_pct >= 80.0:
@@ -757,6 +775,7 @@ def export_code_similarity_excel(analysis: Dict[str, Any], generated_by: str = "
     crit_fill = PatternFill("solid", fgColor="FEE2E2")
     high_fill = PatternFill("solid", fgColor="FEF3C7")
     mod_fill = PatternFill("solid", fgColor="E0F2FE")
+    uniq_fill = PatternFill("solid", fgColor="DCFCE7")
 
     hdr_font = Font(name="Times New Roman", size=11, bold=True, color="FFFFFF")
     reg_font = Font(name="Times New Roman", size=11, bold=False, color="000000")
@@ -764,6 +783,7 @@ def export_code_similarity_excel(analysis: Dict[str, Any], generated_by: str = "
     crit_font = Font(name="Times New Roman", size=11, bold=True, color="991B1B")
     high_font = Font(name="Times New Roman", size=11, bold=True, color="92400E")
     mod_font = Font(name="Times New Roman", size=11, bold=True, color="1E40AF")
+    uniq_font = Font(name="Times New Roman", size=11, bold=True, color="166534")
     code_font = Font(name="Times New Roman", size=10, bold=False, color="000000")
 
     black_thin = Side(border_style="thin", color="000000")
@@ -773,6 +793,8 @@ def export_code_similarity_excel(analysis: Dict[str, Any], generated_by: str = "
     align_left_mid = Alignment(horizontal="left", vertical="center", wrap_text=True)
 
     def _band_style(band_label: str):
+        if band_label.startswith("Original"):
+            return uniq_fill, uniq_font
         if band_label.startswith("90%"):
             return crit_fill, crit_font
         if band_label.startswith("80%"):
@@ -801,7 +823,7 @@ def export_code_similarity_excel(analysis: Dict[str, Any], generated_by: str = "
     sorted_clusters = sorted(
         clusters,
         key=lambda c: (
-            _band_sort_order(float(c.get("similarity_pct", 100.0))),
+            _band_sort_order(float(c.get("similarity_pct", 100.0)), str(c.get("match_type") or "")),
             -float(c.get("similarity_pct", 100.0)),
             int(c.get("q_idx", 1)),
             -int(c.get("total_matching_students", len(c.get("students") or []))),
@@ -838,7 +860,8 @@ def export_code_similarity_excel(analysis: Dict[str, Any], generated_by: str = "
             row_num = idx + 1
             sts = cl.get("students") or []
             sim_val = round(float(cl.get("similarity_pct", 100.0)), 1)
-            band_lbl = _classify_similarity_band(sim_val)
+            mt_raw = str(cl.get("match_type") or "")
+            band_lbl = _classify_similarity_band(sim_val, mt_raw)
             names_joined = _compact_student_list_for_cell(sts)
             raised_cnt = sum(1 for s in sts if s.get("review_status") in ("QUESTION_RAISED", "CONFIRMED_COPY"))
             row_vals = [
@@ -885,11 +908,13 @@ def export_code_similarity_excel(analysis: Dict[str, Any], generated_by: str = "
     # Build normalized student evidence rows across all clusters
     evidence_rows: List[Dict[str, Any]] = []
     for cl in sorted_clusters:
+        mt_raw = str(cl.get("match_type") or "").upper()
         for st in cl.get("students") or []:
             sim_val = round(float(st.get("similarity_pct", cl.get("similarity_pct", 100.0))), 1)
             evidence_rows.append({
-                "band": _classify_similarity_band(sim_val),
-                "band_order": _band_sort_order(sim_val),
+                "match_type": mt_raw,
+                "band": _classify_similarity_band(sim_val, mt_raw),
+                "band_order": _band_sort_order(sim_val, mt_raw),
                 "cluster_id": cl.get("cluster_id"),
                 "reg_no": st.get("reg_no") or "—",
                 "name": st.get("name") or "—",
@@ -1008,9 +1033,9 @@ def export_code_similarity_excel(analysis: Dict[str, Any], generated_by: str = "
             ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
         _configure_sheet_chrome(ws, len(headers), last_r, sheet_lbl)
 
-    crit_rows = [r for r in evidence_rows if r["similarity_pct"] >= 90.0]
-    high_rows = [r for r in evidence_rows if 80.0 <= r["similarity_pct"] < 90.0]
-    mod_rows = [r for r in evidence_rows if r["similarity_pct"] < 80.0]
+    crit_rows = [r for r in evidence_rows if r["match_type"] != "UNIQUE" and r["similarity_pct"] >= 90.0]
+    high_rows = [r for r in evidence_rows if r["match_type"] != "UNIQUE" and 80.0 <= r["similarity_pct"] < 90.0]
+    mod_rows = [r for r in evidence_rows if r["match_type"] != "UNIQUE" and r["similarity_pct"] < 80.0]
 
     _populate_student_sheet(
         ws_crit,
