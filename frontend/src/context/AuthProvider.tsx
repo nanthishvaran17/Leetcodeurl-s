@@ -150,7 +150,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     setUser(formattedUser);
     // Clear every cached store BEFORE writing new user so old-session data never leaks across re-login
-    try { sessionStorage.clear(); } catch (_e) { }
+    try {
+      const preservedOrigin = sessionStorage.getItem('nec_active_backend_origin');
+      sessionStorage.clear();
+      if (preservedOrigin) sessionStorage.setItem('nec_active_backend_origin', preservedOrigin);
+      sessionStorage.setItem('nec_page_access_synced_at', String(Date.now()));
+    } catch (_e) { }
     studentLiveStore.clear();
     clearApiCache();
     clearAllStudentCaches();
@@ -207,7 +212,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('admin_user');
       localStorage.removeItem(USER_TIMEZONE_STORAGE_KEY);
       localStorage.removeItem(LAST_ACTIVITY_KEY);
+      const preservedOrigin = sessionStorage.getItem('nec_active_backend_origin');
       sessionStorage.clear();
+      if (preservedOrigin) sessionStorage.setItem('nec_active_backend_origin', preservedOrigin);
     } catch (_e) { }
 
     studentLiveStore.clear();
@@ -445,7 +452,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     if (localStorage.getItem('token')) {
-      void syncMyPageAccess();
+      try {
+        const lastSynced = Number(sessionStorage.getItem('nec_page_access_synced_at') || '0');
+        if (Date.now() - lastSynced > 10_000) {
+          sessionStorage.setItem('nec_page_access_synced_at', String(Date.now()));
+          void syncMyPageAccess();
+        }
+      } catch {
+        void syncMyPageAccess();
+      }
     }
 
     window.addEventListener('auth_logout', handleGlobalLogout);

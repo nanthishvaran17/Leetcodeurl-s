@@ -17,7 +17,7 @@ from backend.logger import logger
 ROLE_ACCESS_SETTINGS_KEY = "ROLE_PAGE_ACCESS_MATRIX"
 ROLE_ACCESS_SEEDED_KEY = "ROLE_PAGE_ACCESS_SEEDED_PAGES"
 _NEW_FEATURE_SEED_PAGES: Tuple[str, ...] = ("code-similarity",)
-_CACHE_TTL_SECONDS = 1.0
+_CACHE_TTL_SECONDS = 60.0
 _CACHE_LOCK = threading.Lock()
 _CACHED_OVERRIDES: Optional[Dict[str, List[str]]] = None
 _OVERRIDES_EXPIRES_AT: float = 0.0

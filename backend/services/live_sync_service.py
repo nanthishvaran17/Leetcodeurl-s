@@ -1580,11 +1580,42 @@ def get_system_freshness(db: Session, student_ids: Optional[List[int]] = None) -
     try:
         for attempt in range(2):
             try:
-                if student_ids is not None:
-                    students = current_db.query(Student).filter(Student.id.in_(student_ids)).all() if student_ids else []
+                from backend.cache import cache
+                from backend.constants import get_test_student_exclusion_clauses
+
+                bind_id = 0
+                try:
+                    bind_obj = current_db.get_bind() if hasattr(current_db, "get_bind") else None
+                    bind_id = id(bind_obj) if bind_obj is not None else 0
+                except Exception:
+                    bind_id = 0
+
+                if student_ids is None:
+                    cached_fresh = cache.get(f"system_freshness_v2:{bind_id}")
+                    if cached_fresh:
+                        return cached_fresh
+
+                if student_ids is not None and not student_ids:
+                    rows = []
                 else:
-                    students = get_active_students(current_db)
-                total_count = len(students)
+                    q = current_db.query(
+                        LeetCodeProfileStats.sync_status,
+                        LeetCodeProfileStats.total_solved,
+                        LeetCodeProfileStats.last_successful_sync,
+                    ).select_from(Student).outerjoin(
+                        LeetCodeProfileStats,
+                        LeetCodeProfileStats.student_id == Student.id,
+                    )
+                    if student_ids is not None:
+                        q = q.filter(Student.id.in_(student_ids))
+                    else:
+                        q = q.filter(
+                            or_(Student.is_active == True, Student.is_active.is_(None)),
+                            *get_test_student_exclusion_clauses(Student),
+                        )
+                    rows = q.all()
+
+                total_count = len(rows)
 
                 verified_count = 0
                 partial_count = 0
@@ -1602,22 +1633,21 @@ def get_system_freshness(db: Session, student_ids: Optional[List[int]] = None) -
                         return dt.replace(tzinfo=datetime.timezone.utc)
                     return dt.astimezone(datetime.timezone.utc)
 
-                for s in students:
-                    st = s.stats
-                    if st and st.sync_status in ("success", "verified") and st.total_solved is not None:
+                for sync_status, total_solved, last_successful_sync in rows:
+                    if sync_status in ("success", "verified") and total_solved is not None:
                         verified_count += 1
-                        sync_ts = _to_utc(st.last_successful_sync)
+                        sync_ts = _to_utc(last_successful_sync)
                         if sync_ts and (latest_sync is None or sync_ts > latest_sync):
                             latest_sync = sync_ts
                         if sync_ts and (now - sync_ts).total_seconds() > freshness_seconds:
                             stale_count += 1
-                    elif st and st.total_solved is not None:
+                    elif total_solved is not None:
                         partial_count += 1
                     else:
                         stale_count += 1
 
                 needs_attention = partial_count + stale_count
-                running_job = current_db.query(SyncJob).filter(SyncJob.status == "RUNNING").first()
+                running_job = current_db.query(SyncJob.job_id).filter(SyncJob.status == "RUNNING").first()
 
                 data_freshness = "FRESH" if (latest_sync and (now - latest_sync).total_seconds() <= freshness_seconds) else "STALE"
 
@@ -1631,13 +1661,14 @@ def get_system_freshness(db: Session, student_ids: Optional[List[int]] = None) -
                     "freshness_hours_threshold": settings.SYNC_FRESHNESS_HOURS,
                     "last_successful_sync": latest_sync.isoformat() if latest_sync else None,
                     "is_sync_running": running_job is not None,
-                    "running_job_id": running_job.job_id if running_job else None,
+                    "running_job_id": running_job[0] if running_job else None,
                     "is_scoped": student_ids is not None,
                     "freshness_badge": f" {verified_count}/{total_count} Verified | {needs_attention} Need Attention"
                 }
                 if student_ids is None:
                     _LAST_FRESHNESS_CACHE = res
                     _LAST_FRESHNESS_CACHE_TIME = time.time()
+                    cache.set(f"system_freshness_v2:{bind_id}", res, ttl_seconds=45, tags=["students", "sync"])
                 return res
             except Exception as exc:
                 try:

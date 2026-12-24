@@ -143,29 +143,33 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
     // First check build-time revision immediately
     scheduleIfUnseen(FALLBACK_META.revisionId);
 
-    // Then check authoritative backend release notes so deployed updates also surface automatically
-    api
-      .get('/public/whats-new', { headers: { 'Cache-Control': 'no-cache' }, timeout: 6000 })
-      .then((res) => {
-        if (!active || !res?.data?.revision_id) return;
-        const remote = {
-          version: String(res.data.version || FALLBACK_META.version),
-          date: String(res.data.date || FALLBACK_META.date),
-          title: String(res.data.title || FALLBACK_META.title),
-          revisionId: String(res.data.revision_id),
-          highlights: Array.isArray(res.data.highlights) && res.data.highlights.length > 0
-            ? res.data.highlights
-            : FALLBACK_META.highlights,
-        };
-        setLiveRelease(remote);
-        scheduleIfUnseen(remote.revisionId);
-      })
-      .catch(() => {
-        // Offline / fallback already handled via build-time __APP_RELEASE_META__
-      });
+    // Then check authoritative backend release notes after dashboard paints so startup API bandwidth stays free
+    const remoteTimer = window.setTimeout(() => {
+      if (!active) return;
+      api
+        .get('/public/whats-new', { headers: { 'Cache-Control': 'no-cache' }, timeout: 6000 })
+        .then((res) => {
+          if (!active || !res?.data?.revision_id) return;
+          const remote = {
+            version: String(res.data.version || FALLBACK_META.version),
+            date: String(res.data.date || FALLBACK_META.date),
+            title: String(res.data.title || FALLBACK_META.title),
+            revisionId: String(res.data.revision_id),
+            highlights: Array.isArray(res.data.highlights) && res.data.highlights.length > 0
+              ? res.data.highlights
+              : FALLBACK_META.highlights,
+          };
+          setLiveRelease(remote);
+          scheduleIfUnseen(remote.revisionId);
+        })
+        .catch(() => {
+          // Offline / fallback already handled via build-time __APP_RELEASE_META__
+        });
+    }, 1300);
 
     return () => {
       active = false;
+      window.clearTimeout(remoteTimer);
       if (openTimer !== null) window.clearTimeout(openTimer);
     };
   }, [isAuthenticated, isAppLocked]);

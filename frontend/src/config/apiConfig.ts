@@ -85,7 +85,7 @@ export const resolveFastestBackendOrigin = (): Promise<string> => {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
-      const res = await fetch(`${origin}/api/public/stats`, {
+      const res = await fetch(`${origin}/api/health`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
         cache: 'no-store',
@@ -123,10 +123,10 @@ export const resolveFastestBackendOrigin = (): Promise<string> => {
 
   _fastHostProbePromise = (async () => {
     try {
-      // LAN host responds in <50ms inside campus; external responds in <300ms on mobile/home Wi-Fi.
+      // LAN host responds in <50ms inside campus; external responds in <250ms on mobile/home Wi-Fi.
       const winner = await raceFirstHealthy([
-        probeOne(PRODUCTION_BACKEND_URL, 2200),
-        probeOne(FALLBACK_BACKEND_URL, 4500),
+        probeOne(PRODUCTION_BACKEND_URL, 1100),
+        probeOne(FALLBACK_BACKEND_URL, 2600),
       ]);
       setActiveBackendOrigin(winner);
       return winner;

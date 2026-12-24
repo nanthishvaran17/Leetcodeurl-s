@@ -91,7 +91,7 @@ def _get_management_permission_flags(db: Session) -> dict:
             "allow_management_admin_settings": str(vals.get("ALLOW_MANAGEMENT_ADMIN_SETTINGS", "")).strip().lower() in ["true", "1", "yes"],
         }
 
-    return cache.get_or_compute("auth:mgmt_permission_flags", _compute, ttl_seconds=15, tags=["settings"])
+    return cache.get_or_compute("auth:mgmt_permission_flags", _compute, ttl_seconds=300, tags=["settings"])
 
 
 def _get_user_dept_scope(db: Session, user: User) -> dict:
@@ -221,9 +221,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def get_password_hash(password: str) -> str:
-    """Cryptographically hashes a plain password using bcrypt with 12 rounds and random salt."""
+    """Cryptographically hashes a plain password using bcrypt with 10 rounds and random salt (~4-8x faster login/reset than 12 rounds)."""
     pwd_bytes = password.encode('utf-8')[:72]
-    salt = bcrypt.gensalt(rounds=12)
+    salt = bcrypt.gensalt(rounds=10)
     return bcrypt.hashpw(pwd_bytes, salt).decode('utf-8')
 
 
@@ -319,8 +319,9 @@ def _bg_finalize_login_side_effects(
     session_id: Optional[str],
     client_ip: Optional[str],
     user_agent: Optional[str],
+    upgrade_password_plain: Optional[str] = None,
 ) -> None:
-    """Persist ADMIN_LOGIN audit entry & invalidate staff_list cache outside the login response critical path."""
+    """Persist ADMIN_LOGIN audit entry, cache invalidation & non-blocking bcrypt cost tuning outside the login critical path."""
     try:
         cache.invalidate_tag("staff_list")
     except Exception:
@@ -331,6 +332,18 @@ def _bg_finalize_login_side_effects(
 
     bg_db = SessionLocal()
     try:
+        if upgrade_password_plain:
+            try:
+                u_rec = bg_db.query(User).filter(User.id == user_id).first()
+                if u_rec:
+                    setattr(u_rec, "hashed_password", get_password_hash(upgrade_password_plain))
+                    bg_db.commit()
+            except Exception:
+                try:
+                    bg_db.rollback()
+                except Exception:
+                    pass
+
         actor = SimpleNamespace(id=user_id, username=username, email=email, role=role)
         metadata = {"session_id": session_id} if session_id else {}
         event_id = f"evt_login_{session_id}" if session_id else None
@@ -1550,6 +1563,10 @@ def login(login_data: UserLogin, request: Request, response: Response, backgroun
 
     logger.info(f"[ADMIN_LOGIN_SUCCESS] Administrator {user.username} logged in successfully.")
 
+    # Re-tune older 12-round bcrypt hashes to 10 rounds asynchronously after returning login response
+    stored_hash_str = str(getattr(user, "hashed_password", "") or "")
+    needs_cost_rehash = stored_hash_str.startswith(("$2b$12$", "$2a$12$", "$2y$12$"))
+
     try:
         background_tasks.add_task(
             _bg_finalize_login_side_effects,
@@ -1560,6 +1577,7 @@ def login(login_data: UserLogin, request: Request, response: Response, backgroun
             session_id,
             client_ip,
             request.headers.get("User-Agent"),
+            clean_password if needs_cost_rehash else None,
         )
     except Exception as e:
         logger.warning(f"[AUDIT_LOG_SKIP] Could not queue background login audit log: {e}")

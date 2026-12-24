@@ -62,8 +62,15 @@ async def get_leaderboard_fast(
     Returns slim pre-serialized JSON for all matching students.
     """
     current_user = get_current_user_optional(request, request_db) if request else None
-    user_scope = f"{current_user.id}:{current_user.role}" if current_user else "public"
-    cache_key = f"leaderboard_fast_v6:{user_scope}:{dept_id}:{year_level}:{limit}"
+    bind_id = id(request_db.get_bind()) if hasattr(request_db, "get_bind") else 0
+    from backend.services.authorization_service import is_user_global_admin
+    if not current_user:
+        user_scope = f"{bind_id}:public"
+    elif is_user_global_admin(current_user):
+        user_scope = f"{bind_id}:global_admin"
+    else:
+        user_scope = f"{bind_id}:{current_user.id}:{current_user.role}"
+    cache_key = f"leaderboard_fast_v7:{user_scope}:{dept_id}:{year_level}:{limit}"
 
     if refresh:
         cache.delete(cache_key)

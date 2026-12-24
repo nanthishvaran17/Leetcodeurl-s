@@ -111,6 +111,7 @@ export const SundayReportApprovalModal: React.FC = () => {
     const shouldForceOpenFromLink =
       searchParams.get('openApproval') === '1' || hashParams.get('openApproval') === '1';
 
+    let bgCheckTimer: number | null = null;
     if (shouldForceOpenFromLink) {
       if (searchParams.has('openApproval')) {
         searchParams.delete('openApproval');
@@ -120,7 +121,9 @@ export const SundayReportApprovalModal: React.FC = () => {
       }
       void checkPendingApproval(true);
     } else {
-      void checkPendingApproval(false);
+      bgCheckTimer = window.setTimeout(() => {
+        void checkPendingApproval(false);
+      }, 1100);
     }
 
     const handleWsReady = (e: Event) => {
@@ -152,6 +155,7 @@ export const SundayReportApprovalModal: React.FC = () => {
     }, 60_000);
 
     return () => {
+      if (bgCheckTimer !== null) window.clearTimeout(bgCheckTimer);
       window.removeEventListener('sunday_report_approval_ready', handleWsReady);
       window.removeEventListener('sunday_report_approval_resolved', handleWsResolved);
       window.removeEventListener('open_sunday_report_approval_modal', handleManualOpen);

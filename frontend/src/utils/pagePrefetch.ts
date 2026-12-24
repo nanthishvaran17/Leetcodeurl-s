@@ -245,7 +245,7 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
       return;
     }
 
-    // 2. Hydrate core React Query stores in parallel
+    // 2. Hydrate ONLY primary first-screen queries immediately; defer secondary tabs to Wave 2
     void queryClient.prefetchQuery({
       queryKey: ['dashboard', 'summary'],
       queryFn: () => api.get('/sessions/dashboard-summary').then(r => r.data),
@@ -272,6 +272,27 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
       queryKey: ['contests', 'current-session'],
       queryFn: () => api.get('/contests/current-session').then(r => r.data),
     });
+
+    // 3. Role-specific first-screen payloads (only for staff landing on Faculty Portal)
+    if (isStaffOrFaculty) {
+      void api.get('/intelligence/faculty/actions/kpis', { params: {} }).catch(() => {});
+      void api.get('/intelligence/faculty/actions', {
+        params: { page: 1, page_size: actionPageSize, sort_by: 'priority_score', sort_dir: 'desc' },
+      }).catch(() => {});
+      void api.get('/faculty-assignments/my-mentoring-summary').then(res => {
+        if (res?.data) sessionStorage.setItem(`nec_my_mentoring_summary_${userId}`, JSON.stringify(res.data));
+      }).catch(() => {});
+      void api.get('/faculty-assignments/my-students').then(res => {
+        const list = Array.isArray(res?.data?.students) ? res.data.students : (Array.isArray(res?.data) ? res.data : []);
+        if (list.length > 0) sessionStorage.setItem(`nec_my_assigned_students_${userId}`, JSON.stringify(list));
+      }).catch(() => {});
+    }
+  };
+
+  const runTier2 = () => {
+    tier2Routes.forEach((r) => void prefetchRoute(r));
+    if (isStudent) return;
+
     void queryClient.prefetchQuery({
       queryKey: ['contests', 'sessions-list'],
       queryFn: async () => {
@@ -284,36 +305,6 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
         return list;
       },
     });
-
-    // 3. Role-specific first-screen payloads
-    if (isStaffOrFaculty || isExecOrHod) {
-      void api.get('/intelligence/faculty/actions/kpis', { params: {} }).catch(() => {});
-      void api.get('/intelligence/faculty/actions', {
-        params: { page: 1, page_size: actionPageSize, sort_by: 'priority_score', sort_dir: 'desc' },
-      }).catch(() => {});
-    }
-    if (isStaffOrFaculty) {
-      void api.get('/faculty-assignments/my-mentoring-summary').then(res => {
-        if (res?.data) sessionStorage.setItem(`nec_my_mentoring_summary_${userId}`, JSON.stringify(res.data));
-      }).catch(() => {});
-      void api.get('/faculty-assignments/my-students').then(res => {
-        const list = Array.isArray(res?.data?.students) ? res.data.students : (Array.isArray(res?.data) ? res.data : []);
-        if (list.length > 0) sessionStorage.setItem(`nec_my_assigned_students_${userId}`, JSON.stringify(list));
-      }).catch(() => {});
-      void api.get('/faculty-assignments/priority-students').then(res => {
-        const list = Array.isArray(res?.data?.students) ? res.data.students : (Array.isArray(res?.data) ? res.data : []);
-        if (list.length > 0) sessionStorage.setItem(`nec_my_priority_students_${userId}`, JSON.stringify(list));
-      }).catch(() => {});
-    }
-    if (isExecOrHod) {
-      void api.get('/command-center/departments').catch(() => {});
-    }
-  };
-
-  const runTier2 = () => {
-    tier2Routes.forEach((r) => void prefetchRoute(r));
-    if (isStudent) return;
-
     void queryClient.prefetchQuery({
       queryKey: ['dashboard', 'dataQuality'],
       queryFn: () => api.get('/analytics/data-quality').then(r => r.data),
@@ -326,11 +317,12 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
     void api.get('/data-issues/summary').catch(() => {});
     void api.get('/reports/available-sundays').catch(() => {});
     if (isExecOrHod) {
+      void api.get('/command-center/departments').catch(() => {});
       void api.get('/command-center/summary').catch(() => {});
     }
   };
 
-  // Wave 1 runs immediately after initial frame paints (~60ms); Wave 2 warms all remaining tabs (~450ms)
-  setTimeout(runTier1, 60);
-  setTimeout(runTier2, 450);
+  // Wave 1 loads only first-screen chunks/data (~40ms); Wave 2 warms background tabs (~1400ms) after paint & active queries settle
+  setTimeout(runTier1, 40);
+  setTimeout(runTier2, 1400);
 }

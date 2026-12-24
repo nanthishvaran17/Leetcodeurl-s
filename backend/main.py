@@ -276,9 +276,13 @@ async def _deferred_startup_tasks():
                 warm_targets = [
                     ("/api/public/stats", b""),
                     ("/api/departments", b""),
+                    ("/api/data/freshness", b""),
                     ("/api/sessions/dashboard-summary", b""),
                     ("/api/analytics/department-comparison", b""),
+                    ("/api/analytics/data-quality", b""),
+                    ("/api/contests/current-session", b""),
                     ("/api/contests/sessions", b""),
+                    ("/api/contests/post-930-solvers", b""),
                     ("/api/public/leaderboard", b""),
                     ("/api/students/leaderboard-fast", b""),
                 ]

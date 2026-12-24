@@ -35,22 +35,26 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { unreadCount } = useGlobalNotifications();
 
   useEffect(() => {
-    loadFreshness();
     const isMentorRole = ['staff', 'faculty', 'staff mentor', 'faculty mentor', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes((user?.role || '').toLowerCase());
-    if (isAuthenticated && isMentorRole) {
-      loadMenteesCount();
-    }
+    // Defer non-critical navbar badge requests slightly so critical dashboard API calls finish first
+    const initTimer = setTimeout(() => {
+      loadFreshness();
+      if (isAuthenticated && isMentorRole) {
+        loadMenteesCount();
+      }
+    }, 350);
     const interval = setInterval(() => {
       loadFreshness();
       if (isAuthenticated && isMentorRole) {
         loadMenteesCount();
       }
-    }, 30000);
+    }, 60000);
     const handleToggleNotifications = () => {
       setShowNotifications(prev => !prev);
     };
     window.addEventListener('toggle_notifications', handleToggleNotifications);
     return () => {
+      clearTimeout(initTimer);
       clearInterval(interval);
       window.removeEventListener('toggle_notifications', handleToggleNotifications);
     };

@@ -78,12 +78,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      import('../components/Navbar').catch(() => { });
+      import('../components/Sidebar').catch(() => { });
+      import('../components/MobileBottomNav').catch(() => { });
       import('../utils/pagePrefetch').then(({ prefetchRoute }) => {
         ['dashboard', 'faculty-action-center', 'students', 'staff-dashboard', 'weekly-contest', 'hod-command-center'].forEach(
           (r) => void prefetchRoute(r)
         );
       }).catch(() => { });
-    }, 200);
+    }, 120);
     return () => clearTimeout(timer);
   }, []);
 
@@ -346,11 +349,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         })();
       }
 
-      // Silently enroll persistent server-side device biometric token (pass fresh token to avoid 401 before AuthContext persists it)
+      // Silently enroll persistent server-side device biometric token after dashboard paints so it never competes with login critical path
       const authHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
-      api.post('/auth/biometric/device-enroll', {}, { headers: authHeaders, timeout: 8000 }).then(r => {
-        if (r.data?.device_key) localStorage.setItem('nec_device_biometric_key', r.data.device_key);
-      }).catch(() => { });
+      setTimeout(() => {
+        if (!localStorage.getItem('token')) return;
+        api.post('/auth/biometric/device-enroll', {}, { headers: authHeaders, timeout: 8000 }).then(r => {
+          if (r.data?.device_key) localStorage.setItem('nec_device_biometric_key', r.data.device_key);
+        }).catch(() => { });
+      }, 1400);
     } else {
       try {
         localStorage.removeItem('nec_remembered_username');
@@ -513,7 +519,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         return;
       }
       if (loginRes.data?.access_token) {
-        await persistCredentialsForSaveAndBiometric(savedUser, savedPass, loginRes.data.user?.full_name, loginRes.data.access_token);
+        void persistCredentialsForSaveAndBiometric(savedUser, savedPass, loginRes.data.user?.full_name, loginRes.data.access_token);
         sessionStorage.setItem('nec_skip_bio_lock_once', '1');
         login(loginRes.data.access_token, loginRes.data.user);
         onSuccess();
@@ -550,6 +556,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     } catch { }
 
     if (isCapacitorNative()) {
+      const hasLocalBioKey = (() => {
+        try {
+          return Boolean(localStorage.getItem('nec_device_biometric_key')) && localStorage.getItem('biometric_app_lock') !== 'false';
+        } catch {
+          return false;
+        }
+      })();
+
+      // If user does not have saved biometric app lock, surface Google Password Manager saved accounts immediately without waiting for dynamic biometric probe
+      if (!hasLocalBioKey && !credPromptedRef.current) {
+        credPromptedRef.current = true;
+        setTimeout(() => { credSignInRef.current(true); }, 60);
+      }
+
       import('@capgo/capacitor-native-biometric').then(async ({ NativeBiometric }) => {
         let bioPrompted = false;
         try {
@@ -569,20 +589,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             if (ready && !bioAutoPromptedRef.current && localStorage.getItem('biometric_app_lock') !== 'false') {
               bioAutoPromptedRef.current = true;
               bioPrompted = true;
-              setTimeout(() => { bioQuickSignInRef.current(true); }, 320);
+              setTimeout(() => { bioQuickSignInRef.current(true); }, 100);
             }
           }
         } catch { }
 
-        // Automatically surface saved Google Password Manager credentials after splash settles if biometric didn't prompt
         if (!bioPrompted && !credPromptedRef.current) {
           credPromptedRef.current = true;
-          setTimeout(() => { credSignInRef.current(true); }, 480);
+          setTimeout(() => { credSignInRef.current(true); }, 60);
         }
       }).catch(() => {
         if (!credPromptedRef.current) {
           credPromptedRef.current = true;
-          setTimeout(() => { credSignInRef.current(true); }, 480);
+          setTimeout(() => { credSignInRef.current(true); }, 60);
         }
       });
     } else {
@@ -637,7 +656,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       if (res.data?.access_token) {
         setAuthStatusText('Authenticating...');
         setSuccessMsg('Authentication verified. Directing to workspace...');
-        await persistCredentialsForSaveAndBiometric(cleanUser, cleanPass, res.data.user?.full_name, res.data.access_token);
+        void persistCredentialsForSaveAndBiometric(cleanUser, cleanPass, res.data.user?.full_name, res.data.access_token);
         sessionStorage.setItem('nec_skip_bio_lock_once', '1');
         if (!isCapacitorNative() && typeof window !== 'undefined' && (window.location.hash === '#/login' || window.location.pathname === '/login')) {
           try {
@@ -731,7 +750,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         setAuthStatusText('Authentication verified - Directing to workspace...');
         setSuccessMsg('OTP verified successfully!');
         const otpUserIdentifier = (res.data.user?.email || otpEmail.trim() || res.data.user?.username || '').toLowerCase();
-        await persistCredentialsForSaveAndBiometric(otpUserIdentifier, '', res.data.user?.full_name, res.data.access_token);
+        void persistCredentialsForSaveAndBiometric(otpUserIdentifier, '', res.data.user?.full_name, res.data.access_token);
         sessionStorage.setItem('nec_skip_bio_lock_once', '1');
         login(res.data.access_token, res.data.user);
         onSuccess();

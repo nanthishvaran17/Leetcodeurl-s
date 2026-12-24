@@ -561,15 +561,21 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
       return;
     }
 
+    // Stagger initial notification sync past primary dashboard render so active view queries finish uncontended
     setIsLoading(true);
     setError(null);
-    fetchFromBackendAPI();
+    const t = window.setTimeout(() => {
+      fetchFromBackendAPI();
+    }, 950);
+    return () => window.clearTimeout(t);
   }, [user, isAuthenticated, fetchFromBackendAPI]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (!isAuthenticated) return;
+    const t = window.setTimeout(() => {
       fetchPreferences();
-    }
+    }, 1250);
+    return () => window.clearTimeout(t);
   }, [isAuthenticated, fetchPreferences]);
 
   const markAsRead = useCallback(async (notificationId: string, eventId?: string) => {

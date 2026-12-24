@@ -894,7 +894,12 @@ def get_department_comparison(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    user_key = f"dept_comp_v3:{current_user.id if current_user else 'anon'}"
+    from backend.services.authorization_service import is_user_global_admin
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    if not current_user or is_user_global_admin(current_user):
+        user_key = f"dept_comp_v4:{bind_id}:global"
+    else:
+        user_key = f"dept_comp_v4:{bind_id}:{current_user.id}"
     
     def _compute():
         from backend.constants import is_production_department, get_test_student_exclusion_clauses
@@ -1017,7 +1022,7 @@ def get_department_comparison(
             })
         return res
 
-    return cache.get_or_compute(user_key, _compute, ttl_seconds=30)
+    return cache.get_or_compute(user_key, _compute, ttl_seconds=120, tags=["students", "departments", "contests"])
 from sqlalchemy.orm import Session, joinedload
 
 @router.get("/data-quality")
@@ -1042,8 +1047,15 @@ def get_data_quality(
     if not hasattr(current_user, "id"):
         current_user = None
 
-    user_scope = f"{current_user.id}:{getattr(current_user, 'role', '')}" if current_user else "public"
-    dq_cache_key = f"analytics_dq_v2:{user_scope}:{college or 'ALL'}:{dept}:{year}:{attendance}:{(search or '').strip().lower()}"
+    from backend.services.authorization_service import is_user_global_admin
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    if not current_user:
+        user_scope = f"{bind_id}:public"
+    elif is_user_global_admin(current_user):
+        user_scope = f"{bind_id}:global_admin"
+    else:
+        user_scope = f"{bind_id}:{current_user.id}:{getattr(current_user, 'role', '')}"
+    dq_cache_key = f"analytics_dq_v3:{user_scope}:{college or 'ALL'}:{dept}:{year}:{attendance}:{(search or '').strip().lower()}"
     if force_refresh:
         cache.delete(dq_cache_key)
 
@@ -1208,7 +1220,7 @@ def get_data_quality(
             "source_status": "AVAILABLE"
         }
 
-    return cache.get_or_compute(dq_cache_key, _compute_dq, ttl_seconds=45, tags=["students", "analytics"])
+    return cache.get_or_compute(dq_cache_key, _compute_dq, ttl_seconds=120, tags=["students", "analytics", "departments"])
 
 from backend.services.high_concurrency_cache import global_response_cache
 

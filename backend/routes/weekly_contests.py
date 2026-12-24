@@ -989,40 +989,47 @@ def get_historical_completeness_report(
 @router.get("/current-session")
 def get_current_session_info(db: Session = Depends(get_db)):
     """
-    Returns active or latest completed weekly contest session details.
+    Returns active or latest completed weekly contest session details (RAM-cached for fast UI boot).
     """
-    session = get_or_create_current_weekly_session(db)
-    now_ist = get_current_ist_datetime()
-    
-    # Calculate time remaining if live (until 09:30 AM IST)
-    end_dt = now_ist.replace(hour=9, minute=30, second=0, microsecond=0)
-    time_remaining_sec = max(0, int((end_dt - now_ist).total_seconds())) if (now_ist < end_dt and session.status == "LIVE") else 0
+    from backend.cache import cache
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    cache_key = f"contests:current_session_info:{bind_id}"
 
-    if session.status == "LIVE":
-        try:
-            from backend.services.weekly_session_manager import sunday_live_engine
-            from backend.database import SessionLocal
-            if not sunday_live_engine.is_running:
-                asyncio.create_task(sunday_live_engine.run_live_sync_cycle(session.id, SessionLocal))
-        except Exception as _live_err:
-            pass
+    def _compute():
+        session = get_or_create_current_weekly_session(db)
+        now_ist = get_current_ist_datetime()
 
-    is_sched = session.status == "SCHEDULED"
-    return {
-        "sessionId": session.id,
-        "sessionCode": session.session_code,
-        "contestId": session.contest_id,
-        "contestName": session.contest_name,
-        "sessionDate": session.session_date,
-        "status": session.status,
-        "timeRemainingSec": time_remaining_sec,
-        "totalStudents": session.total_students,
-        "officialParticipants": 0 if is_sched else session.official_participants,
-        "notParticipated": session.total_students if is_sched else session.not_participated,
-        "virtualParticipants": 0 if is_sched else session.virtual_participants,
-        "failedVerification": 0 if is_sched else session.failed_verification,
-        "finalizedAt": None if is_sched else (session.finalized_at.isoformat() if session.finalized_at else None)
-    }
+        # Calculate time remaining if live (until 09:30 AM IST)
+        end_dt = now_ist.replace(hour=9, minute=30, second=0, microsecond=0)
+        time_remaining_sec = max(0, int((end_dt - now_ist).total_seconds())) if (now_ist < end_dt and session.status == "LIVE") else 0
+
+        if session.status == "LIVE":
+            try:
+                from backend.services.weekly_session_manager import sunday_live_engine
+                from backend.database import SessionLocal
+                if not sunday_live_engine.is_running:
+                    asyncio.create_task(sunday_live_engine.run_live_sync_cycle(session.id, SessionLocal))
+            except Exception as _live_err:
+                pass
+
+        is_sched = session.status == "SCHEDULED"
+        return {
+            "sessionId": session.id,
+            "sessionCode": session.session_code,
+            "contestId": session.contest_id,
+            "contestName": session.contest_name,
+            "sessionDate": session.session_date,
+            "status": session.status,
+            "timeRemainingSec": time_remaining_sec,
+            "totalStudents": session.total_students,
+            "officialParticipants": 0 if is_sched else session.official_participants,
+            "notParticipated": session.total_students if is_sched else session.not_participated,
+            "virtualParticipants": 0 if is_sched else session.virtual_participants,
+            "failedVerification": 0 if is_sched else session.failed_verification,
+            "finalizedAt": None if is_sched else (session.finalized_at.isoformat() if session.finalized_at else None)
+        }
+
+    return cache.get_or_compute(cache_key, _compute, ttl_seconds=12, tags=["contests", "sessions"])
 
 @router.get("/calendar-sessions")
 def get_calendar_recent_session(db: Session = Depends(get_db)):
