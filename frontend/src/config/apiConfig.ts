@@ -8,9 +8,18 @@ const RAW_ENV_URL = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BA
 
 export const PRODUCTION_BACKEND_URL = RAW_ENV_URL
   ? RAW_ENV_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '')
-  : 'http://13.53.231.6'; // College Production Server Primary Endpoint
+  : 'https://nandha-leetcode.duckdns.org'; // Direct HTTPS Endpoint (resolves to 13.53.231.6 without 301 CORS failure)
 
 export const FALLBACK_BACKEND_URL = 'https://nandha-leetcode.duckdns.org'; // External HTTPS Production Endpoint
+
+const _normalizeCachedOrigin = (origin: string): string => {
+  const clean = origin.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+  // Legacy raw HTTP IPs trigger 301 -> HTTPS on EC2 which breaks Android WebView CORS preflight (OPTIONS)
+  if (/^http:\/\/(13\.53\.231\.6|10\.11\.16\.250)(:\d+)?$/i.test(clean)) {
+    return 'https://nandha-leetcode.duckdns.org';
+  }
+  return clean;
+};
 
 const ACTIVE_ORIGIN_STORAGE_KEY = 'nec_active_backend_origin';
 const LAST_FAST_ORIGIN_STORAGE_KEY = 'nec_last_fast_origin_v1';
@@ -24,7 +33,7 @@ export const getActiveBackendOrigin = (): string => {
   try {
     const cached = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(ACTIVE_ORIGIN_STORAGE_KEY) : null;
     if (cached && /^https?:\/\//i.test(cached)) {
-      _activeBackendOrigin = cached.replace(/\/+$/, '');
+      _activeBackendOrigin = _normalizeCachedOrigin(cached);
       _fastHostResolved = true;
       return _activeBackendOrigin;
     }
@@ -33,7 +42,7 @@ export const getActiveBackendOrigin = (): string => {
     if (persistedRaw) {
       const parsed = JSON.parse(persistedRaw);
       if (parsed?.origin && /^https?:\/\//i.test(parsed.origin) && Date.now() - Number(parsed.ts || 0) < LAST_FAST_ORIGIN_MAX_AGE_MS) {
-        _activeBackendOrigin = String(parsed.origin).replace(/\/+$/, '');
+        _activeBackendOrigin = _normalizeCachedOrigin(String(parsed.origin));
         _fastHostResolved = true;
         return _activeBackendOrigin;
       }
@@ -43,7 +52,7 @@ export const getActiveBackendOrigin = (): string => {
 };
 
 export const setActiveBackendOrigin = (origin: string): void => {
-  const clean = (origin || PRODUCTION_BACKEND_URL).replace(/\/api\/?$/, '').replace(/\/+$/, '');
+  const clean = _normalizeCachedOrigin(origin || PRODUCTION_BACKEND_URL);
   _activeBackendOrigin = clean;
   _fastHostResolved = true;
   try {
@@ -92,7 +101,14 @@ export const resolveFastestBackendOrigin = (): Promise<string> => {
         signal: controller?.signal,
       });
       const contentType = res.headers.get('content-type') || '';
-      if (res.ok && contentType.toLowerCase().includes('application/json')) return origin;
+      if (res.ok && contentType.toLowerCase().includes('application/json')) {
+        if (res.redirected && res.url) {
+          try {
+            return new URL(res.url).origin;
+          } catch { }
+        }
+        return origin;
+      }
       throw new Error(`HTTP ${res.status}`);
     } finally {
       if (timer) clearTimeout(timer);

@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="198" /></a>&nbsp;
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.9.5" width="198" /></a>&nbsp;
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.9.5 (Build 137)" width="198" /></a>&nbsp;
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.9.5 (Build 138)" width="198" /></a>&nbsp;
   <a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="198" /></a>
 </p>
 
@@ -24,7 +24,7 @@
 <p align="center">
   <b>Live HTTPS Portal:</b> <a href="https://nandha-leetcode.duckdns.org">nandha-leetcode.duckdns.org</a> &nbsp;·&nbsp;
   <b>Direct Server Node:</b> <a href="http://13.53.231.6">13.53.231.6</a> &nbsp;·&nbsp;
-  <b>Release:</b> <code>v4.9.5</code> (Build <code>137</code> · Target SDK 36)
+  <b>Release:</b> <code>v4.9.5</code> (Build <code>138</code> · Target SDK 36)
 </p>
 
 </div>
@@ -44,7 +44,7 @@ Serving **1,500+ active students** across 8+ engineering departments, it replace
 
 ---
 
-## What's New in `v4.9.5` (Build `137`)
+## What's New in `v4.9.5` (Build `138`)
 
 | Upgrade Area | Key Improvements |
 |:---|:---|
@@ -52,7 +52,7 @@ Serving **1,500+ active students** across 8+ engineering departments, it replace
 | **Biweekly & Weekly Contest Engine** | Full tracking for **Weekly Contests** (Sunday 08:00–09:30 AM IST) and **Biweekly Contests** (Saturday 20:00–21:30 PM IST, dynamically discovered via LeetCode GraphQL metadata) with Cloudflare-proof scanning & post-window virtual solver detection. |
 | **Contest Code Similarity & Audit** | Automated Q1–Q4 repeated & renamed-variable cluster detection (`CodeSimilarityPage`), single-screen wrapped code diff viewer, faculty viva status tracking, and 2-sheet Excel + boxed NEC PDF evidence workbooks. |
 | **Self-Healing API & Watchdog** | Global Axios coercion of FastAPI `422` validation arrays (`{type, loc, msg}`) eliminating React Error #31 crashes, `command_center` pagination up to `page_size=500`, `Promise.allSettled` allocation loading, and DNS-aware `LEETCODE_API` watchdog alerts that suppress false alarms during offline host DNS blips. |
-| **Unified Network & Mobile Sync** | Synchronized primary production endpoints (`http://13.53.231.6` & `https://nandha-leetcode.duckdns.org`) across backend alerts, certificates, Android WebView security config, PWA, and signed `v4.9.5` APK (`Build 137`, `16.05 MB`). |
+| **Unified Network & Mobile Sync** | Synchronized primary production endpoints (`http://13.53.231.6` & `https://nandha-leetcode.duckdns.org`) across backend alerts, certificates, Android WebView security config, PWA, and signed `v4.9.5` APK (`Build 138`, `16.05 MB`). |
 
 ---
 
@@ -170,7 +170,7 @@ Serving **1,500+ active students** across 8+ engineering departments, it replace
 * **Google Password Manager & Passkeys**: Native Android Credential Manager (`androidx.credentials`), Digital Asset Links (`/.well-known/assetlinks.json`), Keystore Biometrics, WebAuthn Passkeys, and TOTP 2FA.
 * **Emergency Watchdog & Self-Healing**: Real-time `QueuePool` recovery, automated email/1-click incident remediation (`13.53.231.6`), offline-DNS false-positive suppression, and zero-null session audit logs (`AuditLogPage.tsx`).
 * **Matte Graphite UI & Performance**: Sub-300ms RAM-cached gateway responses, route prefetching, *What's New* spotlight tour, and mobile-first legal compliance (`LegalDocumentLayout.tsx`).
-* **Multi-Platform Clients**: Configured for `https://nandha-leetcode.duckdns.org` + `http://13.53.231.6` with React 18 Web PWA, Capacitor 7 Signed Android APK (`v4.9.5`, Build `137`, Target SDK 36), and Electron Windows Desktop app.
+* **Multi-Platform Clients**: Configured for `https://nandha-leetcode.duckdns.org` + `http://13.53.231.6` with React 18 Web PWA, Capacitor 7 Signed Android APK (`v4.9.5`, Build `138`, Target SDK 36), and Electron Windows Desktop app.
 
     </td>
   </tr>
@@ -277,8 +277,8 @@ cd android && .\gradlew.bat bundleRelease   # Generates app-release.aab for Goog
 
 | Document | Purpose | Link |
 |:---|:---|:---|
-| **Changelog** | Release Notes (`v4.9.5` / Build `137`) & Version History | [CHANGELOG.md](CHANGELOG.md) |
-| **Android Archive** | Signed APK & Play Store AAB Checksums & Notes | [releases/android/README.md](releases/android/README.md) |
+| **Changelog** | Release Notes (`v4.9.5` / Build `138`) & Version History | [CHANGELOG.md](CHANGELOG.md) |
+| **Android Archive** | Signed APK (`Build 138`) & Play Store AAB Checksums & Notes | [releases/android/README.md](releases/android/README.md) |
 | **Security Policy** | Zero-Trust SLAs & Vulnerability Reporting | [SECURITY.md](SECURITY.md) |
 | **Contributing** | Development Setup & Pull Request Guidelines | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | **Code of Conduct** | Community Covenant v2.1 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
@@ -306,7 +306,7 @@ Yes. Under the MIT License, any institution can configure departments, roles, an
 <summary><b>Where can I download the Android APK, Windows Installer, or open the Live Portal?</b></summary>
 
 * **Live HTTPS Portal**: [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org) &nbsp;|&nbsp; **Server Node**: [http://13.53.231.6](http://13.53.231.6)
-* **Android APK & Play Store AAB (`v4.9.5`, Build `137`)**: [releases/android/](releases/android/) · [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) · [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+* **Android APK & Play Store AAB (`v4.9.5`, Build `138`)**: [releases/android/](releases/android/) · [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) · [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
 * **Privacy Policy & Account Deletion**: [https://nandha-leetcode.duckdns.org/privacy](https://nandha-leetcode.duckdns.org/privacy) · [Terms of Service](https://nandha-leetcode.duckdns.org/terms)
 * **Windows Installer (`v4.7.3`)**: [Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 </details>
