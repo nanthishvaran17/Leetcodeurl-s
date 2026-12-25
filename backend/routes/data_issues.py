@@ -912,7 +912,7 @@ def generate_data_issues_excel_bytes(
         cell.border = thin_border
     ws.row_dimensions[4].height = 32
 
-    # Column Alignments: Student Name is LEFT-ALIGNED (following Staff / Master Excel Design Standard); other columns remain centered
+    # Column Alignments: Student Name (2), LeetCode Username (6), and LeetCode Profile URL (7) are LEFT-ALIGNED; other columns remain centered
     center_alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     left_alignment = Alignment(horizontal="left", vertical="center", wrap_text=False)
 
@@ -966,7 +966,7 @@ def generate_data_issues_excel_bytes(
         for col_idx, cell in enumerate(current_row, start=1):
             cell.fill = row_fill
             cell.border = thin_border
-            cell.alignment = left_alignment if col_idx == 2 else center_alignment
+            cell.alignment = left_alignment if col_idx in (2, 6, 7) else center_alignment
 
             # Specific cell font styling (Times New Roman with high-contrast text)
             if col_idx == 10: # Severity
@@ -995,8 +995,8 @@ def generate_data_issues_excel_bytes(
         "C": 18,  # Reg No
         "D": 38,  # Department Name
         "E": 14,  # Year
-        "F": 20,  # Username
-        "G": 38,  # Profile URL
+        "F": 24,  # Username
+        "G": 42,  # Profile URL
         "H": 22,  # URL Status
         "I": 24,  # Issue Category
         "J": 16,  # Severity

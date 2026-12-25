@@ -876,14 +876,15 @@ export const StudentDataIssuesPage: React.FC = () => {
               { value: 'III', label: 'III Year', shortLabel: 'III' },
               { value: 'IV', label: 'IV Year', shortLabel: 'IV' }
             ].map(y => {
-              const isSelected = normalizeAcademicYear(selectedYear) === y.value || (y.value === 'all' && normalizeAcademicYear(selectedYear) === 'all');
+              const isSelected = normalizeAcademicYear(selectedYear) === normalizeAcademicYear(y.value);
               return (
                 <button
                   key={y.value}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedYear(y.value)}
                   className={`shrink-0 px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap transition-all cursor-pointer active:scale-95 ${isSelected
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-500/40'
                     : 'bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-navy-700 hover:bg-slate-200 dark:hover:bg-navy-700'
                     }`}
                 >
@@ -1063,14 +1064,16 @@ export const StudentDataIssuesPage: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  yearBreakdown.map((row, idx) => (
+                  yearBreakdown.map((row, idx) => {
+                    const isRowActive = normalizeAcademicYear(selectedYear) === normalizeAcademicYear(row.year);
+                    return (
                     <tr
                       key={idx}
                       onClick={() => {
-                        const norm = normalizeAcademicYear(row.year);
-                        setSelectedYear(norm.toLowerCase() === 'all' ? 'all' : norm);
+                        const roman = formatRomanYear(row.year);
+                        setSelectedYear(roman && roman !== '—' ? roman : 'all');
                       }}
-                      className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer"
+                      className={`hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer ${isRowActive ? 'bg-emerald-50/70 dark:bg-emerald-950/30' : ''}`}
                     >
                       <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={formatRomanYearLabel(row.year)}>{formatRomanYearLabel(row.year)}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-[10.5px] sm:text-xs">{row.total}</td>
@@ -1079,7 +1082,8 @@ export const StudentDataIssuesPage: React.FC = () => {
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-sky-600 dark:text-sky-400 text-[10.5px] sm:text-xs">{row.not_started}</td>
                       <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-emerald-600 dark:text-emerald-400 text-[10.5px] sm:text-xs">{row.healthy}</td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

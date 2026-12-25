@@ -110,3 +110,42 @@ def test_generate_hr_candidate_finder_excel_formatting(mock_dataset):
                         non_tnr_cells.append((sheet_name, cell.coordinate, cell.font.name))
     
     assert len(non_tnr_cells) == 0, f"Found cells not using Times New Roman in HR exporter: {non_tnr_cells[:5]}"
+
+
+def test_data_issues_excel_left_aligns_username_and_profile_url(monkeypatch):
+    import backend.routes.data_issues as di_mod
+
+    monkeypatch.setattr(
+        di_mod,
+        "get_data_issues_students",
+        lambda **kwargs: {
+            "students": [
+                {
+                    "name": "AMRUTHA M",
+                    "reg_no": "732224CC002",
+                    "department_name": "Computer Science and Engineering (Cyber Security)",
+                    "year_level": "III Year",
+                    "username": "Amruthauma",
+                    "leetcode_url": "https://leetcode.com/u/Amruthauma/",
+                    "url_status": "VERIFIED",
+                    "issue_label": "Healthy",
+                    "severity": "HEALTHY",
+                    "error_description": "No issues detected",
+                    "total_solved": 180,
+                    "contest_rating": 1855.0,
+                    "last_sync": "25 Dec 2026",
+                    "recommended_action": "None",
+                }
+            ]
+        },
+    )
+
+    excel_bytes = di_mod.generate_data_issues_excel_bytes(db=None)
+    wb = openpyxl.load_workbook(io.BytesIO(excel_bytes))
+    ws = wb["Data Issues Audit"]
+
+    # Row 5 is the first student data row (Header is Row 4)
+    assert ws.cell(row=5, column=2).alignment.horizontal == "left"   # Student Name
+    assert ws.cell(row=5, column=3).alignment.horizontal == "center" # Register Number
+    assert ws.cell(row=5, column=6).alignment.horizontal == "left"   # LeetCode Username
+    assert ws.cell(row=5, column=7).alignment.horizontal == "left"   # LeetCode Profile URL
