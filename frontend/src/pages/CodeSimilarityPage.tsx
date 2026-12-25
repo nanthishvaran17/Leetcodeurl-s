@@ -1157,8 +1157,8 @@ export const CodeSimilarityPage: React.FC = () => {
             scrollToResults();
           }}
           className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${!onlyRepeated
-              ? 'bg-white dark:bg-[#192030] border-brand-500 ring-2 ring-brand-500/20'
-              : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
+            ? 'bg-white dark:bg-[#192030] border-brand-500 ring-2 ring-brand-500/20'
+            : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
             }`}
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -1200,8 +1200,8 @@ export const CodeSimilarityPage: React.FC = () => {
             scrollToResults();
           }}
           className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
-              ? 'bg-white dark:bg-[#1E171B] border-rose-400 dark:border-rose-500/60 ring-2 ring-rose-500/15'
-              : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
+            ? 'bg-white dark:bg-[#1E171B] border-rose-400 dark:border-rose-500/60 ring-2 ring-rose-500/15'
+            : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
             }`}
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -1225,8 +1225,8 @@ export const CodeSimilarityPage: React.FC = () => {
           type="button"
           onClick={handleToggleAllClusters}
           className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${allClustersExpanded
-              ? 'bg-white dark:bg-[#16212C] border-brand-500 ring-2 ring-brand-500/20'
-              : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
+            ? 'bg-white dark:bg-[#16212C] border-brand-500 ring-2 ring-brand-500/20'
+            : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
             }`}
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -1255,8 +1255,8 @@ export const CodeSimilarityPage: React.FC = () => {
             scrollToResults();
           }}
           className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${reviewFilter === 'QUESTIONED'
-              ? 'bg-white dark:bg-[#231D14] border-amber-500 ring-2 ring-amber-500/20'
-              : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
+            ? 'bg-white dark:bg-[#231D14] border-amber-500 ring-2 ring-amber-500/20'
+            : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
             }`}
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -1883,12 +1883,12 @@ export const CodeSimilarityPage: React.FC = () => {
                                       <span
                                         title={solvedTooltip}
                                         className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-bold tabular-nums border ${solvedCount >= 4
-                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/80'
-                                            : solvedCount === 3
-                                              ? 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/80'
-                                              : solvedCount === 2
-                                                ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80'
-                                                : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-white/[0.06] dark:text-slate-300 dark:border-white/10'
+                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/80'
+                                          : solvedCount === 3
+                                            ? 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/80'
+                                            : solvedCount === 2
+                                              ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80'
+                                              : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-white/[0.06] dark:text-slate-300 dark:border-white/10'
                                           }`}
                                       >
                                         {solvedCount} / 4
