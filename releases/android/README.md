@@ -1,16 +1,20 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.9.4 (VersionCode 132)**  
-**Authoritative Live Sync:** December 24, 2026 (Play Store Ready & Campus Server Signed)  
+Latest Release: **v4.9.5 (VersionCode 134)**  
+**Authoritative Live Sync:** December 25, 2026 (Play Store Ready & Campus Server Signed)  
 
 ### Production Build Outputs:
-- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,666,330` bytes / `17.67 MB`, SHA-256: `87DBD6A6032F850BD665E5490E7F98B798B47C1817EDC5C16C5252600BFD8E1E`)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,044,392` bytes / `16.04 MB`, SHA-256: `7EB51A62DD4536E51905D11F76E1DD96E53757B902132199DDF68BD24FB278DE`)
+- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,665,680` bytes / `17.67 MB`, SHA-256: `7BA9A5F8680A5DE4BBB240486AB646117D9246CA2E47A156603C592DF854A81B`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,043,740` bytes / `16.04 MB`, SHA-256: `8093F9A8AEAF09A8150A17DA12B6D63A08B3E0FC3ECB9540066A57F2D2BF35CB`)
 - **Direct Download Links:**
-  - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.4/Nandha-LeetCode-PlayStore-Release.aab)
-  - [Nandha_LeetCode_Intelligence_v4.9.4_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.4/Nandha_LeetCode_Intelligence_v4.9.4_latest.apk)
+  - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.5/Nandha-LeetCode-PlayStore-Release.aab)
+  - [Nandha_LeetCode_Intelligence_v4.9.5_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.5/Nandha_LeetCode_Intelligence_v4.9.5_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
+
+### Changelog v4.9.5 (Latest Production — Build 134 Campus & Play Store Release)
+- **📱 Mobile Navigation Sidebar Spacing Fix (`Sidebar.tsx`)**: Tightened section divider spacing below `Growth Intelligence` (`space-y-1.5`, `pt-1.5`, `min-h-[38px]`) eliminating excessive blank vertical whitespace on mobile drawers while keeping crisp section boundaries.
+- **📦 Signed Play Store AAB & Release APK v4.9.5 (Build 134)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled `assembleRelease` & `bundleRelease` (`targetSdkVersion 36`, `minSdkVersion 24`, `versionCode 134`, `versionName 4.9.5`), signed with `nandha-release-key.jks`, and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, and `/api/download/apk`.
 
 ### Changelog v4.9.4 (Latest Production — Build 132 Campus & Play Store Release)
 - **🔍 Contest Code Similarity Page & Mobile Filter Drawer Polish (`CodeSimilarityPage.tsx`, `code_similarity_service.py`)**: Aligned the hero banner (`#0f1626 → #131b2e → #0b101d`), matte KPI tiles, `Problem Solved` + `Language` table columns, FastStudentRow-matched typography, single-screen wrapped code viewer, and swipeable mobile Filter Bottom Drawer with zero horizontal overflow across web & Android viewports.

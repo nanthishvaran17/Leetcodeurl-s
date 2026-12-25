@@ -384,15 +384,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
 
                 {/* Region 2: Scrollable Menu */}
                 <div
-                  className="flex-1 min-h-0 overflow-y-auto px-3 pt-3 pb-4 space-y-4 touch-pan-y"
+                  className="flex-1 min-h-0 overflow-y-auto px-3 pt-2.5 pb-3 space-y-1.5 touch-pan-y"
                   style={{
                     WebkitOverflowScrolling: 'touch',
                     overscrollBehaviorY: 'contain'
                   }}
                 >
                   {sections.map((section, sIdx) => (
-                    <div key={section.title} className={`space-y-1 ${sIdx > 0 ? 'pt-3 border-t border-slate-200/80 dark:border-white/[0.07]' : ''}`}>
-                      <div className="px-2.5 pb-1 select-none">
+                    <div key={section.title} className={`space-y-0.5 ${sIdx > 0 ? 'pt-1.5 border-t border-slate-200 dark:border-white/[0.08]' : ''}`}>
+                      <div className="px-2.5 pb-0.5 select-none">
                         <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-zinc-400">
                           {section.title}
                         </span>
@@ -414,7 +414,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                                 setActiveTab(item.id);
                                 if (window.innerWidth < 1024) onClose();
                               }}
-                              className={`relative w-full min-h-[40px] flex items-center justify-between px-2.5 py-2 rounded-xl text-left cursor-pointer select-none transition-colors ${isActive
+                              className={`relative w-full min-h-[38px] flex items-center justify-between px-2.5 py-1.5 rounded-xl text-left cursor-pointer select-none transition-colors ${isActive
                                 ? 'bg-brand-600 text-white font-semibold shadow-sm'
                                 : 'text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                                 }`}
