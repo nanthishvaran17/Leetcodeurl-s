@@ -272,19 +272,54 @@ const StaffAllocationModal: React.FC<{
     setLoading(true);
     setMessage(null);
     try {
-      const [wRes, uRes] = await Promise.all([
+      const [wOutcome, uOutcome] = await Promise.allSettled([
         getFacultyWorkload(selectedDeptId),
         getCommandCenterStudents({
           dept_id: selectedDeptId,
           allocation_filter: 'UNASSIGNED',
-          page_size: 200
+          page: 1,
+          page_size: 100
         })
       ]);
-      setWorkload(wRes.faculty_workload || []);
-      const fetchedUnassigned = uRes.students || [];
-      setUnassignedStudents(fetchedUnassigned);
-      setUnassignedTotal(typeof uRes.total === 'number' ? uRes.total : fetchedUnassigned.length);
-      setSelectedUnassigned([]);
+
+      const errorParts: string[] = [];
+      if (wOutcome.status === 'fulfilled') {
+        setWorkload(wOutcome.value.faculty_workload || []);
+      } else {
+        console.error('Workload load failed:', wOutcome.reason);
+        errorParts.push(wOutcome.reason?.response?.data?.detail || 'Failed to load faculty workload.');
+      }
+
+      if (uOutcome.status === 'fulfilled') {
+        const uRes = uOutcome.value;
+        let fetchedUnassigned = uRes.students || [];
+        const total = typeof uRes.total === 'number' ? uRes.total : fetchedUnassigned.length;
+        if (total > 100 && fetchedUnassigned.length === 100) {
+          try {
+            const p2 = await getCommandCenterStudents({
+              dept_id: selectedDeptId,
+              allocation_filter: 'UNASSIGNED',
+              page: 2,
+              page_size: 100
+            });
+            if (Array.isArray(p2?.students)) {
+              fetchedUnassigned = [...fetchedUnassigned, ...p2.students];
+            }
+          } catch {
+            // Keep first 100 unassigned students cleanly if page 2 fails
+          }
+        }
+        setUnassignedStudents(fetchedUnassigned);
+        setUnassignedTotal(total);
+        setSelectedUnassigned([]);
+      } else {
+        console.error('Unassigned queue load failed:', uOutcome.reason);
+        errorParts.push(uOutcome.reason?.response?.data?.detail || 'Failed to load unassigned queue.');
+      }
+
+      if (errorParts.length > 0) {
+        setMessage({ type: 'error', text: errorParts.join(' | ') });
+      }
     } catch (e: any) {
       console.error('Workload load failed:', e);
       setMessage({ type: 'error', text: e?.response?.data?.detail || 'Failed to load faculty workload and unassigned queue.' });

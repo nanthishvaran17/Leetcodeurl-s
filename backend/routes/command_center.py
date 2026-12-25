@@ -506,7 +506,7 @@ def get_command_center_summary(
 @router.get("/students")
 def get_students(
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
+    page_size: int = Query(20, ge=1, le=500),
     search: Optional[str] = None,
     dept_id: Optional[int] = None,
     staff_id: Optional[int] = None,

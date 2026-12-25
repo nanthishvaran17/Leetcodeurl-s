@@ -92,6 +92,7 @@ interface ContestSessionItem {
   contest_name: string;
   status: string;
   code_count: number;
+  solver_count?: number;
 }
 
 interface SimilarityAnalysisResponse {
@@ -588,7 +589,9 @@ export const CodeSimilarityPage: React.FC = () => {
   const [exportingFmt, setExportingFmt] = useState<'pdf' | 'excel' | null>(null);
   const [data, setData] = useState<SimilarityAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [autoSyncNote, setAutoSyncNote] = useState<string | null>(null);
   const skipAutoFetchSessionRef = React.useRef<number | null>(null);
+  const autoSyncedSessionsRef = React.useRef<Set<number>>(new Set());
   const fetchSeqRef = React.useRef<number>(0);
 
   const [sessionId, setSessionId] = useState<number | undefined>(undefined);
@@ -725,29 +728,52 @@ export const CodeSimilarityPage: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [fetchAnalysis, searchQuery, sessionId]);
 
-  const handleSyncCodes = async () => {
-    const targetSess = sessionId || data?.session?.id;
+  const handleSyncCodes = useCallback(async (targetOverrideId?: number, isAuto = false) => {
+    const targetSess = targetOverrideId || sessionId || data?.session?.id;
     if (!targetSess) return;
     setSyncingCodes(true);
+    if (isAuto) {
+      setAutoSyncNote('Auto-fetching contest codes & detecting matches...');
+    }
     try {
       const res = await api.post('/code-similarity/sync-codes', {
         session_id: targetSess,
         dept: dept !== 'ALL' ? dept : undefined,
         year: year !== 'ALL' ? year : undefined,
       });
-      notify.success(
-        'Contest Codes Synced',
-        `${res.data.synced_count ?? 0} newly fetched, ${res.data.skipped_count ?? 0} cached.`,
-        { category: 'CONTEST' }
-      );
+      if (!isAuto || (res.data.synced_count ?? 0) > 0) {
+        notify.success(
+          isAuto ? 'Auto-Detected Contest Matches' : 'Contest Codes Synced',
+          `${res.data.synced_count ?? 0} newly fetched, ${res.data.skipped_count ?? 0} cached.`,
+          { category: 'CONTEST' }
+        );
+      }
       await fetchAnalysis();
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      notify.error('Sync Failed', detail || 'Could not fetch verbatim codes right now.', { category: 'CONTEST' });
+      if (!isAuto) {
+        notify.error('Sync Failed', detail || 'Could not fetch verbatim codes right now.', { category: 'CONTEST' });
+      }
     } finally {
       setSyncingCodes(false);
+      setAutoSyncNote(null);
     }
-  };
+  }, [sessionId, data?.session?.id, dept, year, notify, fetchAnalysis]);
+
+  // Automatically fetch & detect matches whenever switching to a finalized/live week with solvers but 0 cached codes
+  useEffect(() => {
+    const activeSess = data?.session;
+    if (!activeSess || loading || syncingCodes || data?.scope?.scope_type === 'SELF') return;
+    const sessMeta = (data?.sessions || []).find((s) => s.id === activeSess.id);
+    const hasNoCodes = (sessMeta?.code_count ?? 0) === 0 && (data?.stats?.total_submissions ?? 0) === 0;
+    const hasSolvers = (sessMeta?.solver_count ?? 0) > 0;
+    const isSyncableStatus = ['FINALIZED', 'LIVE', 'FINALIZING'].includes((activeSess.status || '').toUpperCase());
+
+    if (hasNoCodes && hasSolvers && isSyncableStatus && !autoSyncedSessionsRef.current.has(activeSess.id)) {
+      autoSyncedSessionsRef.current.add(activeSess.id);
+      void handleSyncCodes(activeSess.id, true);
+    }
+  }, [data, loading, syncingCodes, handleSyncCodes]);
 
   const handleExport = async (fmt: 'pdf' | 'excel') => {
     const targetSess = sessionId || data?.session?.id;
@@ -893,18 +919,27 @@ export const CodeSimilarityPage: React.FC = () => {
   const questions = data?.questions || [];
 
   const sessionOptions = useMemo<FilterOptionMeta<number>[]>(() => {
+    // Preserve backend's chronological date-descending order, prioritizing sessions with codes or solvers
     const sorted = [...sessionsList].sort((a, b) => {
-      const aHas = a.code_count > 0 ? 1 : 0;
-      const bHas = b.code_count > 0 ? 1 : 0;
+      const aHas = a.code_count > 0 || (a.solver_count ?? 0) > 0 ? 1 : 0;
+      const bHas = b.code_count > 0 || (b.solver_count ?? 0) > 0 ? 1 : 0;
       if (bHas !== aHas) return bHas - aHas;
-      return b.id - a.id;
+      return 0;
     });
-    return sorted.map((s) => ({
-      value: s.id,
-      label: `${s.contest_name} (${s.session_date})`,
-      badge: s.code_count > 0 ? `${s.code_count} codes` : '0 codes',
-      badgeTone: s.code_count > 0 ? 'success' : 'muted',
-    }));
+    return sorted.map((s) => {
+      const hasCodes = s.code_count > 0;
+      const hasSolvers = (s.solver_count ?? 0) > 0;
+      return {
+        value: s.id,
+        label: `${s.contest_name} (${s.session_date})`,
+        badge: hasCodes
+          ? `${s.code_count} codes`
+          : hasSolvers
+            ? `${s.solver_count} solvers`
+            : '0 codes',
+        badgeTone: hasCodes ? 'success' : hasSolvers ? 'brand' : 'muted',
+      };
+    });
   }, [sessionsList]);
 
   const deptOptions = useMemo<FilterOptionMeta<string>[]>(() => {
@@ -949,7 +984,9 @@ export const CodeSimilarityPage: React.FC = () => {
         badgeColor:
           o.badgeTone === 'success'
             ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
-            : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-white/[0.06] dark:text-slate-400 dark:border-white/10',
+            : o.badgeTone === 'brand'
+              ? 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/70'
+              : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-white/[0.06] dark:text-slate-400 dark:border-white/10',
       })),
     [sessionOptions]
   );
@@ -1098,12 +1135,12 @@ export const CodeSimilarityPage: React.FC = () => {
           {canModifyReviews && (
             <button
               type="button"
-              onClick={handleSyncCodes}
+              onClick={() => void handleSyncCodes()}
               disabled={syncingCodes || loading}
               className="w-full sm:w-auto justify-center whitespace-nowrap h-10 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white shadow-md shadow-brand-600/25 border border-brand-500/30 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:opacity-50 shrink-0"
             >
               <RefreshCw size={14} className={syncingCodes ? 'animate-spin' : ''} />
-              <span>{syncingCodes ? 'Syncing Contest Codes...' : 'Fetch Contest Codes'}</span>
+              <span>{autoSyncNote ? 'Auto-Detecting Matches...' : syncingCodes ? 'Syncing Contest Codes...' : 'Fetch Contest Codes'}</span>
             </button>
           )}
         </div>

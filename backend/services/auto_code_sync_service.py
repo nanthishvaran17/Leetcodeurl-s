@@ -188,25 +188,58 @@ def sync_contest_submission_codes_for_session(
         slug_map = resolve_contest_problem_slugs(session)
         logger.info(f"[AUTO_CODE_SYNC] Starting code sync for session {session_id} ({session.session_code}). Problem slugs: {slug_map}")
 
-        # Find all solvers: check PreviousWeekParticipationRecord first, fallback to WeeklyPublicResult
-        query_pwr = db.query(PreviousWeekParticipationRecord).filter(
-            PreviousWeekParticipationRecord.session_id == session_id,
-            PreviousWeekParticipationRecord.problems_solved > 0
-        )
-        if limit_solvers:
-            query_pwr = query_pwr.limit(limit_solvers)
-        solvers = query_pwr.all()
+        # Find all solvers across PreviousWeekParticipationRecord, WeeklyPublicResult, and WeeklyVirtualResult
+        from backend.models import WeeklyVirtualResult
+        solver_q_map: Dict[int, Dict[int, Optional[float]]] = {}
+        solver_rows: List[Tuple[int, Any]] = []
 
-        if not solvers:
-            query_wpr = db.query(WeeklyPublicResult).filter(
-                WeeklyPublicResult.session_id == session_id,
-                WeeklyPublicResult.total_contest_solved > 0
+        for r in (
+            db.query(PreviousWeekParticipationRecord)
+            .filter(
+                PreviousWeekParticipationRecord.session_id == session_id,
+                PreviousWeekParticipationRecord.problems_solved > 0,
             )
-            if limit_solvers:
-                query_wpr = query_wpr.limit(limit_solvers)
-            solvers = query_wpr.all()
+            .all()
+        ):
+            if r.student_id:
+                solver_rows.append((int(r.student_id), r))
 
-        student_ids = list({r.student_id for r in solvers if r.student_id})
+        for r in (
+            db.query(WeeklyPublicResult)
+            .filter(
+                WeeklyPublicResult.session_id == session_id,
+                WeeklyPublicResult.total_contest_solved > 0,
+            )
+            .all()
+        ):
+            if r.student_id:
+                solver_rows.append((int(r.student_id), r))
+
+        for r in (
+            db.query(WeeklyVirtualResult)
+            .filter(
+                WeeklyVirtualResult.session_id == session_id,
+                WeeklyVirtualResult.total_contest_solved > 0,
+            )
+            .all()
+        ):
+            if r.student_id:
+                solver_rows.append((int(r.student_id), r))
+
+        for sid_int, rec in solver_rows:
+            q_map = solver_q_map.setdefault(sid_int, {})
+            for q_idx in range(1, 5):
+                if (getattr(rec, f"q{q_idx}", 0) or 0) == 1:
+                    obs_sec = getattr(rec, f"q{q_idx}_observed_seconds", None)
+                    if q_idx not in q_map or (obs_sec is not None and q_map[q_idx] is None):
+                        q_map[q_idx] = obs_sec
+
+        all_sids = list(solver_q_map.keys())
+        if limit_solvers:
+            all_sids = all_sids[:limit_solvers]
+        solvers = [(sid_int, solver_q_map[sid_int]) for sid_int in all_sids]
+
+        student_ids = all_sids
         student_map = {
             st.id: st
             for st in (db.query(Student).filter(Student.id.in_(student_ids)).all() if student_ids else [])
@@ -214,10 +247,10 @@ def sync_contest_submission_codes_for_session(
         if target_dept or target_year:
             from backend.services.official_contest_ranking_service import filter_students_by_dept_and_year
             filtered_solvers = []
-            for r in solvers:
-                st = student_map.get(r.student_id)
+            for sid_int, q_map in solvers:
+                st = student_map.get(sid_int)
                 if st and filter_students_by_dept_and_year([st], target_dept, target_year):
-                    filtered_solvers.append(r)
+                    filtered_solvers.append((sid_int, q_map))
             solvers = filtered_solvers
 
         total_solvers = len(solvers)
@@ -233,35 +266,32 @@ def sync_contest_submission_codes_for_session(
             for row in db.query(ContestSubmissionCode).filter(ContestSubmissionCode.session_id == session_id).all()
         }
 
-        # Build list of (student, q_idx, problem_slug) to sync
+        # Build list of (student, q_idx, problem_slug, observed_seconds) to sync
         sync_tasks = []
-        for r in solvers:
-            st = student_map.get(r.student_id)
+        for sid_int, q_map in solvers:
+            st = student_map.get(sid_int)
             if not st or not st.username:
                 continue
 
-            for q_idx in range(1, 5):
-                q_solved = getattr(r, f"q{q_idx}", 0) or 0
-                if q_solved == 1:
-                    slug = slug_map.get(q_idx)
-                    if not slug:
-                        continue
+            for q_idx, q_sec in sorted(q_map.items()):
+                slug = slug_map.get(q_idx)
+                if not slug:
+                    continue
 
-                    existing = existing_map.get((st.id, q_idx))
-                    existing_clean = re.sub(r"\s+", " ", (existing.code or "")).strip().lower() if existing else ""
-                    is_stub = (
-                        not existing
-                        or not existing_clean
-                        or len(existing_clean) < 25
-                        or existing_clean in ("return true", "return true;", "return false", "return false;", "pass")
-                    )
+                existing = existing_map.get((st.id, q_idx))
+                existing_clean = re.sub(r"\s+", " ", (existing.code or "")).strip().lower() if existing else ""
+                is_stub = (
+                    not existing
+                    or not existing_clean
+                    or len(existing_clean) < 25
+                    or existing_clean in ("return true", "return true;", "return false", "return false;", "pass")
+                )
 
-                    if not force_refresh and not is_stub:
-                        skipped_count += 1
-                        continue
+                if not force_refresh and not is_stub:
+                    skipped_count += 1
+                    continue
 
-                    q_sec = getattr(r, f"q{q_idx}_observed_seconds", None)
-                    sync_tasks.append((st, q_idx, slug, q_sec))
+                sync_tasks.append((st, q_idx, slug, q_sec))
 
         if close_db_on_exit and db is not None:
             try:
@@ -393,6 +423,22 @@ def sync_contest_submission_codes_for_session(
 
         logger.info(f"[AUTO_CODE_SYNC] Completed code sync for session {session_id}: {synced_count} synced, {skipped_count} cached, {failed_count} failed.")
 
+        if synced_count > 0:
+            try:
+                from backend.cache import cache as _app_cache
+                _app_cache.invalidate_tag("code_similarity")
+            except Exception:
+                pass
+            try:
+                import sys as _sys
+                _main_mod = _sys.modules.get("backend.main")
+                if _main_mod and hasattr(_main_mod, "_API_MEMORY_CACHE"):
+                    _mem = _main_mod._API_MEMORY_CACHE
+                    for _k in [k for k in list(_mem.keys()) if "/code-similarity" in k]:
+                        _mem.pop(_k, None)
+            except Exception:
+                pass
+
         return {
             "status": "success",
             "session_id": session_id,
@@ -408,3 +454,54 @@ def sync_contest_submission_codes_for_session(
     finally:
         if close_db_on_exit:
             db.close()
+
+
+def auto_sync_missing_contest_codes(max_sessions: int = 3, concurrency: int = 8) -> List[Dict[str, Any]]:
+    """
+    Backfills verbatim codes for recent finalized/live contest sessions that have solved
+    submissions recorded in WeeklyPublicResult/PreviousWeekParticipationRecord but 0 cached codes.
+    """
+    from sqlalchemy import func
+
+    target_session_ids: List[int] = []
+    with SessionLocal() as db:
+        recent_sessions = db.query(WeeklySession).order_by(WeeklySession.id.desc()).limit(15).all()
+        for sess in recent_sessions:
+            if (sess.status or "").upper() not in ("FINALIZED", "LIVE", "FINALIZING"):
+                continue
+            code_cnt = db.query(func.count(ContestSubmissionCode.id)).filter(
+                ContestSubmissionCode.session_id == sess.id
+            ).scalar() or 0
+            if code_cnt > 0:
+                continue
+            solver_cnt = (
+                db.query(func.count(WeeklyPublicResult.id))
+                .filter(
+                    WeeklyPublicResult.session_id == sess.id,
+                    WeeklyPublicResult.total_contest_solved > 0,
+                )
+                .scalar()
+                or 0
+            )
+            if solver_cnt == 0:
+                solver_cnt = (
+                    db.query(func.count(PreviousWeekParticipationRecord.id))
+                    .filter(
+                        PreviousWeekParticipationRecord.session_id == sess.id,
+                        PreviousWeekParticipationRecord.problems_solved > 0,
+                    )
+                    .scalar()
+                    or 0
+                )
+            if solver_cnt > 0:
+                target_session_ids.append(int(sess.id))
+                if len(target_session_ids) >= max_sessions:
+                    break
+
+    results: List[Dict[str, Any]] = []
+    for sid in target_session_ids:
+        try:
+            results.append(sync_contest_submission_codes_for_session(session_id=sid, concurrency=concurrency))
+        except Exception as exc:
+            logger.warning(f"[AUTO_CODE_SYNC] Backfill failed for session {sid}: {exc}")
+    return results

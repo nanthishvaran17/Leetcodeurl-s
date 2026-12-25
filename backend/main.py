@@ -1773,8 +1773,25 @@ class UnifiedFastAPIGateway:
         ttl = _get_cache_ttl_for_path(path) if method == "GET" else 0
         if ttl > 0:
             now_c = time.time()
-            qs_raw = scope.get("query_string", b"").decode("latin1")
             auth_sig = _resolve_gateway_cache_auth_sig(path, hdrs, now_c)
+            if auth_sig == "anon":
+                has_auth_override = bool(getattr(self.app, "dependency_overrides", None)) and any(
+                    getattr(dep, "__name__", "") in ("get_current_user", "get_current_user_optional", "require_role")
+                    for dep in self.app.dependency_overrides.keys()
+                )
+                is_public_anon_path = path in (
+                    "/api/departments",
+                    "/api/sessions/dashboard-summary",
+                    "/api/analytics/department-comparison",
+                    "/api/analytics/data-quality",
+                    "/api/students/leaderboard-fast",
+                    "/api/data/freshness",
+                    "/api/stats/version",
+                ) or path in _SHARED_NON_AUTH_PATHS
+                if has_auth_override or not is_public_anon_path:
+                    ttl = 0
+        if ttl > 0:
+            qs_raw = scope.get("query_string", b"").decode("latin1")
             accept_enc = hdrs.get("accept-encoding", "").lower()
             enc_key = "gzip" if "gzip" in accept_enc else "plain"
             cache_key = f"{path}?{qs_raw}#auth:{auth_sig}#enc:{enc_key}"

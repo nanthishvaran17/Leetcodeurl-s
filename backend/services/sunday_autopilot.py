@@ -238,6 +238,12 @@ class UniversalWeeklyContestAutopilot:
                 session.id, db, sync_mode="AUTO_RECOVERY"
             )
 
+            try:
+                from backend.services.auto_code_sync_service import sync_contest_submission_codes_for_session
+                sync_contest_submission_codes_for_session(session_id=int(session.id), concurrency=8)
+            except Exception as _rec_code_err:
+                logger.warning(f"[AUTOPILOT_RECOVERY] Code sync note: {_rec_code_err}")
+
             verified_total = reconciliation.get("verified_total", len(active_students))
             missing_count = reconciliation.get("missing_count", 0)
 

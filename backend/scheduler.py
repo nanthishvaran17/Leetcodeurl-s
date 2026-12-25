@@ -481,6 +481,11 @@ async def sunday_2200_virtual_contest_job():  # type: ignore
             return {"success": False, "status": "LOCK_BLOCKED", "reason": "10:00 PM Finalization Guard blocked by Lock Gate failure.", "gate": gate_res}
         
         res_fin = sunday_autopilot.phase_4_finalization_and_reconciliation(db=db)  # type: ignore
+        try:
+            from backend.services.auto_code_sync_service import auto_sync_missing_contest_codes
+            await asyncio.to_thread(auto_sync_missing_contest_codes, 2, 8)
+        except Exception as _cs_err:
+            logger.warning(f"[SCHEDULER] Sunday 10:00 PM code sync note: {_cs_err}")
         logger.info(f"[SCHEDULER] Sunday 10:00 PM Virtual Finalization Completed: {res_fin}")
         return {"success": True, "gate": gate_res, "finalization": res_fin}
     except Exception as e:
@@ -626,6 +631,13 @@ async def saturday_2135_biweekly_contest_job():
         setattr(session, "finalized", True)
         setattr(session, "finalized_at", datetime.datetime.now(datetime.timezone.utc))
         db.commit()
+
+        try:
+            from backend.services.auto_code_sync_service import sync_contest_submission_codes_for_session
+            code_res = await asyncio.to_thread(sync_contest_submission_codes_for_session, int(session.id), None, 8)
+            logger.info(f"[SCHEDULER] Saturday Biweekly verbatim code sync: {code_res}")
+        except Exception as _bi_code_err:
+            logger.warning(f"[SCHEDULER] Saturday Biweekly code sync note: {_bi_code_err}")
 
         from backend.services.live_sync_service import start_full_sync_job
         sync_res = start_full_sync_job(db, triggered_by="saturday_biweekly_scheduler")
@@ -784,6 +796,8 @@ async def hourly_verification_job():
         lifecycle = SundayLifecycle(db_session_factory=SessionLocal, scheduler=scheduler)
         contest = await lifecycle.discover_current_weekly()
         await lifecycle.collect_and_classify_participants(contest)
+        from backend.services.auto_code_sync_service import auto_sync_missing_contest_codes
+        await asyncio.to_thread(auto_sync_missing_contest_codes, 1, 6)
     except Exception as e:
         logger.debug(f"[SCHEDULER] Hourly verification error: {e}")
 

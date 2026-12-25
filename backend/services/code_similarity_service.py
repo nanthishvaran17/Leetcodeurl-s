@@ -161,9 +161,26 @@ def _exact_token_hash(code: str, lang_fam: str) -> str:
     return hashlib.sha256("|".join(toks).encode("utf-8")).hexdigest()[:24]
 
 
+def _strip_import_macro_preamble(text: str, lang_fam: str) -> str:
+    """Strips harmless import/include/namespace preamble lines before boilerplate & AST normalization."""
+    lines = []
+    for raw_line in text.splitlines():
+        st = raw_line.strip()
+        if not st:
+            continue
+        if lang_fam == "python" and (st.startswith("from ") or st.startswith("import ")):
+            continue
+        if lang_fam in ("cpp", "c") and (st.startswith("#include") or st.startswith("using namespace ")):
+            continue
+        if lang_fam == "java" and (st.startswith("import ") or st.startswith("package ")):
+            continue
+        lines.append(raw_line)
+    return "\n".join(lines).strip() or text.strip()
+
+
 def _strip_leetcode_boilerplate(text: str, lang_fam: str) -> str:
     """Removes outer `class Solution` & method header signature so small problems don't get free boilerplate overlap."""
-    s = text.strip()
+    s = _strip_import_macro_preamble(text, lang_fam)
     if lang_fam == "python":
         m = re.match(
             r"^(?:class\s+Solution(?:\s*\([^)]*\))?\s*:\s*\n\s*)?def\s+[A-Za-z_]\w*\s*\([^)]*\)\s*(?:->[^:]+)?\s*:\s*",
@@ -224,7 +241,8 @@ def _structural_signature(code: str, lang_fam: str) -> Tuple[str, List[str]]:
 def _token_similarity(tok_a: List[str], tok_b: List[str]) -> float:
     if not tok_a or not tok_b:
         return 0.0
-    if len(tok_a) < 8 or len(tok_b) < 8:
+    # Guard against false positives on trivial 1-line formulas in fuzzy matching
+    if len(tok_a) < 16 or len(tok_b) < 16:
         return 0.0
     len_ratio = min(len(tok_a), len(tok_b)) / max(len(tok_a), len(tok_b))
     if len_ratio < 0.72:
@@ -517,7 +535,7 @@ def _analyze_session_code_similarity_impl(
     scope = resolve_code_similarity_scope(db, current_user)
     allowed_ids: Optional[Set[int]] = scope["allowed_student_ids"]
 
-    # Build contest sessions list with verbatim code counts
+    # Build contest sessions list with verbatim code counts and solved participant counts
     code_counts_rows = (
         db.query(ContestSubmissionCode.session_id, func.count(ContestSubmissionCode.id))
         .group_by(ContestSubmissionCode.session_id)
@@ -525,7 +543,39 @@ def _analyze_session_code_similarity_impl(
     )
     code_count_map = {int(sid): int(cnt) for sid, cnt in code_counts_rows if sid is not None}
 
-    sessions_all = db.query(WeeklySession).order_by(WeeklySession.id.desc()).limit(40).all()
+    solver_count_map: Dict[int, int] = {}
+    for sid, cnt in (
+        db.query(WeeklyPublicResult.session_id, func.count(WeeklyPublicResult.id))
+        .filter(WeeklyPublicResult.total_contest_solved > 0)
+        .group_by(WeeklyPublicResult.session_id)
+        .all()
+    ):
+        if sid is not None:
+            solver_count_map[int(sid)] = max(solver_count_map.get(int(sid), 0), int(cnt or 0))
+    for sid, cnt in (
+        db.query(PreviousWeekParticipationRecord.session_id, func.count(PreviousWeekParticipationRecord.id))
+        .filter(PreviousWeekParticipationRecord.problems_solved > 0)
+        .group_by(PreviousWeekParticipationRecord.session_id)
+        .all()
+    ):
+        if sid is not None:
+            solver_count_map[int(sid)] = max(solver_count_map.get(int(sid), 0), int(cnt or 0))
+
+    def _parse_session_sort_date(raw_date: Optional[str]) -> Tuple[int, int, int]:
+        txt = str(raw_date or "").strip()
+        for fmt in ("%d.%m.%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y"):
+            try:
+                dt = datetime.datetime.strptime(txt[:10], fmt)
+                return (dt.year, dt.month, dt.day)
+            except ValueError:
+                continue
+        return (0, 0, 0)
+
+    sessions_all = sorted(
+        db.query(WeeklySession).order_by(WeeklySession.id.desc()).limit(60).all(),
+        key=lambda s: (_parse_session_sort_date(s.session_date), int(s.id)),
+        reverse=True,
+    )[:40]
     session_catalog = [
         {
             "id": s.id,
@@ -534,6 +584,7 @@ def _analyze_session_code_similarity_impl(
             "contest_name": s.contest_name or s.contest_id or f"Session #{s.id}",
             "status": s.status,
             "code_count": code_count_map.get(s.id, 0),
+            "solver_count": solver_count_map.get(s.id, 0),
         }
         for s in sessions_all
     ]
@@ -542,11 +593,16 @@ def _analyze_session_code_similarity_impl(
     if session_id:
         selected_session = db.query(WeeklySession).filter(WeeklySession.id == int(session_id)).first()
     if not selected_session:
-        # Pick most recent session that has verbatim codes, or fall back to most recent finalized/live session
+        # Pick the most recent contest chronologically that has verbatim codes or solved submissions
         for item in session_catalog:
             if item["code_count"] > 0:
                 selected_session = db.query(WeeklySession).filter(WeeklySession.id == item["id"]).first()
                 break
+        if not selected_session:
+            for item in session_catalog:
+                if item["solver_count"] > 0 and str(item.get("status") or "").upper() in ("FINALIZED", "LIVE", "FINALIZING"):
+                    selected_session = db.query(WeeklySession).filter(WeeklySession.id == item["id"]).first()
+                    break
         if not selected_session and sessions_all:
             selected_session = sessions_all[0]
 

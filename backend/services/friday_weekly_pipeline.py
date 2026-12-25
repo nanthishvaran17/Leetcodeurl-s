@@ -613,6 +613,14 @@ def run_friday_weekly_pipeline(db: Optional[Session] = None, force: bool = False
             status="SYNCING", stage="SNAPSHOT",
         )
 
+        # Ensure verbatim contest codes for recent finalized contests (Weekly + Biweekly) are synced
+        try:
+            from backend.services.auto_code_sync_service import auto_sync_missing_contest_codes
+            code_sync_results = auto_sync_missing_contest_codes(max_sessions=2, concurrency=8)
+            result["stages"]["code_sync"] = {"ok": True, "synced_sessions": len(code_sync_results)}
+        except Exception as _fp_code_err:
+            logger.warning(f"[FRIDAY_PIPELINE] Auto code sync note: {_fp_code_err}")
+
         # STAGE 4: SNAPSHOT
         snap = _create_or_update_student_snapshots(db, session)
         snap_period_id = snap["reporting_period_id"]

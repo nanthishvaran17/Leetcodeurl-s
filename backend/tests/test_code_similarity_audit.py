@@ -497,3 +497,78 @@ def test_universal_roman_numeral_year_enforcement():
     # 3. ORM validator coerces Student/Section on instantiation
     st_orm = Student(reg_no="732224CI044", name="RITHANYA S", department_id=1, year_level="3")
     assert st_orm.year_level == "III"
+
+
+def test_preamble_stripping_trivial_guard_and_solver_catalog():
+    from backend.services.code_similarity_service import analyze_session_code_similarity
+    from backend.models import WeeklyPublicResult
+
+    SessionLocalTest = _setup_test_db()
+    db = SessionLocalTest()
+    invalidate_role_access_cache()
+    try:
+        dept = Department(id=1, name="CSE", code="CSE")
+        db.add(dept)
+        admin = User(id=1, username="admin_sim", email="admin@nandhaengg.org", role="Admin", hashed_password="x")
+        db.add(admin)
+        students = [
+            Student(id=i, reg_no=f"732224CS00{i}", name=f"Stu {i}", department_id=1, year_level="III", username=f"stu_{i}", is_active=True)
+            for i in range(1, 5)
+        ]
+        db.add_all(students)
+        s_older = WeeklySession(id=70, session_code="WEEK-2026-12-13", session_date="13.12.2026", contest_name="Weekly Contest 532", status="FINALIZED")
+        s_newer = WeeklySession(id=71, session_code="BIWEEK-2026-12-19", session_date="19.12.2026", contest_name="Biweekly Contest 198", status="FINALIZED")
+        db.add_all([s_older, s_newer])
+        db.flush()
+
+        # Python clone differing only by `from typing import List` import preamble + variable rename
+        py_clone_1 = """from typing import List
+import math
+
+class Solution:
+    def solve(self, nums: List[int]) -> int:
+        total = 0
+        for val in nums:
+            if val % 2 == 0:
+                total += val * 3
+            else:
+                total -= val
+        return total
+"""
+        py_clone_2 = """class Solution:
+    def solve(self, arr):
+        ans = 0
+        for x in arr:
+            if x % 2 == 0:
+                ans += x * 3
+            else:
+                ans -= x
+        return ans
+"""
+        # Short trivial 1-liner formula (<16 body tokens) must not trigger HIGH_SIMILARITY false positive
+        short_1 = "class Solution:\n    def f(self, a: int, b: int) -> int:\n        return (a + b) * (a - b)\n"
+        short_2 = "class Solution:\n    def f(self, a: int, b: int) -> int:\n        return (a * b) + (a - b)\n"
+
+        db.add_all([
+            ContestSubmissionCode(session_id=71, student_id=1, reg_no="732224CS001", q_idx=1, problem_slug="p1", submission_id="701", lang="python3", code=py_clone_1),
+            ContestSubmissionCode(session_id=71, student_id=2, reg_no="732224CS002", q_idx=1, problem_slug="p1", submission_id="702", lang="python3", code=py_clone_2),
+            ContestSubmissionCode(session_id=71, student_id=3, reg_no="732224CS003", q_idx=2, problem_slug="p2", submission_id="703", lang="python3", code=short_1),
+            ContestSubmissionCode(session_id=71, student_id=4, reg_no="732224CS004", q_idx=2, problem_slug="p2", submission_id="704", lang="python3", code=short_2),
+            WeeklyPublicResult(session_id=70, student_id=1, reg_no="732224CS001", name="Stu 1", dept="CSE", year="III", total_contest_solved=1, q1=1, participation_status="PUBLIC_ATTENDED"),
+            WeeklyPublicResult(session_id=71, student_id=1, reg_no="732224CS001", name="Stu 1", dept="CSE", year="III", total_contest_solved=2, q1=1, q2=1, participation_status="PUBLIC_ATTENDED"),
+        ])
+        db.commit()
+
+        res = analyze_session_code_similarity(db, admin, session_id=71, min_similarity=80.0, only_repeated=True)
+        clusters = res["clusters"]
+        assert len(clusters) == 1
+        assert clusters[0]["q_idx"] == 1
+        assert clusters[0]["match_type"] == "RENAMED_CLONE"
+
+        cat_by_id = {s["id"]: s for s in res["sessions"]}
+        assert cat_by_id[70]["solver_count"] == 1
+        assert cat_by_id[70]["code_count"] == 0
+        assert cat_by_id[71]["code_count"] == 4
+    finally:
+        invalidate_role_access_cache()
+        db.close()
