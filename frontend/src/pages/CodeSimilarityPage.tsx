@@ -1116,8 +1116,9 @@ export const CodeSimilarityPage: React.FC = () => {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl md:text-2xl font-display tracking-tight text-white uppercase font-black leading-tight">
-                  Contest Code <span className="text-slate-300 font-bold">Similarity Audit</span>
+                <h1 className="text-[17px] sm:text-xl md:text-2xl font-display tracking-tight text-white uppercase font-black leading-[1.18]">
+                  <span className="block sm:inline">Contest Code </span>
+                  <span className="block sm:inline text-slate-300 font-bold">Similarity Audit</span>
                 </h1>
                 {scopeBadgeText && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/[0.08] text-slate-200 border border-white/10">
@@ -1156,26 +1157,31 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter('ALL');
             scrollToResults();
           }}
-          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${!onlyRepeated
+          className={`text-left rounded-2xl border p-3 sm:p-4 transition-all cursor-pointer flex flex-col justify-between ${!onlyRepeated
             ? 'bg-white dark:bg-[#192030] border-brand-500 ring-2 ring-brand-500/20'
             : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
             }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 min-w-0">
               <span className="w-6 h-6 rounded-lg bg-brand-50 dark:bg-brand-500/15 border border-brand-200/80 dark:border-brand-500/25 flex items-center justify-center shrink-0">
                 <Code2 size={13} className="text-brand-600 dark:text-brand-400" />
               </span>
-              <span className="truncate">All Solutions</span>
+              <span className="leading-tight">All Solutions</span>
             </span>
-            <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0 hidden min-[380px]:inline">
+            <span className="hidden sm:inline text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0">
               {!onlyRepeated ? 'Showing All' : 'Include Unique'}
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-2">
-            {stats.scoped_submissions}
+          <div className="flex items-baseline justify-between gap-1.5 mt-2">
+            <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+              {stats.scoped_submissions}
+            </span>
+            <span className="sm:hidden text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0">
+              {!onlyRepeated ? 'All' : '+Unique'}
+            </span>
           </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 leading-snug">
             {!onlyRepeated
               ? 'Repeated + unique answers'
               : stats.total_submissions !== stats.scoped_submissions
@@ -1199,24 +1205,28 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter('ALL');
             scrollToResults();
           }}
-          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
+          className={`text-left rounded-2xl border p-3 sm:p-4 transition-all cursor-pointer flex flex-col justify-between ${onlyRepeated && reviewFilter === 'ALL' && matchType === 'ALL'
             ? 'bg-white dark:bg-[#1E171B] border-rose-400 dark:border-rose-500/60 ring-2 ring-rose-500/15'
             : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
             }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 min-w-0">
               <span className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-500/25 flex items-center justify-center shrink-0">
                 <Layers size={13} className="text-rose-600 dark:text-rose-400" />
               </span>
-              <span className="truncate">Same Code Groups</span>
+              <span className="leading-tight sm:hidden">Same Code</span>
+              <span className="leading-tight hidden sm:inline">Same Code Groups</span>
             </span>
-            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0 hidden min-[380px]:inline">Repeated Only</span>
+            <span className="hidden sm:inline text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0">Repeated Only</span>
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
-            {stats.repeated_clusters}
+          <div className="flex items-baseline justify-between gap-1.5 mt-2">
+            <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+              {stats.repeated_clusters}
+            </span>
+            <span className="sm:hidden text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0">Repeated</span>
           </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 leading-snug">
             {stats.exact_copy_clusters} exact • {stats.structural_clone_clusters} cloned • {stats.near_match_clusters} similar
           </div>
         </button>
@@ -1224,27 +1234,33 @@ export const CodeSimilarityPage: React.FC = () => {
         <button
           type="button"
           onClick={handleToggleAllClusters}
-          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${allClustersExpanded
+          className={`text-left rounded-2xl border p-3 sm:p-4 transition-all cursor-pointer flex flex-col justify-between ${allClustersExpanded
             ? 'bg-white dark:bg-[#16212C] border-brand-500 ring-2 ring-brand-500/20'
             : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
             }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 min-w-0">
               <span className="w-6 h-6 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200/80 dark:border-sky-500/25 flex items-center justify-center shrink-0">
                 <Users size={13} className="text-sky-600 dark:text-sky-400" />
               </span>
-              <span className="truncate">Students Flagged</span>
+              <span className="leading-tight sm:hidden">Flagged</span>
+              <span className="leading-tight hidden sm:inline">Students Flagged</span>
             </span>
-            <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0 hidden min-[380px]:inline">
+            <span className="hidden sm:inline text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0">
               {allClustersExpanded ? 'Collapse' : 'Expand All'}
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-2">
-            {stats.matched_students_count}
+          <div className="flex items-baseline justify-between gap-1.5 mt-2">
+            <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+              {stats.matched_students_count}
+            </span>
+            <span className="sm:hidden text-[10px] font-bold text-brand-600 dark:text-brand-400 shrink-0">
+              {allClustersExpanded ? 'Collapse' : 'Expand'}
+            </span>
           </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-            {allClustersExpanded ? 'Showing all student lists below' : 'Unique students in repeated groups'}
+          <div className="text-[10.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 leading-snug">
+            {allClustersExpanded ? 'Showing all student groups' : 'Flagged in repeated groups'}
           </div>
         </button>
 
@@ -1254,27 +1270,33 @@ export const CodeSimilarityPage: React.FC = () => {
             setReviewFilter((prev) => (prev === 'QUESTIONED' ? 'ALL' : 'QUESTIONED'));
             scrollToResults();
           }}
-          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${reviewFilter === 'QUESTIONED'
+          className={`text-left rounded-2xl border p-3 sm:p-4 transition-all cursor-pointer flex flex-col justify-between ${reviewFilter === 'QUESTIONED'
             ? 'bg-white dark:bg-[#231D14] border-amber-500 ring-2 ring-amber-500/20'
             : 'bg-white hover:bg-slate-50/70 dark:bg-[#16191F] dark:hover:bg-[#1B2029] border-slate-200 dark:border-white/[0.08]'
             }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 min-w-0">
               <span className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-500/25 flex items-center justify-center shrink-0">
                 <MessageSquarePlus size={13} className="text-amber-600 dark:text-amber-400" />
               </span>
-              <span className="truncate">Viva / Review Cases</span>
+              <span className="leading-tight sm:hidden">Viva Cases</span>
+              <span className="leading-tight hidden sm:inline">Viva / Review Cases</span>
             </span>
-            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 shrink-0 hidden min-[380px]:inline">
+            <span className="hidden sm:inline text-[10px] font-bold text-amber-600 dark:text-amber-400 shrink-0">
               {reviewFilter === 'QUESTIONED' ? 'Filtered' : 'Filter'}
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400 mt-2">
-            {stats.questions_raised_count}
+          <div className="flex items-baseline justify-between gap-1.5 mt-2">
+            <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">
+              {stats.questions_raised_count}
+            </span>
+            <span className="sm:hidden text-[10px] font-bold text-amber-600 dark:text-amber-400 shrink-0">
+              {reviewFilter === 'QUESTIONED' ? 'Active' : 'Filter'}
+            </span>
           </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-            {reviewFilter === 'QUESTIONED' ? 'Tap again to show all groups' : 'Students questioned or confirmed'}
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 leading-snug">
+            {reviewFilter === 'QUESTIONED' ? 'Tap again to show all' : 'Questioned or confirmed'}
           </div>
         </button>
       </div>
@@ -1288,7 +1310,7 @@ export const CodeSimilarityPage: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search name, reg no, code..."
+              placeholder="Search name / reg..."
               className="w-full h-10 pl-9 pr-8 rounded-xl text-xs bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
             />
             {searchQuery && (
@@ -1641,7 +1663,7 @@ export const CodeSimilarityPage: React.FC = () => {
                           <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
                             {cluster.question_label}
                           </span>
-                          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug sm:truncate">
                             {cluster.problem_title}
                           </h3>
                           <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
