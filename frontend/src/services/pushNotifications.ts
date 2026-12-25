@@ -98,9 +98,9 @@ export const ANDROID_CHANNELS: Channel[] = [
 export const createAndroidChannels = async () => {
   if (!isNativeMobile() || Capacitor.getPlatform() !== 'android') return;
   try {
-    if (localStorage.getItem('nec_push_channels_v') === '4.9.4') return;
+    if (localStorage.getItem('nec_push_channels_v') === '4.9.5') return;
     await Promise.all(ANDROID_CHANNELS.map((channel) => PushNotifications.createChannel(channel)));
-    localStorage.setItem('nec_push_channels_v', '4.9.4');
+    localStorage.setItem('nec_push_channels_v', '4.9.5');
     console.log('[Push] Native Android Notification Channels configured.');
   } catch (err) {
     console.warn('[Push] Android channel setup note:', err);
@@ -166,7 +166,7 @@ export const syncTokenToBackend = async (deviceToken: string, userEmailOrId?: st
       user_id: userEmailOrId || undefined,
       device_token: deviceToken,
       platform: platform,
-      app_version: '4.9.4',
+      app_version: '4.9.5',
       device_model: navigator.userAgent,
     }, {
       headers: {

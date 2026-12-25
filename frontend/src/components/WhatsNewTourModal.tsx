@@ -8,16 +8,16 @@ const FALLBACK_META: AppReleaseMeta =
   typeof __APP_RELEASE_META__ !== 'undefined'
     ? __APP_RELEASE_META__
     : {
-        version: '4.9.4',
+        version: '4.9.5',
         date: '2026-12-24',
         title: 'Platform Update',
-        revisionId: '4.9.4-default',
-        buildStamp: '2026-12-24-v4.9.4',
+        revisionId: '4.9.5-default',
+        buildStamp: '2026-12-24-v4.9.5',
         highlights: [],
       };
 
 export const APP_RELEASE_VERSION = FALLBACK_META.version;
-export const APP_RELEASE_BUILD = 132;
+export const APP_RELEASE_BUILD = 134;
 const WHATS_NEW_SEEN_KEY = 'nec_whats_new_seen_version';
 const WHATS_NEW_REVISION_KEY = 'nec_whats_new_seen_revision';
 

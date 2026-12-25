@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.9.4-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.4%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.9.5-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.5%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -40,12 +40,17 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 132`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 134`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
 ## Version 4.9.x – 4.7.x — Campus Server, Audit Integrity, Mobile UX & Forensic Engine (Current)
+
+### [4.9.5] - 2026-12-24 (Campus & Play Store Production Release — Build 134 Milestone)
+- **🎯 Candidate Filter Workspace & Table Polish (`HRCandidateFinderPage.tsx`)**: Removed the `Readiness & Risk` panel/tab, balanced the 2×5 Coding Metrics grid, aligned `S.No` + `Student` headers cleanly with row avatars, tightened `Student` (`168px` lock with tooltip) to `Register No` spacing, fitted all 13 desktop columns cleanly, and added `lc_submissions` duplicate-safe persistence via shared `sync_student_submissions`.
+- **🛡️ Backend QueuePool Leak Resilience & Email Polish (`backend/database.py`, `backend/services/email_templates.py`, `backend/routes/*`)**: Added automatic `QueuePool` saturation recovery, enforced `SessionLocal()` `with`/`finally` closure across all runtime modules (`test_db_pool_leak_resilience.py`), and polished mobile email templates.
+- **📦 Signed Android APK `v4.9.5` (Build `134`) Full Parity (`package.json`, `build.gradle`, `backend/main.py`, `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`)**: Synchronized `v4.9.5` across Web, FastAPI, Capacitor Android WebView assets, Update Notifier, and every APK distribution target (`Nandha_LeetCode_Intelligence_v4.9.5_latest.apk`, `Nandha-LeetCode-Tracker-Latest.apk`, `nandha-leetcode.apk`).
 
 ### [4.9.4] - 2026-12-24 (Campus & Play Store Production Release — Build 132 Milestone)
 - **🔍 Contest Code Similarity Page & Mobile Filter Drawer Polish (`CodeSimilarityPage.tsx`, `code_similarity_service.py`)**: Aligned the hero banner (`#0f1626 → #131b2e → #0b101d`), matte KPI tiles, `Problem Solved` + `Language` table columns, FastStudentRow-matched typography, single-screen wrapped code viewer, and swipeable mobile Filter Bottom Drawer with zero horizontal overflow across web & Android viewports.
