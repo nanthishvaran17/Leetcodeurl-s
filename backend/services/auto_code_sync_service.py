@@ -456,16 +456,31 @@ def sync_contest_submission_codes_for_session(
             db.close()
 
 
+def _parse_session_sort_date(raw_date: Optional[str]) -> Tuple[int, int, int]:
+    txt = str(raw_date or "").strip()
+    for fmt in ("%d.%m.%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y"):
+        try:
+            dt = datetime.datetime.strptime(txt[:10], fmt)
+            return (dt.year, dt.month, dt.day)
+        except ValueError:
+            continue
+    return (0, 0, 0)
+
+
 def auto_sync_missing_contest_codes(max_sessions: int = 3, concurrency: int = 8) -> List[Dict[str, Any]]:
     """
-    Backfills verbatim codes for recent finalized/live contest sessions that have solved
-    submissions recorded in WeeklyPublicResult/PreviousWeekParticipationRecord but 0 cached codes.
+    Backfills verbatim codes for the most recent finalized/live contest sessions (ordered chronologically
+    by session_date DESC) that have solved submissions recorded but 0 cached codes.
     """
     from sqlalchemy import func
 
     target_session_ids: List[int] = []
     with SessionLocal() as db:
-        recent_sessions = db.query(WeeklySession).order_by(WeeklySession.id.desc()).limit(15).all()
+        recent_sessions = sorted(
+            db.query(WeeklySession).all(),
+            key=lambda s: (_parse_session_sort_date(s.session_date), int(s.id)),
+            reverse=True,
+        )[:12]
         for sess in recent_sessions:
             if (sess.status or "").upper() not in ("FINALIZED", "LIVE", "FINALIZING"):
                 continue
