@@ -4,28 +4,11 @@
 
 <br/>
 
-<p align="center">
-  <a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="198" /></a>&nbsp;
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.9.5" width="198" /></a>&nbsp;
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.9.5 (Build 138)" width="198" /></a>&nbsp;
-  <a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="198" /></a>
-</p>
+<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.9.5" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.9.5 (Build 138)" width="198" /></a>&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="198" /></a></p>
 
-<p align="center">
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security_v4.svg" alt="Zero-Trust Security" /></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license_v4.svg" alt="MIT License" /></a>
-  <img src="docs/assets/badges/pill_python_v4.svg" alt="Python 3.12+" />
-  <img src="docs/assets/badges/pill_fastapi_v4.svg" alt="FastAPI" />
-  <img src="docs/assets/badges/pill_react_v4.svg" alt="React 18 & TypeScript" />
-  <img src="docs/assets/badges/pill_capacitor_v4.svg" alt="Capacitor 7" />
-  <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart_v4.svg" alt="Quick Start" /></a>
-</p>
+<p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security_v4.svg" alt="Zero-Trust Security" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license_v4.svg" alt="MIT License" /></a> <img src="docs/assets/badges/pill_python_v4.svg" alt="Python 3.12+" /> <img src="docs/assets/badges/pill_fastapi_v4.svg" alt="FastAPI" /> <img src="docs/assets/badges/pill_react_v4.svg" alt="React 18 & TypeScript" /> <img src="docs/assets/badges/pill_capacitor_v4.svg" alt="Capacitor 7" /> <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart_v4.svg" alt="Quick Start" /></a></p>
 
-<p align="center">
-  <b>Live HTTPS Portal:</b> <a href="https://nandha-leetcode.duckdns.org">nandha-leetcode.duckdns.org</a> &nbsp;·&nbsp;
-  <b>Direct Server Node:</b> <a href="http://13.53.231.6">13.53.231.6</a> &nbsp;·&nbsp;
-  <b>Release:</b> <code>v4.9.5</code> (Build <code>138</code> · Target SDK 36)
-</p>
+<p align="center"><sub><b>Portal:</b> <a href="https://nandha-leetcode.duckdns.org">nandha-leetcode.duckdns.org</a> &nbsp;·&nbsp; <b>Server:</b> <a href="http://13.53.231.6">13.53.231.6</a> &nbsp;·&nbsp; <b>Target:</b> Android SDK 36</sub></p>
 
 </div>
 
