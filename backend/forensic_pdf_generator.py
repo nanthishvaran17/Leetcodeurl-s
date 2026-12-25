@@ -414,16 +414,21 @@ def generate_forensic_audit_pdf(
         ]
     ]
 
+    def _kv_table_style(border_color=colors.black) -> TableStyle:
+        """Consistent padded, vertically centered style for 4-column metadata tables."""
+        return TableStyle([
+            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
+            ('BOX', (0,0), (-1,-1), 0.9, border_color),
+            ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('TOPPADDING', (0,0), (-1,-1), 4),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+            ('LEFTPADDING', (0,0), (-1,-1), 6),
+            ('RIGHTPADDING', (0,0), (-1,-1), 6),
+        ])
+
     t_student = Table(student_data, colWidths=[105, 165, 100, 165])
-    t_student.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
-        ('BOX', (0,0), (-1,-1), 0.9, colors.black),
-        ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
-        ('TOPPADDING', (0,0), (-1,-1), 3.5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
-        ('LEFTPADDING', (0,0), (-1,-1), 6),
-        ('RIGHTPADDING', (0,0), (-1,-1), 6),
-    ]))
+    t_student.setStyle(_kv_table_style(colors.black))
     story.append(KeepTogether([Paragraph("1. STUDENT IDENTITY & ACADEMIC REGISTRATION", sec_header_style), Spacer(1, 3), t_student]))
     story.append(Spacer(1, 6))
 
@@ -457,26 +462,20 @@ def generate_forensic_audit_pdf(
     ]
 
     t_contest = Table(contest_table_data, colWidths=[105, 165, 100, 165])
-    t_contest.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
-        ('BOX', (0,0), (-1,-1), 0.9, colors.black),
-        ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
-        ('TOPPADDING', (0,0), (-1,-1), 3.5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
-        ('LEFTPADDING', (0,0), (-1,-1), 6),
-        ('RIGHTPADDING', (0,0), (-1,-1), 6),
-    ]))
+    t_contest.setStyle(_kv_table_style(colors.black))
     story.append(KeepTogether([Paragraph("2. CONTEST VERIFICATION & PERFORMANCE RECORD", sec_header_style), Spacer(1, 3), t_contest]))
     story.append(Spacer(1, 5))
 
     # 5. Solved / Selected Question Breakdown & Authentic Code Section (strictly only solved/selected — zero fake code)
     q_th_style = ParagraphStyle('QTh', fontName='Helvetica-Bold', fontSize=8, alignment=1, textColor=colors.white)
+    body_center = ParagraphStyle('BodyTxtCenter', parent=body_style, alignment=1)
+    body_bold_center = ParagraphStyle('BodyTxtBoldCenter', parent=body_bold, alignment=1)
     q_rows = [
         [
             Paragraph("<b>Question</b>", q_th_style),
             Paragraph("<b>Question Name</b>", q_th_style),
             Paragraph("<b>Language</b>", q_th_style),
-            Paragraph("<b>Score Weight</b>", q_th_style),
+            Paragraph("<b>Points</b>", q_th_style),
             Paragraph("<b>Status</b>", q_th_style),
         ]
     ]
@@ -488,19 +487,19 @@ def generate_forensic_audit_pdf(
             q_lang_txt = xml_escape(_format_lang_label(qd.get("lang")))
             q_pts_txt = f"{qd.get('max_points', 0)} Points"
             q_rows.append([
-                Paragraph(f"<b>Q{q_num}</b>", body_bold),
+                Paragraph(f"<b>Q{q_num}</b>", body_bold_center),
                 Paragraph(q_title_txt, body_style),
-                Paragraph(f"<b>{q_lang_txt}</b>", body_bold),
-                Paragraph(q_pts_txt, body_style),
-                Paragraph("<font color='#16A34A'><b>AC (Solved)</b></font>", body_bold),
+                Paragraph(f"<b>{q_lang_txt}</b>", body_bold_center),
+                Paragraph(q_pts_txt, body_center),
+                Paragraph("<font color='#16A34A'><b>AC (Solved)</b></font>", body_bold_center),
             ])
     else:
         q_rows.append([
-            Paragraph("—", body_style),
+            Paragraph("—", body_center),
             Paragraph("No solved questions recorded for this contest selection.", body_style),
-            Paragraph("—", body_style),
-            Paragraph("0 Points", body_style),
-            Paragraph("<font color='#64748B'>Not Solved</font>", body_style),
+            Paragraph("—", body_center),
+            Paragraph("0 Points", body_center),
+            Paragraph("<font color='#64748B'>Not Solved</font>", body_center),
         ])
 
     t_q = Table(q_rows, colWidths=[58, 227, 85, 75, 90])
@@ -511,8 +510,8 @@ def generate_forensic_audit_pdf(
         ('ALIGN', (0,0), (0,-1), 'CENTER'),
         ('ALIGN', (2,0), (-1,-1), 'CENTER'),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('TOPPADDING', (0,0), (-1,-1), 3.5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
+        ('TOPPADDING', (0,0), (-1,-1), 4),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
     ]))
     story.append(t_q)
     story.append(Spacer(1, 6))
@@ -628,15 +627,7 @@ def generate_forensic_audit_pdf(
     ]
 
     t_audit = Table(audit_data, colWidths=[105, 190, 100, 140])
-    t_audit.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
-        ('BOX', (0,0), (-1,-1), 0.9, colors.HexColor('#0F172A')),
-        ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
-        ('TOPPADDING', (0,0), (-1,-1), 3.5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
-        ('LEFTPADDING', (0,0), (-1,-1), 6),
-        ('RIGHTPADDING', (0,0), (-1,-1), 6),
-    ]))
+    t_audit.setStyle(_kv_table_style(colors.HexColor('#0F172A')))
 
     # 8. Digital Cryptographic QR Verification Seal (clean single seal block — zero manual signature placeholders)
     qr = qrcode.QRCode(box_size=3, border=1)
