@@ -201,6 +201,14 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
   const [copiedCodeQ, setCopiedCodeQ] = useState<number | null>(null);
 
   useEffect(() => {
+    const incoming = (propId || getPathId()).trim();
+    if (incoming && incoming !== verificationId) {
+      setVerificationId(incoming);
+      setSearchInput(incoming);
+    }
+  }, [propId]);
+
+  useEffect(() => {
     setData(null);
     setError(null);
     setDownloadError(null);
@@ -212,6 +220,21 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
     fetchVerification(verificationId);
   }, [verificationId]);
 
+  const handleGoHome = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.location.protocol === 'file:') {
+        window.location.hash = '#/';
+        return;
+      }
+      window.history.pushState(null, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    } catch {
+      window.location.href = '/';
+    }
+  };
+
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const clean = searchInput.trim();
@@ -222,7 +245,13 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
       setVerificationId(clean);
     }
     if (typeof window !== 'undefined') {
-      window.location.hash = `#/verify/${encodeURIComponent(clean)}`;
+      const encoded = encodeURIComponent(clean);
+      if (window.location.pathname.length > 1 && window.location.protocol !== 'file:') {
+        window.history.replaceState(null, '', `/verify/${encoded}`);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      } else {
+        window.location.hash = `#/verify/${encoded}`;
+      }
     }
   };
 
@@ -484,7 +513,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
           </button>
 
           <a
-            href="#/"
+            href="/"
+            onClick={handleGoHome}
             className="h-8 sm:h-9 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 px-2.5 sm:px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
@@ -1629,7 +1659,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
               <div className="pt-2">
                 <a
-                  href="#/"
+                  href="/"
+                  onClick={handleGoHome}
                   className="h-10 px-5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-semibold text-xs rounded-lg inline-flex items-center space-x-2 border border-slate-200 dark:border-slate-700 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
