@@ -572,3 +572,67 @@ class Solution:
     finally:
         invalidate_role_access_cache()
         db.close()
+
+
+def test_auto_code_sync_cooldown_retry_recovers_transient_misses(monkeypatch):
+    from backend.models import WeeklyPublicResult
+    import backend.services.auto_code_sync_service as sync_mod
+
+    SessionLocalTest = _setup_test_db()
+    db = SessionLocalTest()
+    try:
+        db.add(Department(id=1, name="CSE", code="CSE"))
+        db.add(Student(id=1, reg_no="732224CS001", name="Stu 1", department_id=1, year_level="III", username="stu_retry_1", is_active=True))
+        db.add(WeeklySession(id=80, session_code="BIWEEK-TEST", session_date="20.12.2026", contest_name="Weekly Contest 533", status="FINALIZED"))
+        db.add(WeeklyPublicResult(session_id=80, student_id=1, reg_no="732224CS001", name="Stu 1", dept="CSE", year="III", total_contest_solved=1, q1=1, participation_status="PUBLIC_ATTENDED"))
+        db.commit()
+
+        monkeypatch.setattr(sync_mod, "SessionLocal", SessionLocalTest)
+        monkeypatch.setattr(sync_mod, "resolve_contest_problem_slugs", lambda _s: {1: "two-sum"})
+        monkeypatch.setattr(sync_mod.time, "sleep", lambda _sec: None)
+
+        class _FakeResp:
+            def __init__(self, status_code, payload):
+                self.status_code = status_code
+                self._payload = payload
+
+            def json(self):
+                return self._payload
+
+        class _FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def post(self, *args, **kwargs):
+                return _FakeResp(200, {"data": {"recentAcSubmissionList": [{"id": "55501", "titleSlug": "two-sum", "timestamp": "1700000000"}]}})
+
+        monkeypatch.setattr(sync_mod.httpx, "Client", _FakeClient)
+
+        calls = {"n": 0}
+
+        def _flaky_verbatim(sub_id: str):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return None  # Pass 1 misses transiently
+            return {
+                "code": "class Solution:\n    def twoSum(self, nums, target):\n        return [0, 1]\n",
+                "lang": "python3",
+                "submission_id": sub_id,
+                "contest_submission": "999",
+            }
+
+        monkeypatch.setattr(sync_mod, "fetch_submission_verbatim_from_api", _flaky_verbatim)
+
+        out = sync_mod.sync_contest_submission_codes_for_session(session_id=80, db=db, concurrency=3)
+        assert out["status"] == "success"
+        assert out["synced_count"] == 1
+        assert out["failed_count"] == 0
+        assert calls["n"] == 2
+    finally:
+        db.close()

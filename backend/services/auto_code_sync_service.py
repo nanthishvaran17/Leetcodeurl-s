@@ -338,12 +338,14 @@ def sync_contest_submission_codes_for_session(
             }
             """
             subs_found: List[Dict[str, Any]] = []
+            got_200 = False
             for attempt in range(2):
                 try:
                     with httpx.Client(timeout=8, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}) as client:
                         r = client.post("https://leetcode.com/graphql", json={"query": q, "variables": {"username": uname}})
                         if r.status_code == 200:
                             subs_found = r.json().get("data", {}).get("recentAcSubmissionList") or []
+                            got_200 = True
                             break
                         if r.status_code in (429, 403, 502, 503) and attempt == 0:
                             time.sleep(0.9 + random.uniform(0.1, 0.5))
@@ -352,11 +354,12 @@ def sync_contest_submission_codes_for_session(
                 except Exception:
                     if attempt == 0:
                         time.sleep(0.5)
-            with recent_ac_lock:
-                recent_ac_cache[key] = subs_found
+            if got_200:
+                with recent_ac_lock:
+                    recent_ac_cache[key] = subs_found
             return subs_found
 
-        def process_single_task(task_item):
+        def process_single_task(task_item, pace_delay: float = 0.12):
             student, q_idx, slug, q_sec = task_item
             sub_id = None
             detected_lang = None
@@ -392,7 +395,7 @@ def sync_contest_submission_codes_for_session(
             if not sub_id:
                 return False, student.reg_no, q_idx, "No verified submission_id found"
 
-            time.sleep(0.12)
+            time.sleep(pace_delay)
 
             # 3. Fetch verbatim code from LeetCode API with ZERO DB connection held open
             verbatim_data = fetch_submission_verbatim_from_api(sub_id)
@@ -448,20 +451,42 @@ def sync_contest_submission_codes_for_session(
             finally:
                 t_db.close()
 
-        # Bound worker concurrency to avoid LeetCode 429 rate-limiting on cloud IPs
+        # Pass 1: Bounded worker concurrency to avoid LeetCode 429 rate-limiting on cloud IPs
         effective_workers = max(1, min(concurrency, 4))
+        failed_tasks: List[Any] = []
         with ThreadPoolExecutor(max_workers=effective_workers) as executor:
-            future_to_task = {executor.submit(process_single_task, item): item for item in sync_tasks}
+            future_to_task = {executor.submit(process_single_task, item, 0.12): item for item in sync_tasks}
             for future in as_completed(future_to_task):
+                item = future_to_task[future]
                 try:
                     success, reg_no, q_idx, msg = future.result()
                     if success:
                         synced_count += 1
                     else:
-                        failed_count += 1
+                        failed_tasks.append(item)
                 except Exception as e:
-                    failed_count += 1
+                    failed_tasks.append(item)
                     logger.warning(f"[AUTO_CODE_SYNC] Worker error: {e}")
+
+        # Pass 2: Automatic cooldown retry (slower concurrency=2) to recover any transient 429/network misses in 1 click
+        if failed_tasks:
+            retry_batch = failed_tasks[:80]
+            skipped_overflow = max(0, len(failed_tasks) - len(retry_batch))
+            failed_count = skipped_overflow
+            logger.info(f"[AUTO_CODE_SYNC] Retrying {len(retry_batch)} transient misses after 2.5s cooldown...")
+            time.sleep(2.5)
+            with ThreadPoolExecutor(max_workers=2) as retry_executor:
+                retry_futures = {retry_executor.submit(process_single_task, item, 0.35): item for item in retry_batch}
+                for future in as_completed(retry_futures):
+                    try:
+                        success, reg_no, q_idx, msg = future.result()
+                        if success:
+                            synced_count += 1
+                        else:
+                            failed_count += 1
+                    except Exception as e:
+                        failed_count += 1
+                        logger.warning(f"[AUTO_CODE_SYNC] Retry worker error: {e}")
 
         logger.info(f"[AUTO_CODE_SYNC] Completed code sync for session {session_id}: {synced_count} synced, {skipped_count} cached, {failed_count} failed.")
 
