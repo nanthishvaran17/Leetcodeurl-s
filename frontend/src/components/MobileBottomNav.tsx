@@ -9,7 +9,7 @@ import {
   FileSpreadsheet,
   MessageSquare,
 } from 'lucide-react';
-import { prefetchRoute } from '../utils/pagePrefetch';
+import { prefetchRoute, prefetchRouteData } from '../utils/pagePrefetch';
 import { triggerHaptic } from '../utils/haptics';
 import { useAuth } from '../context/AuthContext';
 import { isPageAllowedForUser } from '../utils/roleAccess';
@@ -251,8 +251,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               type="button"
               data-tour={tab.id === 'account-settings' ? 'account-settings' : undefined}
               aria-current={isActive ? 'page' : undefined}
-              onMouseEnter={() => prefetchRoute(tab.id)}
-              onTouchStart={() => prefetchRoute(tab.id)}
+              onMouseEnter={() => { prefetchRoute(tab.id); prefetchRouteData(tab.id); }}
+              onTouchStart={() => { prefetchRoute(tab.id); prefetchRouteData(tab.id); }}
               onClick={() => handleTabClick(tab.id)}
               className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 px-1 rounded-full transition-all duration-200 active:scale-90 active-spring select-none cursor-pointer touch-manipulation ${
                 isActive

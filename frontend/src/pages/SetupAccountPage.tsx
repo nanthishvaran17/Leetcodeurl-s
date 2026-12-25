@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Eye, EyeOff, Loader2, AlertTriangle, CheckCircle2, Lock, User, Phone, Building2, Check } from 'lucide-react';
 import api from '../services/api';
+import { safeDisplayText } from '../utils/safeRender';
 
 const SetupAccountPage: React.FC = () => {
   const token = (() => {
@@ -173,7 +174,7 @@ const SetupAccountPage: React.FC = () => {
               className="p-3.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-2.5 text-rose-800 dark:text-rose-200"
             >
               <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-              <div className="text-xs font-medium">{error}</div>
+              <div className="text-xs font-medium">{safeDisplayText(error)}</div>
             </div>
           )}
 

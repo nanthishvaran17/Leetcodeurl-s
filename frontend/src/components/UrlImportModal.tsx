@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Upload, CheckCircle, AlertTriangle, FileText } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { safeDisplayText } from '../utils/safeRender';
 
 interface UrlImportModalProps {
   isOpen: boolean;
@@ -74,7 +75,7 @@ export const UrlImportModal: React.FC<UrlImportModalProps> = ({ isOpen, onClose,
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.detail || 'Failed to import URLs');
+        throw new Error(safeDisplayText(errData.detail, 'Failed to import URLs'));
       }
 
       const resData = await response.json();

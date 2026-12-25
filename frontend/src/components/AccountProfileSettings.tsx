@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { NotificationSoundSelect, SelectableNotificationTone, getNotificationToneMeta } from './NotificationSoundSelect';
 import { HelpSupportHub } from './HelpSupportHub';
+import { safeDisplayText } from '../utils/safeRender';
 import {
   playGalaxyCelestialChime,
   playAppleGlassChime,
@@ -3874,7 +3875,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 {errorMessage && (
                   <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-950 dark:text-rose-200 text-xs font-black flex items-center gap-2.5 animate-fade-in shadow-xs">
                     <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                    <span>{errorMessage}</span>
+                    <span>{safeDisplayText(errorMessage)}</span>
                   </div>
                 )}
 

@@ -10,6 +10,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { downloadManager } from '../services/download/downloadManager';
 import { useNotification } from '../context/NotificationContext';
 import { playWhatsAppPop, playAppleGlassChime, playTechKnockDing } from '../utils/audioChime';
+import { safeDisplayText } from '../utils/safeRender';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useScrollLock } from '../hooks/useScrollLock';
 
@@ -620,7 +621,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
         setTestPushStatus(' Real system push sent! Check device notification panel & lock screen.');
       } else {
         const errJson = await res.json().catch(() => ({}));
-        setTestPushStatus(`Push warning: ${errJson.detail || 'Push queued'}`);
+        setTestPushStatus(`Push warning: ${safeDisplayText(errJson.detail, 'Push queued')}`);
       }
     } catch (err: any) {
       setTestPushStatus(`Push notice: ${err.message || 'Dispatched'}`);

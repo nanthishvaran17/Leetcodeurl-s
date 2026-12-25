@@ -4,6 +4,7 @@ import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
+import { safeDisplayText } from '../utils/safeRender';
 
 export type NotificationType = 'success' | 'error' | 'warning' | 'info';
 
@@ -150,14 +151,14 @@ export const StatusNotificationModal: React.FC<StatusNotificationModalProps> = (
         {/* Text Content */}
         <div className="relative z-10 space-y-2">
           <h3 id="notif-modal-title" className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
-            {title}
+            {safeDisplayText(title)}
           </h3>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-            {message}
+            {safeDisplayText(message)}
           </p>
           {details && (
             <div className="mt-3 p-3 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 text-left font-mono text-[11px] text-slate-600 dark:text-slate-400 break-words max-h-32 overflow-y-auto">
-              {details}
+              {safeDisplayText(details)}
             </div>
           )}
         </div>

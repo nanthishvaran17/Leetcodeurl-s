@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { requestPushPermissionAndGetToken } from '../services/firebasePush';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
+import { safeDisplayText } from '../utils/safeRender';
 import { API_BASE_URL, getApiUrl } from '../config/apiConfig';
 import { useNotification as useToastNotification } from '../context/NotificationContext';
 import { playTone, type NotificationSoundTone } from '../utils/audioChime';
@@ -216,7 +217,7 @@ export const NotificationPreferencesSection: React.FC = () => {
         setTestPushStatus(`Test push dispatched (${count} active device)! Check notification panel & lock screen.`);
         notify.success('Test Push Sent', 'Real-time FCM notification dispatched to your device.', { category: 'SYSTEM' });
       } else {
-        const msg = resData?.message || resData?.detail || 'No active push token found for this device.';
+        const msg = safeDisplayText(resData?.message ?? resData?.detail, 'No active push token found for this device.');
         setPushErrorMessage(msg);
         setTestPushStatus(null);
         notify.warning('Push Check Needed', msg, { category: 'SYSTEM' });

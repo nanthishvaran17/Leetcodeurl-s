@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { safeDisplayText } from '../utils/safeRender';
 import {
   API_BASE_URL,
   FALLBACK_BACKEND_URL,
@@ -68,11 +69,16 @@ const URL_TTL_OVERRIDES: Record<string, number> = {
   '/command-center/departments': 10_000,   // 10 sec - instant refresh on allocation changes
   '/faculty-assignments/': 180_000,         // 3 min — instant staff dashboard navigation
   '/intelligence/faculty/actions': 120_000, // 2 min — instant Faculty Action Center transitions
-  '/growth/improvers': 180_000,             // 3 min
-  '/reports/': 120_000,                     // 2 min
-  '/analytics/compare-students': 180_000,   // 3 min
-  '/contests/': 120_000,                    // 2 min
-  '/departments': 10_000,                   // 10 sec - instant refresh on allocation changes
+  '/growth/': 180_000,                    // 3 min
+  '/reports/': 120_000,                   // 2 min
+  '/analytics/compare-students': 180_000, // 3 min
+  '/contests/': 120_000,                  // 2 min
+  '/code-similarity/': 180_000,           // 3 min
+  '/hr-candidate-finder/': 180_000,       // 3 min
+  '/accreditation/': 180_000,             // 3 min
+  '/settings/available-contests': 180_000,// 3 min
+  '/email/recipients': 180_000,           // 3 min
+  '/departments': 10_000,                 // 10 sec - instant refresh on allocation changes
   '/sessions/dashboard-summary': 60_000,    // 1 min
   '/system/health': 60_000,                 // 1 min
   '/public/stats': 300_000,                 // 5 min
@@ -315,8 +321,7 @@ api.interceptors.request.use(async (config) => {
       urlPath.includes('/auth/passkey') ||
       urlPath.includes('/public/') ||
       urlPath.startsWith('/health') ||
-      urlPath.startsWith('/system-health') ||
-      urlPath.startsWith('/departments');
+      urlPath.startsWith('/system-health');
 
     if (!isAuthOrPublicRoute) {
       let jwtToken = null;
@@ -426,6 +431,23 @@ api.interceptors.response.use(
     return response;
   },
   async (error) => {
+    // Coerce structured FastAPI / Pydantic error objects/arrays (`{ type, loc, msg, input, ctx }`)
+    // into safe human-readable strings so no caller rendering `err.response?.data?.detail`
+    // can trigger React Error #31 ("Objects are not valid as a React child").
+    const resData = error?.response?.data;
+    if (resData && typeof resData === 'object' && !Array.isArray(resData)) {
+      for (const field of ['detail', 'message', 'error'] as const) {
+        const val = (resData as Record<string, unknown>)[field];
+        if (val !== undefined && val !== null && typeof val !== 'string') {
+          if (field === 'detail' && (resData as Record<string, unknown>).raw_detail === undefined) {
+            (resData as Record<string, unknown>).raw_detail = val;
+          }
+          const coerced = safeDisplayText(val, 'Request validation error.');
+          (resData as Record<string, unknown>)[field] = coerced || 'Request validation error.';
+        }
+      }
+    }
+
     const config = error.config;
     if (!config) {
       return Promise.reject(error);

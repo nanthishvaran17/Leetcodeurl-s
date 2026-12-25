@@ -525,17 +525,24 @@ def _resolve_session(session_id_or_slug: Any, db: Session) -> Optional[WeeklySes
     return None
 
 def _get_fast_contest_summary(session: WeeklySession, db: Session, current_user: Optional[User] = None) -> Dict[str, Any]:
-    from backend.services.authorization_service import get_authorized_student_ids
+    from backend.services.authorization_service import get_authorized_student_ids, is_user_global_admin
     from backend.services.canonical_contest_engine import build_canonical_contest_dataset
 
     sess_id = session.id
-    user_key = f"{current_user.id}:{current_user.role}" if current_user else "public"
-    cache_key = f"contest_summary_v8_{sess_id}_{user_key}"
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    if not current_user:
+        user_key = f"{bind_id}:public"
+    elif is_user_global_admin(current_user):
+        user_key = f"{bind_id}:global_admin"
+    else:
+        user_key = f"{bind_id}:{current_user.id}:{current_user.role}"
+    cache_key = f"contest_summary_v9_{sess_id}_{user_key}"
 
     now_ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
-    if session.status == "FINALIZED" and cache_key in _CONTEST_RAM_CACHE:
+    summary_ttl = 120 if session.status == "FINALIZED" else 15
+    if cache_key in _CONTEST_RAM_CACHE:
         cached = _CONTEST_RAM_CACHE[cache_key]
-        if now_ts - cached["ts"] < 15:
+        if now_ts - cached["ts"] < summary_ttl:
             return cached["data"]
 
     canon = build_canonical_contest_dataset(
@@ -673,7 +680,14 @@ async def get_contest_metadata_endpoint(
     session = _resolve_session(session_id, db)
     if not session:
         raise HTTPException(status_code=404, detail="Contest session not found")
-    
+
+    from backend.cache import cache as _contest_meta_cache
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    meta_cache_key = f"contest_metadata_v2:{bind_id}:{session.id}"
+    cached_meta = _contest_meta_cache.get(meta_cache_key)
+    if cached_meta is not None:
+        return cached_meta
+
     from backend.leetcode_fetcher import fetch_contest_metadata
     
     contest_id = session.contest_id
@@ -705,7 +719,9 @@ async def get_contest_metadata_endpoint(
                 ]
                 if any(slug != f"question-{i+1}" for i, slug in enumerate(slugs)):
                     meta["problemSlugs"] = slugs
-                    
+
+        meta_ttl = 3600 if getattr(session, "status", None) == "FINALIZED" else 60
+        _contest_meta_cache.set(meta_cache_key, meta, ttl_seconds=meta_ttl, tags=["contests"])
         return meta
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

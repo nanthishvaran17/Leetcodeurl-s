@@ -469,6 +469,51 @@ def analyze_session_code_similarity(
     Clusters verbatim contest submissions by code identity & AST/token similarity,
     strictly enforcing RBAC student visibility and dept/year/question filters.
     """
+    from backend.cache import cache
+    from backend.services.authorization_service import is_user_global_admin
+
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    scope_id = f"{bind_id}:global_admin" if is_user_global_admin(current_user) else f"{bind_id}:{getattr(current_user, 'id', 0)}:{getattr(current_user, 'role', '')}"
+    cache_key = (
+        f"code_sim_v2:{scope_id}:{session_id}:{(dept or 'ALL').upper()}:{(year or 'ALL').upper()}:"
+        f"{q_idx}:{(match_type or 'ALL').upper()}:{(lang or 'ALL').upper()}:{(review_filter or 'ALL').upper()}:"
+        f"{(search or '').strip().lower()}:{round(float(min_similarity), 1)}:{bool(only_repeated)}"
+    )
+    return cache.get_or_compute(
+        cache_key,
+        lambda: _analyze_session_code_similarity_impl(
+            db=db,
+            current_user=current_user,
+            session_id=session_id,
+            dept=dept,
+            year=year,
+            q_idx=q_idx,
+            match_type=match_type,
+            lang=lang,
+            review_filter=review_filter,
+            search=search,
+            min_similarity=min_similarity,
+            only_repeated=only_repeated,
+        ),
+        ttl_seconds=180,
+        tags=["code_similarity", "contests", "students"],
+    )
+
+
+def _analyze_session_code_similarity_impl(
+    db: Session,
+    current_user: User,
+    session_id: Optional[int] = None,
+    dept: Optional[str] = None,
+    year: Optional[str] = None,
+    q_idx: Optional[int] = None,
+    match_type: Optional[str] = None,
+    lang: Optional[str] = None,
+    review_filter: Optional[str] = None,
+    search: Optional[str] = None,
+    min_similarity: float = 85.0,
+    only_repeated: bool = True,
+) -> Dict[str, Any]:
     scope = resolve_code_similarity_scope(db, current_user)
     allowed_ids: Optional[Set[int]] = scope["allowed_student_ids"]
 
@@ -1095,6 +1140,11 @@ def upsert_similarity_reviews(
                     notified_targets.append(st.email)
 
     db.commit()
+    try:
+        from backend.cache import cache
+        cache.invalidate_tag("code_similarity")
+    except Exception:
+        pass
 
     if notified_targets:
         contest_lbl = session_obj.contest_name or f"Weekly Contest ({session_obj.session_date})"

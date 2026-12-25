@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useNotification, ToastNotification } from '../context/NotificationContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { safeDisplayText } from '../utils/safeRender';
 
 const ToastItem: React.FC<{ toast: ToastNotification; onDismiss: (id: string) => void }> = ({ toast, onDismiss }) => {
   const [isPaused, setIsPaused] = useState(false);
@@ -173,12 +174,12 @@ const ToastItem: React.FC<{ toast: ToastNotification; onDismiss: (id: string) =>
           </div>
 
           <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug mt-1">
-            {toast.title}
+            {safeDisplayText(toast.title)}
           </h4>
 
           {toast.description && (
             <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-0.5 line-clamp-3">
-              {toast.description}
+              {safeDisplayText(toast.description)}
             </p>
           )}
 
@@ -192,7 +193,7 @@ const ToastItem: React.FC<{ toast: ToastNotification; onDismiss: (id: string) =>
                 }}
                 className="inline-flex items-center gap-1 text-xs font-black text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 transition-colors cursor-pointer"
               >
-                <span>{toast.actionLabel}</span>
+                <span>{safeDisplayText(toast.actionLabel)}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -294,10 +295,10 @@ export const NotificationCenter: React.FC = () => {
             {/* Content Body */}
             <div className="space-y-2">
               <h3 id="confirm-dialog-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug">
-                {confirmOptions.title}
+                {safeDisplayText(confirmOptions.title)}
               </h3>
               <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-                {confirmOptions.message}
+                {safeDisplayText(confirmOptions.message)}
               </p>
               {confirmOptions.detail && (
                 <div className="mt-3 p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] flex items-center gap-2.5">
@@ -305,7 +306,7 @@ export const NotificationCenter: React.FC = () => {
                     <Bell className="w-3.5 h-3.5" />
                   </div>
                   <span className="min-w-0 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200 line-clamp-2 break-words">
-                    {confirmOptions.detail}
+                    {safeDisplayText(confirmOptions.detail)}
                   </span>
                 </div>
               )}

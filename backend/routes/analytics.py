@@ -244,6 +244,19 @@ def get_analytics_compare_students(
     if not raw_ids:
         return []
 
+    from backend.services.authorization_service import is_user_global_admin
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    if not current_user or not isinstance(current_user, User):
+        cmp_scope = f"{bind_id}:public"
+    elif is_user_global_admin(current_user):
+        cmp_scope = f"{bind_id}:global_admin"
+    else:
+        cmp_scope = f"{bind_id}:{current_user.id}:{current_user.role}"
+    cmp_cache_key = f"compare_students_v2:{cmp_scope}:{','.join(r.lower() for r in raw_ids)}"
+    cached_cmp = cache.get(cmp_cache_key)
+    if cached_cmp is not None:
+        return cached_cmp
+
     from sqlalchemy.orm import joinedload
 
     results = []
@@ -364,6 +377,7 @@ def get_analytics_compare_students(
             "insights": insights_payload
         })
 
+    cache.set(cmp_cache_key, results, ttl_seconds=180, tags=["students", "analytics"])
     return results
 
 @router.get("/compare-period")

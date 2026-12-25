@@ -10,6 +10,7 @@ const pageImportMap: Record<string, () => Promise<any>> = {
   'students': () => import('../pages/StudentMasterPage'),
   'departments': () => import('../pages/DepartmentDashboard'),
   'weekly-contest': () => import('../pages/WeeklyContestPage'),
+  'code-similarity': () => import('../pages/CodeSimilarityPage'),
   'compare': () => import('../pages/ComparePage'),
   'growth': () => import('../pages/GrowthIntelligencePage'),
   'quality': () => import('../pages/DataQualityPage'),
@@ -93,23 +94,25 @@ export function resetRoutePrefetchCache(): void {
 
 const ROUTE_API_PREFETCH_MAP: Record<string, string[]> = {
   'dashboard': ['/sessions/dashboard-summary', '/analytics/department-comparison'],
-  'students': ['/students/leaderboard-fast'],
+  'students': ['/students/leaderboard-fast', '/contests/sessions'],
   'departments': ['/departments', '/analytics/department-comparison'],
   'weekly-contest': ['/contests/current-session', '/contests/sessions'],
+  'code-similarity': ['/code-similarity/analysis'],
   'quality': ['/analytics/data-quality'],
   'data-issues': ['/data-issues/summary'],
   'issues': ['/data-issues/summary'],
-  'hod-command-center': ['/command-center/summary', '/command-center/departments'],
-  'hod': ['/command-center/summary'],
-  'command-center': ['/command-center/summary'],
-  'faculty-action-center': ['/intelligence/faculty/actions/kpis'],
+  'hod-command-center': ['/command-center/summary', '/command-center/departments', '/command-center/students?page=1&page_size=15'],
+  'hod': ['/command-center/summary', '/command-center/departments'],
+  'command-center': ['/command-center/summary', '/command-center/departments'],
+  'faculty-action-center': ['/intelligence/faculty/actions/kpis', '/intelligence/faculty/actions?page=1&page_size=50&sort_by=priority_score&sort_dir=desc'],
   'faculty': ['/intelligence/faculty/actions/kpis'],
-  'system-health': ['/system/health'],
-  'growth': ['/growth/improvers'],
+  'system-health': ['/system/health', '/system/schedule', '/settings/available-contests'],
+  'growth': ['/growth/options', '/growth/improvers?period=today&limit=1000&dept=ALL&year=ALL'],
   'reports': ['/reports/available-sundays', '/reports/email-logs', '/reports/hod-snapshots'],
   'compare': ['/students/leaderboard-fast'],
   'public': ['/public/leaderboard'],
-  'settings': ['/settings', '/settings/audit-logs'],
+  'settings': ['/settings', '/settings/scheduler-status', '/settings/operations-center-overview', '/admin/staff-list'],
+  'audit': ['/admin/audit-logs'],
   'hr-candidate-finder': ['/hr-candidate-finder/candidates'],
   'staff-dashboard': ['/faculty-assignments/my-mentoring-summary', '/faculty-assignments/my-students', '/faculty-assignments/priority-students'],
   'staff': ['/faculty-assignments/my-mentoring-summary', '/faculty-assignments/my-students'],
@@ -212,17 +215,20 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
       ];
 
   const tier2Routes = isStudent
-    ? ['public', 'growth', 'compare']
+    ? ['public', 'growth', 'compare', 'messages']
     : [
         'departments',
+        'code-similarity',
         'growth',
         'quality',
         'compare',
         'reports',
         'data-issues',
         'messages',
+        'system-health',
         'account-settings',
-        ...(isExecOrHod ? ['hr-candidate-finder', 'settings'] : []),
+        'public',
+        ...(isExecOrHod ? ['hr-candidate-finder', 'faculty-action-center', 'settings', 'audit'] : []),
       ];
 
   const roleKey = roleLower ? roleLower.replace(/\s+/g, '_') : 'none';
@@ -301,6 +307,8 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
         const latestWithAttendance = list.find((s: any) => ((s.officialParticipants || 0) + (s.virtualParticipants || 0)) > 0) || list[0];
         if (latestWithAttendance?.sessionId) {
           prefetchContest(latestWithAttendance.sessionId);
+          void api.get(`/contests/sessions/${latestWithAttendance.sessionId}/summary`).catch(() => {});
+          void api.get(`/contests/sessions/${latestWithAttendance.sessionId}/metadata`).catch(() => {});
         }
         return list;
       },
@@ -313,7 +321,6 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
       queryKey: ['contests', 'post-930-solvers'],
       queryFn: () => api.get('/contests/post-930-solvers').then(r => r.data),
     });
-    void api.get('/growth/improvers', { params: { period: '7d', limit: 200 } }).catch(() => {});
     void api.get('/data-issues/summary').catch(() => {});
     void api.get('/reports/available-sundays').catch(() => {});
     if (isExecOrHod) {
@@ -323,11 +330,12 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
   };
 
   // Wave 1 starts in the immediate microtask (0ms) alongside React transition so hero data arrives without timer delay;
-  // Wave 2 warms secondary background tabs (~1400ms) after paint & active queries settle.
+  // Wave 2 warms secondary JS route chunks + lightweight contest/quality APIs (~650ms) without competing for login CPU.
+  // Heavy specialized tab APIs (/code-similarity, /hr-candidate-finder, etc.) stay pre-warmed in backend RAM and prefetch on hover/touch intent.
   if (typeof queueMicrotask === 'function') {
     queueMicrotask(runTier1);
   } else {
     setTimeout(runTier1, 0);
   }
-  setTimeout(runTier2, 1400);
+  setTimeout(runTier2, 650);
 }

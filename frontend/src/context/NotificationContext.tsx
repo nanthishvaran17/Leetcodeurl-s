@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { safeDisplayText } from '../utils/safeRender';
 
 
 export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'ai' | 'loading';
@@ -103,10 +104,15 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   const addToast = useCallback((type: NotificationType, title: string, description?: string, options?: Omit<ToastOptions, 'title' | 'description'>): string => {
+    const safeTitle = safeDisplayText(title, 'Notification');
+    const safeDescription = description !== undefined && description !== null ? safeDisplayText(description) : undefined;
+    const safeCategory = options?.category !== undefined ? safeDisplayText(options.category) : undefined;
+    const safeActionLabel = options?.actionLabel !== undefined ? safeDisplayText(options.actionLabel) : undefined;
+
     const now = Date.now();
-    const category = options?.category;
+    const category = safeCategory;
     const isDownloadRelated =
-      Boolean((title && title.toLowerCase().includes('download')) ||
+      Boolean((safeTitle && safeTitle.toLowerCase().includes('download')) ||
       (category && (category.toUpperCase().includes('DOWNLOAD') || category.toUpperCase() === 'REPORTS')));
 
     // Deduplication guard for download toasts to prevent double-popups
@@ -118,7 +124,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       recentToastsRef.current.set('__GLOBAL_DOWNLOAD_TOAST__', now);
     }
 
-    const dedupKey = `${type}:${category || ''}:${title}:${description || ''}`;
+    const dedupKey = `${type}:${category || ''}:${safeTitle}:${safeDescription || ''}`;
     const lastTime = recentToastsRef.current.get(dedupKey);
 
     if (lastTime && now - lastTime < DEDUPLICATION_WINDOW_MS) {
@@ -138,11 +144,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const newToast: ToastNotification = {
       id,
       type,
-      title,
-      description,
+      title: safeTitle,
+      description: safeDescription,
       category,
       duration: options?.duration !== undefined ? options.duration : type === 'loading' ? 0 : type === 'error' ? 5000 : 4500,
-      actionLabel: options?.actionLabel,
+      actionLabel: safeActionLabel,
       onAction: options?.onAction,
       onClose: options?.onClose,
       timestamp,
@@ -176,6 +182,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         return {
           ...t,
           ...options,
+          title: options.title !== undefined ? safeDisplayText(options.title, t.title) : t.title,
+          description: options.description !== undefined ? (options.description === null ? undefined : safeDisplayText(options.description)) : t.description,
+          category: options.category !== undefined ? safeDisplayText(options.category) : t.category,
+          actionLabel: options.actionLabel !== undefined ? safeDisplayText(options.actionLabel) : t.actionLabel,
           type: options.type || t.type,
           duration: options.duration !== undefined ? options.duration : 4000,
         };
@@ -193,7 +203,12 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       confirmResolveRef.current = resolve;
       setConfirmDialogState({
         isOpen: true,
-        options,
+        options: {
+          ...options,
+          title: safeDisplayText(options?.title, 'Confirm Action'),
+          message: safeDisplayText(options?.message, ''),
+          detail: options?.detail !== undefined ? safeDisplayText(options.detail) : undefined,
+        },
         resolve,
       });
     });

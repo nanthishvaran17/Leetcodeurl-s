@@ -21,6 +21,20 @@ export function safeDisplayText(value: unknown, fallback = ''): string {
 
   if (typeof value === 'object') {
     const obj = value as Record<string, unknown>;
+    // Format FastAPI / Pydantic validation error objects ({ type, loc, msg, input, ctx }) cleanly
+    if ('msg' in obj && (Array.isArray(obj.loc) || 'type' in obj)) {
+      const msgText = safeDisplayText(obj.msg);
+      const locParts = Array.isArray(obj.loc)
+        ? obj.loc
+            .filter((p) => p !== 'body' && p !== 'query' && p !== 'path')
+            .map((p) => safeDisplayText(p))
+            .filter(Boolean)
+        : [];
+      const fieldLabel = locParts.join('.');
+      if (fieldLabel && msgText) return `${fieldLabel}: ${msgText}`;
+      if (msgText) return msgText;
+    }
+
     const candidateKeys = [
       'message',
       'detail',
@@ -50,6 +64,15 @@ export function safeDisplayText(value: unknown, fallback = ''): string {
   }
 
   return fallback;
+}
+
+/**
+ * Normalizes a FastAPI error payload (`detail`, `message`, or Pydantic validation error
+ * list/object) into a plain human-readable string safe for React state and JSX.
+ */
+export function formatApiErrorDetail(raw: unknown, fallback = 'Request failed. Please try again.'): string {
+  const formatted = safeDisplayText(raw, fallback);
+  return formatted && formatted.trim() ? formatted : fallback;
 }
 
 export function safeDeptLabel(value: unknown, fallback = ''): string {
