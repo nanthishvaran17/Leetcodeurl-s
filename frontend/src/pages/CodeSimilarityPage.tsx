@@ -19,7 +19,6 @@ import {
   Check,
   X,
   Eye,
-  Lock,
   GitCompare,
   SlidersHorizontal,
   RotateCcw,
@@ -1048,12 +1047,6 @@ export const CodeSimilarityPage: React.FC = () => {
     }
   };
 
-  const scopeBadgeText = useMemo(() => {
-    if (!data?.scope) return null;
-    if (data.scope.scope_type === 'GLOBAL') return data.scope.scope_label;
-    return `${data.scope.scope_label} — Strict Scope Enforced`;
-  }, [data?.scope]);
-
   const activeFilterCount = useMemo(() => {
     let cnt = 0;
     if (dept !== 'ALL' && !isHodLockedSingleDept) cnt += 1;
@@ -1110,27 +1103,16 @@ export const CodeSimilarityPage: React.FC = () => {
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0f1626] via-[#131b2e] to-[#0b101d] dark:from-[#111622] dark:via-[#141925] dark:to-[#0D1015] text-white border border-white/[0.09] p-4 sm:p-5 md:p-6 shadow-xl shadow-slate-950/15">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(37,99,235,0.14),transparent_60%)]" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-5">
-          <div className="flex items-start gap-3 sm:gap-3.5 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-brand-600/20 text-brand-400 border border-brand-500/30 flex items-center justify-center shrink-0">
+          <div className="grid grid-cols-[40px_1fr] sm:grid-cols-[44px_1fr] gap-x-3 sm:gap-x-3.5 gap-y-2.5 sm:gap-y-1.5 items-center min-w-0 flex-1">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-brand-600/20 text-brand-400 border border-brand-500/30 flex items-center justify-center sm:row-span-2 sm:self-start">
               <Code2 size={20} />
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[17px] sm:text-xl md:text-2xl font-display tracking-tight text-white uppercase font-black leading-[1.18]">
-                  <span className="block sm:inline">Contest Code </span>
-                  <span className="block sm:inline text-slate-300 font-bold">Similarity Audit</span>
-                </h1>
-                {scopeBadgeText && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/[0.08] text-slate-200 border border-white/10">
-                    <Lock size={11} className="text-brand-400" />
-                    {scopeBadgeText}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs sm:text-sm text-slate-300/90 mt-1.5 leading-relaxed font-medium">
-                Detect identical &amp; structurally cloned weekly contest solutions across students, inspect verbatim code side-by-side, and export NEC evidence dossiers.
-              </p>
-            </div>
+            <h1 className="text-[16px] min-[390px]:text-[17.5px] sm:text-xl md:text-[26px] font-display tracking-tight text-white uppercase font-black leading-none whitespace-nowrap">
+              Contest <span className="text-slate-300 font-bold">Similarity Audit</span>
+            </h1>
+            <p className="col-span-2 sm:col-span-1 sm:col-start-2 text-[12.5px] sm:text-sm text-slate-300/90 leading-relaxed font-medium">
+              Detect identical &amp; structurally cloned weekly contest solutions across students, inspect verbatim code side-by-side, and export NEC evidence dossiers.
+            </p>
           </div>
 
           {canModifyReviews && (
