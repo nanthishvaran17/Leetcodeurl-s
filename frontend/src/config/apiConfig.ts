@@ -8,7 +8,7 @@ const RAW_ENV_URL = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BA
 
 export const PRODUCTION_BACKEND_URL = RAW_ENV_URL
   ? RAW_ENV_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '')
-  : 'http://10.11.16.250'; // College Production Server Primary Endpoint
+  : 'http://13.53.231.6'; // College Production Server Primary Endpoint
 
 export const FALLBACK_BACKEND_URL = 'https://nandha-leetcode.duckdns.org'; // External HTTPS Production Endpoint
 

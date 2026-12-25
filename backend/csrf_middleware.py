@@ -13,8 +13,8 @@ _TRUSTED_DOMAIN_RE = re.compile(
     r"^https?://[a-zA-Z0-9-]+\.(vercel\.app|netlify\.app|web\.app|firebaseapp\.com|pages\.dev|loca\.lt|onrender\.com|github\.io|ngrok-free\.app|duckdns\.org)$"
 )
 _BASE_ALLOWED_ORIGINS = [
-    "http://10.11.16.250",
-    "https://10.11.16.250",
+    "http://13.53.231.6",
+    "https://13.53.231.6",
     "https://leetcodeurl-s-roan.vercel.app",
     "https://nandha-leetcode.duckdns.org",
     "http://nandha-leetcode.duckdns.org",

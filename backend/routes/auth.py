@@ -422,8 +422,8 @@ def validate_csrf_origin(request: Request):
 
     # Core Production & App origins
     allowed_origins = [
-        "http://10.11.16.250",
-        "https://10.11.16.250",
+        "http://13.53.231.6",
+        "https://13.53.231.6",
         "https://leetcodeurl-s-roan.vercel.app",
         "https://nandha-leetcode.duckdns.org",
         "http://nandha-leetcode.duckdns.org",

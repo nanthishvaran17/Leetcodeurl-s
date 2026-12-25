@@ -217,7 +217,7 @@ def resolve_certificate_record(
             recognition=f"Official Contest Forensic Verification: {contest_name}",
             issue_date=contest_date,
             status="VALID",
-            verification_url=f"{os.getenv('FRONTEND_URL', os.getenv('FRONTEND_ORIGIN', 'http://10.11.16.250')).rstrip('/')}/verify/{target_v_id}",
+            verification_url=f"{os.getenv('FRONTEND_URL', os.getenv('FRONTEND_ORIGIN', 'http://13.53.231.6')).rstrip('/')}/verify/{target_v_id}",
             created_by="Automated Forensic Engine"
         )
     else:
@@ -237,7 +237,7 @@ def resolve_certificate_record(
             recognition="Top Performer",
             issue_date=datetime.date.today().strftime("%b %d, %Y"),
             status="VALID",
-            verification_url=f"{os.getenv('FRONTEND_URL', os.getenv('FRONTEND_ORIGIN', 'http://10.11.16.250')).rstrip('/')}/verify/{target_v_id}",
+            verification_url=f"{os.getenv('FRONTEND_URL', os.getenv('FRONTEND_ORIGIN', 'http://13.53.231.6')).rstrip('/')}/verify/{target_v_id}",
             created_by="Institutional Certificate Engine"
         )
 

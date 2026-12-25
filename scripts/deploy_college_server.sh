@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Nandha LeetCode Intelligence — College Server Deployment & AWS Data Restore
-# Target Host: 10.11.16.250 (http://10.11.16.250)
+# Target Host: 13.53.231.6 (http://13.53.231.6)
 # Usage:
-#   sudo bash scripts/deploy_college_server.sh [/var/tmp/aws_full_migration.tar.gz] [10.11.16.250]
+#   sudo bash scripts/deploy_college_server.sh [/var/tmp/aws_full_migration.tar.gz] [13.53.231.6]
 # ==============================================================================
 set -euo pipefail
 
 BACKUP_ARCHIVE="${1:-}"
-SERVER_IP="${2:-10.11.16.250}"
+SERVER_IP="${2:-13.53.231.6}"
 BASE_URL="http://${SERVER_IP}"
 APP_DIR="/var/www/leetcode-tracker"
 REPO_URL="https://github.com/nanthishvaran17/Leetcodeurl-s.git"

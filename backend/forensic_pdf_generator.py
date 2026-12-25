@@ -631,7 +631,7 @@ def generate_forensic_audit_pdf(
 
     # 8. Digital Cryptographic QR Verification Seal (clean single seal block — zero manual signature placeholders)
     qr = qrcode.QRCode(box_size=3, border=1)
-    frontend_url = os.getenv("FRONTEND_URL", os.getenv("FRONTEND_ORIGIN", "http://10.11.16.250")).rstrip("/")
+    frontend_url = os.getenv("FRONTEND_URL", os.getenv("FRONTEND_ORIGIN", "http://13.53.231.6")).rstrip("/")
     verify_url = f"{frontend_url}/verify/{trace_id}"
     qr.add_data(verify_url)
     qr.make(fit=True)

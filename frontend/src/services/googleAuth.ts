@@ -270,7 +270,7 @@ const authenticateWithGoogleMobile = async (): Promise<GoogleAuthResult> => {
   const { Browser } = await import('@capacitor/browser');
 
   const scheme = 'org.nandhaengg.leetcodesync';
-  let bridgeBase = 'http://10.11.16.250';
+  let bridgeBase = 'http://13.53.231.6';
   if (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost')) {
     bridgeBase = window.location.origin;
   }

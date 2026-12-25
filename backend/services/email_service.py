@@ -297,7 +297,7 @@ def _replace_inline_logo_with_public_url(html_body: str) -> str:
     """Rewrites the logo CID to the optimized self-hosted PNG for providers without inline images."""
     if not html_body or "cid:nec_logo.png" not in html_body:
         return html_body
-    base_origin = (os.environ.get("FRONTEND_URL") or getattr(settings, "FRONTEND_ORIGIN", "") or "http://10.11.16.250").rstrip("/")
+    base_origin = (os.environ.get("FRONTEND_URL") or getattr(settings, "FRONTEND_ORIGIN", "") or "http://13.53.231.6").rstrip("/")
     return html_body.replace("cid:nec_logo.png", f"{base_origin}/email_logo.png")
 
 
@@ -1448,7 +1448,7 @@ LeetCode Weekly Performance Tracker • OFFICIAL ADMINISTRATOR PORTAL
 YOUR DEVELOPER STUDIO VERIFICATION CODE:
 {otp}
 
-Enter this verification code at {(getattr(settings, "FRONTEND_ORIGIN", "") or "http://10.11.16.250").rstrip("/")}/admin to unlock and immediately open Developer Studio [LIVE].
+Enter this verification code at {(getattr(settings, "FRONTEND_ORIGIN", "") or "http://13.53.231.6").rstrip("/")}/admin to unlock and immediately open Developer Studio [LIVE].
 
 - This code expires in 5 minutes.
 - This code can only be used once.
@@ -2020,7 +2020,7 @@ def build_institutional_email_body(
         """
 
     custom_block = f"<p style='font-style: italic; color: #4f46e5; margin: 0 0 14px 0;'>{custom_message}</p>" if custom_message else ""
-    portal_base = (getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').strip().rstrip('/')
+    portal_base = (getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://13.53.231.6').strip().rstrip('/')
     portal_url = f"{portal_base}/"
 
     content = f"""
@@ -2421,7 +2421,7 @@ def send_manual_report_email(
     {sig_html}
     """
 
-    portal_base = (getattr(settings, "FRONTEND_ORIGIN", None) or "http://10.11.16.250").strip().rstrip("/")
+    portal_base = (getattr(settings, "FRONTEND_ORIGIN", None) or "http://13.53.231.6").strip().rstrip("/")
     portal_url = f"{portal_base}/"
     cta_text = tpl["cta_label"] or "Open Live Portal"
     action_btn = f'<a href="{portal_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 26px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">{cta_text}</a>'

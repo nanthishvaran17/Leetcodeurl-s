@@ -23,7 +23,7 @@
 
     <!-- College Campus Server HTTP/LAN endpoint -->
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">10.11.16.250</domain>
+        <domain includeSubdomains="false">13.53.231.6</domain>
     </domain-config>
 
     <!-- Production domains — HTTPS only, system CAs -->

@@ -25,7 +25,7 @@ from email.mime.text import MIMEText
 HEALTH_URL = os.environ.get("WATCHDOG_HEALTH_URL", "http://127.0.0.1:8000/api/health")
 STATE_FILE = os.environ.get("WATCHDOG_STATE_FILE", "/tmp/leetcode_ec2_watchdog_state.json")
 ENV_FILE = os.environ.get("WATCHDOG_ENV_FILE", "/var/www/leetcode-tracker/.env")
-PORTAL_URL = os.environ.get("FRONTEND_ORIGIN", "http://10.11.16.250").rstrip("/")
+PORTAL_URL = os.environ.get("FRONTEND_ORIGIN", "http://13.53.231.6").rstrip("/")
 COOLDOWN_SECONDS = 1800  # 30 minutes deduplication while server stays down
 IST = timezone(timedelta(hours=5, minutes=30))
 

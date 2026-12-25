@@ -38,14 +38,14 @@ class Settings(BaseSettings):
     
     DATABASE_URL: Optional[str] = os.environ.get("DATABASE_URL")
 
-    PRODUCTION_DOMAIN: str = os.environ.get("PRODUCTION_DOMAIN", "10.11.16.250")
+    PRODUCTION_DOMAIN: str = os.environ.get("PRODUCTION_DOMAIN", "13.53.231.6")
     SECRET_KEY: str = os.environ.get("SECRET_KEY", "")
     OTP_HMAC_SECRET: str = os.environ.get("OTP_HMAC_SECRET", "")
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "60")) # 1 Hour
     SESSION_EXPIRE_MINUTES: int = int(os.environ.get("SESSION_EXPIRE_MINUTES", "60")) # 1 Hour
     SESSION_COOKIE_NAME: str = os.environ.get("SESSION_COOKIE_NAME", "admin_session_token")
-    FRONTEND_ORIGIN: str = os.environ.get("FRONTEND_ORIGIN", "http://10.11.16.250")
+    FRONTEND_ORIGIN: str = os.environ.get("FRONTEND_ORIGIN", "http://13.53.231.6")
     BACKEND_URL: str = os.environ.get("BACKEND_URL", "http://127.0.0.1:8000")
     CORS_ALLOWED_ORIGINS: str = os.environ.get("CORS_ALLOWED_ORIGINS", "")
     

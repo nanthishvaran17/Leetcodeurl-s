@@ -778,7 +778,7 @@ def _build_real_preview_content(
     matching the live email sender functions 1:1.
     """
     esc = lambda v: html.escape("" if v is None else str(v), quote=True)
-    portal_base = (settings.FRONTEND_ORIGIN or "http://10.11.16.250").strip().rstrip("/")
+    portal_base = (settings.FRONTEND_ORIGIN or "http://13.53.231.6").strip().rstrip("/")
     notice_block = (
         f'<div class="security-notice">'
         + (f'<strong style="display:block;margin-bottom:4px;">{esc(notice_heading)}</strong>' if notice_heading.strip() else '')

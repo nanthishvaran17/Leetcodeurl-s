@@ -466,7 +466,7 @@ api.interceptors.response.use(
     if ((isAuthRoute || isNativeHost) && !isExplicitHttpRejection && isRetryableFailoverStatus && !config._triedFallback && typeof window !== 'undefined') {
       config._triedFallback = true;
       const currentBase = config.baseURL || getApiBaseUrl();
-      const alternateOrigin = currentBase.includes('10.11.16.250')
+      const alternateOrigin = currentBase.includes('13.53.231.6')
         ? FALLBACK_BACKEND_URL
         : PRODUCTION_BACKEND_URL;
       if (alternateOrigin && !currentBase.startsWith(alternateOrigin)) {

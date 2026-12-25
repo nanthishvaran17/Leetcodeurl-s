@@ -116,7 +116,7 @@ def _build_principal_pitch_html(college_name: str = "Your Institution", recipien
                     <p style="font-size: 14px; font-weight: 600; color: #0f172a; margin-bottom: 16px;">
                         We invite <strong>{college_name}</strong> to experience a complimentary 14-day institutional pilot.
                     </p>
-                    <a href="{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').rstrip('/')}/#/for-colleges" class="cta-btn">Schedule Demo / Activate Free Pilot →</a>
+                    <a href="{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://13.53.231.6').rstrip('/')}/#/for-colleges" class="cta-btn">Schedule Demo / Activate Free Pilot →</a>
                 </div>
             </div>
             <div class="footer">
@@ -174,7 +174,7 @@ def register_college_lead(
             <p>Thank you for requesting an institutional demo for <strong>{payload.college_name}</strong>.</p>
             <p>Your 14-Day Free Institutional Trial has been provisioned. Our academic team will assist you in onboarding your students via roll-number roster upload.</p>
             <div style="background: #f1f5f9; padding: 16px; border-radius: 8px; margin: 20px 0;">
-                <strong>Live Demonstration Portal:</strong> <a href="{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://10.11.16.250').rstrip('/')}/#/weekly-contest">Access Live Contest Analytics</a><br>
+                <strong>Live Demonstration Portal:</strong> <a href="{(getattr(settings, 'FRONTEND_ORIGIN', '') or 'http://13.53.231.6').rstrip('/')}/#/weekly-contest">Access Live Contest Analytics</a><br>
                 <strong>Demo Credentials:</strong> View-only guest access is automatically enabled.
             </div>
             <p>We look forward to partnering with {payload.college_name} to accelerate student placements!</p>
@@ -304,7 +304,7 @@ def get_pitch_template_content():
     Returns ready-to-use Cold Email templates in both English & Tamil
     for direct outreach to Engineering Colleges.
     """
-    portal_base = (getattr(settings, "FRONTEND_ORIGIN", "") or "http://10.11.16.250").rstrip("/")
+    portal_base = (getattr(settings, "FRONTEND_ORIGIN", "") or "http://13.53.231.6").rstrip("/")
     english_pitch = (
         "Subject: Transforming Campus Placement Readiness with Automated LeetCode Intelligence\n\n"
         "Respected Principal / Placement Officer,\n\n"

@@ -405,16 +405,16 @@ AI_CATALOG_DATA = {
     "specVersion": "1.0",
     "host": {
         "displayName": "Nandha Engineering College (Autonomous)",
-        "identifier": f"did:web:{getattr(settings, 'PRODUCTION_DOMAIN', '10.11.16.250')}",
-        "documentationUrl": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/docs",
-        "logoUrl": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/pwa-512x512.png"
+        "identifier": f"did:web:{getattr(settings, 'PRODUCTION_DOMAIN', '13.53.231.6')}",
+        "documentationUrl": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://13.53.231.6').rstrip('/')}/docs",
+        "logoUrl": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://13.53.231.6').rstrip('/')}/pwa-512x512.png"
     },
     "entries": [
         {
             "identifier": "urn:air:nandhaengg.org:api:leetcode-tracker",
             "displayName": "Nandha LeetCode Tracker & Contest Intelligence API",
             "type": "application/json",
-            "url": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/api/public/stats",
+            "url": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://13.53.231.6').rstrip('/')}/api/public/stats",
             "description": "Provides real-time contest leaderboard, student analytics, and attendance telemetry.",
             "tags": ["education", "coding", "analytics", "leaderboard", "leetcode"],
             "representativeQueries": [
@@ -427,7 +427,7 @@ AI_CATALOG_DATA = {
             "identifier": "urn:air:nandhaengg.org:doc:llms-txt",
             "displayName": "Nandha Platform Documentation for LLMs",
             "type": "text/markdown",
-            "url": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/llms.txt",
+            "url": f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://13.53.231.6').rstrip('/')}/llms.txt",
             "description": "Comprehensive institutional architecture and agent discovery manual.",
             "tags": ["documentation", "llms", "guide"],
             "representativeQueries": [
@@ -1045,7 +1045,7 @@ def direct_download_latest_apk():
     if not apk_files:
         from fastapi.responses import RedirectResponse
         return RedirectResponse(
-            url=f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/nandha-leetcode-tracker-latest.apk",
+            url=f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://13.53.231.6').rstrip('/')}/nandha-leetcode-tracker-latest.apk",
             status_code=307
         )
 
@@ -1119,8 +1119,8 @@ async def add_performance_monitoring_middleware(request, call_next):
 
 # CORS Configuration
 origins = [
-    "http://10.11.16.250",
-    "https://10.11.16.250",
+    "http://13.53.231.6",
+    "https://13.53.231.6",
     "https://leetcodeurl-s-roan.vercel.app",
     "https://nandha-leetcode.duckdns.org",
     "http://nandha-leetcode.duckdns.org",
@@ -1386,8 +1386,8 @@ _STATIC_SECURITY_HEADER_TUPLES = (
         b"script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://apis.google.com https://*.firebaseapp.com; "
         b"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
         b"font-src 'self' https://fonts.gstatic.com data:; "
-        b"img-src 'self' data: http://10.11.16.250 https: blob: https://cdn.jsdelivr.net https://fastapi.tiangolo.com; "
-        b"connect-src 'self' http://10.11.16.250 ws://10.11.16.250 https: wss: ws:; "
+        b"img-src 'self' data: http://13.53.231.6 https: blob: https://cdn.jsdelivr.net https://fastapi.tiangolo.com; "
+        b"connect-src 'self' http://13.53.231.6 ws://13.53.231.6 https: wss: ws:; "
         b"frame-ancestors 'self';"
     ),
 )
@@ -2270,7 +2270,7 @@ def download_android_apk_endpoint():
             )
 
     return RedirectResponse(
-        url=f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://10.11.16.250').rstrip('/')}/nandha-leetcode.apk",
+        url=f"{getattr(settings, 'FRONTEND_ORIGIN', 'http://13.53.231.6').rstrip('/')}/nandha-leetcode.apk",
         status_code=307
     )
 

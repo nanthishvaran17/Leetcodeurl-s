@@ -1,43 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>http://10.11.16.250/</loc>
+    <loc>http://13.53.231.6/</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>http://10.11.16.250/hall-of-fame</loc>
+    <loc>http://13.53.231.6/hall-of-fame</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>http://10.11.16.250/accreditation-studio</loc>
+    <loc>http://13.53.231.6/accreditation-studio</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>http://10.11.16.250/compare</loc>
+    <loc>http://13.53.231.6/compare</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>http://10.11.16.250/login</loc>
+    <loc>http://13.53.231.6/login</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>http://10.11.16.250/privacy</loc>
+    <loc>http://13.53.231.6/privacy</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>http://10.11.16.250/terms</loc>
+    <loc>http://13.53.231.6/terms</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
