@@ -4,7 +4,7 @@
 
 <img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="130" style="border-radius: 50%; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-bottom: 14px;" />
 
-## NANDHA LEETCODE INTELLIGENCE (NLCI)
+## NANDHA LEETCODE TRACKER
 ### Autonomous Institutional Contest Intelligence & Forensic Verification Platform
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
@@ -36,7 +36,7 @@
 
 ## 🌟 Executive Statement
 
-The **Nandha LeetCode Intelligence Platform** serves as the central academic analytics, autonomous contest monitoring, and placement intelligence engine for Nandha Engineering College (Autonomous). Because the platform manages institutional student credentials, real-time Sunday contest telemetry, attendance logs, and accreditation records (NBA/NAAC), we maintain an unyielding commitment to software security, cryptographic data integrity, and responsible vulnerability disclosure.
+The **Nandha LeetCode Tracker Platform** serves as the central academic analytics, autonomous contest monitoring, and placement intelligence engine for Nandha Engineering College (Autonomous). Because the platform manages institutional student credentials, real-time Sunday contest telemetry, attendance logs, and accreditation records (NBA/NAAC), we maintain an unyielding commitment to software security, cryptographic data integrity, and responsible vulnerability disclosure.
 
 Our infrastructure adheres to **Zero-Trust principles**: every internal and external API invocation is authenticated, authorization is verified at the database and application boundary, and all institutional reports are cryptographically signed with short-lived HMAC-SHA256 tokens.
 
@@ -47,31 +47,31 @@ Our infrastructure adheres to **Zero-Trust principles**: every internal and exte
 ```mermaid
 graph TD
     subgraph Layer_1 ["🌐 Layer 1: Edge & Network Perimeter"]
-        CF["Cloudflare / Nginx Reverse Proxy"]
+        CF["Nginx / Cloudflare Reverse Proxy & DuckDNS HTTPS"]
         SSL["TLS 1.3 / HTTP/2 Enforcement"]
-        DDoS["Anti-DDoS & IP Rate-Limiting"]
+        DDoS["UnifiedFastAPIGateway IP Rate-Limiting"]
         SEC_HDR["HSTS, CSP, COOP, Referrer-Policy"]
     end
 
     subgraph Layer_2 ["🔐 Layer 2: Cryptographic Identity & Auth"]
-        JWT["HMAC-SHA256 Ephemeral JWT Tokens"]
-        PASSKEY["FIDO2 / WebAuthn Biometric Passkeys"]
-        HASH["Argon2id & PBKDF2 Password Hashing"]
-        RBAC["Multi-Tier RBAC: Admin | PLC | STC | HOD | Faculty Mentor | Student"]
+        JWT["HS256 Ephemeral JWT Tokens & Session ID Binding"]
+        PASSKEY["FIDO2 / WebAuthn Passkeys, Android Keystore & TOTP 2FA"]
+        HASH["bcrypt Salted Password Hashing (Zero Plaintext)"]
+        RBAC["Multi-Tier RBAC Matrix: 10 Institutional Roles (Admin..Student)"]
     end
 
     subgraph Layer_3 ["⚡ Layer 3: Application & API Hardening"]
-        FASTAPI["FastAPI Pure ASGI Gateway with Pydantic v2"]
+        FASTAPI["FastAPI Pure ASGI Gateway with Pydantic v2 & Safe 422 Coercion"]
         CSRF["Strict Origin & Referer Anti-CSRF Guard"]
-        IDEM["Mutation Idempotency Cache"]
-        SEC_MIDDLE["RBAC Mentee Scoping, Real Device IP & HMAC Alert Tokens"]
+        IDEM["Pure ASGI IdempotencyMiddleware Mutation Cache"]
+        SEC_MIDDLE["RBAC Mentee Scoping, Hashed Client IP & HMAC Alert Tokens"]
     end
 
     subgraph Layer_4 ["🔬 Layer 4: Forensic Audit & Persistence"]
-        DB["PostgreSQL / SQLite with Strict Isolation"]
-        AUDIT["Immutable Append-Only Audit Logs"]
-        SNAPSHOT["Contest Cryptographic Finalization Hashes"]
-        DOCS["Sandboxed Document File Generation (.xlsx / .docx)"]
+        DB["PostgreSQL 16 / SQLite WAL with QueuePool Isolation"]
+        AUDIT["Immutable Append-Only Audit Logs & Snapshot Triggers"]
+        SNAPSHOT["Weekly & Biweekly Contest SHA-256 Finalization Hashes"]
+        DOCS["Sandboxed Document File Generation (.xlsx / .docx / .pdf)"]
     end
 
     Layer_1 --> Layer_2
@@ -87,14 +87,14 @@ We actively maintain and provide regular security patches for production release
 
 | Ecosystem Component | Supported Branch / Build | Current Production Version | Security Patch SLA | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Web Application** | `main` | **v4.9.4** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
-| **Android Native App (.APK / .AAB)** | `releases/android` | **v4.9.4 (VersionCode 132)** | Same-Day Signed Re-release | 🟢 **Active Support** |
+| **Web Application** | `main` | **v4.9.5** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
+| **Android Native App (.APK / .AAB)** | `releases/android` | **v4.9.5 (VersionCode 138)** | Same-Day Signed Re-release | 🟢 **Active Support** |
 | **Desktop Client (.EXE)** | `releases/windows` | **v4.7.3** | Next Maintenance Window | 🟢 **Active Support** |
-| **FastAPI Core Engine** | `backend/` | **v4.9.4** | Continuous Live Hotfix | 🟢 **Active Support** |
+| **FastAPI Core Engine** | `backend/` | **v4.9.5** | Continuous Live Hotfix | 🟢 **Active Support** |
 | **Historical Releases** | Tags `< v4.6.0` | Legacy Builds | End-of-Life | 🔴 **Unsupported** |
 
 > [!IMPORTANT]
-> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.9.4 (VersionCode 132) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, live FCM push sync, campus HTTP/LAN (`10.11.16.250`) mixed-content hardening, and strict mentee-scoped governance.
+> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.9.5 (VersionCode 138) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, Google Credential Manager (PKCE), live FCM push sync, direct HTTPS transport (`nandha-leetcode.duckdns.org`), and strict mentee-scoped governance.
 
 ---
 
@@ -113,7 +113,7 @@ We assess reported vulnerabilities according to the **Common Vulnerability Scori
 
 ## 📬 Reporting a Vulnerability (Coordinated Disclosure)
 
-If you discover a potential vulnerability within the Nandha LeetCode Intelligence platform, **please do not publish or disclose it publicly** (e.g., via GitHub Issues, public Discord channels, or social media).
+If you discover a potential vulnerability within the Nandha LeetCode Tracker platform, **please do not publish or disclose it publicly** (e.g., via GitHub Issues, public Discord channels, or social media).
 
 ### 🛡️ Private Reporting Channels:
 1. **GitHub Private Security Advisory:**  
@@ -139,8 +139,8 @@ To help us triage and remediate the issue rapidly, please provide:
 ## 🔬 Scope & Permitted Security Research
 
 ### ✅ In-Scope Assets
-* Production API endpoints hosted under `https://nandha-leetcode.duckdns.org/api/` (and campus target `http://10.11.16.250/api/`)
-* Client application single-page interface: `https://nandha-leetcode.duckdns.org` (`http://10.11.16.250` on campus LAN)
+* Production API endpoints hosted under `https://nandha-leetcode.duckdns.org/api/` (node IP `http://13.53.231.6`)
+* Client application single-page interface: `https://nandha-leetcode.duckdns.org` (`http://13.53.231.6` node)
 * Android application codebase and native plugins (`org.nandhaengg.leetcodesync`)
 * Session management, JWT verification, and FIDO2 passkey flows
 * Sunday Contest report verification and authenticated universal sharing tokens
@@ -156,10 +156,10 @@ To help us triage and remediate the issue rapidly, please provide:
 
 ## 🏛️ Student PII & Academic Data Compliance
 
-The Nandha LeetCode Intelligence platform is engineered to comply with institutional academic governance, FERPA privacy standards, and the **Digital Personal Data Protection (DPDP) Act**:
+The Nandha LeetCode Tracker platform is engineered to comply with institutional academic governance, FERPA privacy standards, and the **Digital Personal Data Protection (DPDP) Act**:
 
 * **Minimal Data Principle:** The system stores only academic-relevant identifiers (Register Number, Name, Department, Year, LeetCode Public Handle, and Contest Performance).
-* **Cryptographic Salt & Hash:** Student and faculty passwords are encrypted using multi-round salted PBKDF2/Argon2. Plaintext passwords never enter the persistence layer.
+* **Cryptographic Salt & Hash:** Student and faculty passwords are encrypted using per-user salted **bcrypt** hashing (`rounds=10`). Plaintext passwords never enter the persistence layer.
 * **Session Bound Security:** Ephemeral JWT access tokens have strict expiration policies. Refresh tokens are bound to device footprints and can be revoked globally by administrators with a single tap.
 * **Audit Trail Immutability:** All administrative actions (student roster imports, mark adjustments, contest overrides) generate immutable audit logs recorded with timestamps and operator credentials.
 
@@ -178,4 +178,4 @@ Researchers who submit valid, actionable, and previously unknown vulnerabilities
 
 > [!NOTE]
 > *Nandha Engineering College (Autonomous) reserves the right to amend this Security Policy at any time. All updates are committed directly to this repository.*  
-> **Last Verified & Audited:** December 24, 2026 • Platform Version 4.9.4 (Build 132)
+> **Last Verified & Audited:** December 25, 2026 • Platform Version 4.9.5 (Build 138)

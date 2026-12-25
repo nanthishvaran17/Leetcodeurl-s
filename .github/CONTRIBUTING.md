@@ -1,4 +1,4 @@
-# 🌟 Contributing to Nandha LeetCode Intelligence (NLCI)
+# 🌟 Contributing to Nandha LeetCode Tracker
 
 <div align="center">
 
@@ -8,8 +8,8 @@
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
 
-[![Version](https://img.shields.io/badge/Production-v4.9.4-blue.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.4%20(VC%20132)-3DDC84.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
+[![Version](https://img.shields.io/badge/Production-v4.9.5-blue.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.9.5%20(VC%20138)-3DDC84.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
 [![Windows EXE](https://img.shields.io/badge/Windows%20EXE-v4.7.3-0078D6.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
 [![Code Style: Black](https://img.shields.io/badge/Code%20Style-Black-000000.svg?style=flat-square)](https://github.com/psf/black)
 [![TypeScript: Strict](https://img.shields.io/badge/TypeScript-Strict%20Mode-3178C6.svg?style=flat-square)](https://www.typescriptlang.org/)
@@ -17,7 +17,7 @@
 
 </div>
 
-Thank you for your interest in contributing to **Nandha LeetCode Intelligence (NLCI)**! This platform is the official institutional intelligence, contest verification, and student mentorship engine powering **1,500+ engineering students** across all engineering departments.
+Thank you for your interest in contributing to **Nandha LeetCode Tracker**! This platform is the official institutional intelligence, contest verification, and student mentorship engine powering **1,500+ engineering students** across all engineering departments.
 
 Whether you are fixing a bug, adding telemetry features, optimizing mobile performance, or polishing institutional analytics, your contributions uphold academic excellence and software integrity.
 
@@ -70,7 +70,7 @@ Leetcodeurl-s/
 │   └── electron/                  # Electron 44 Desktop Application runtime
 ├── tests/                         # Integration, RBAC, FCM, biometric & emergency alert pytest suites
 ├── releases/
-│   ├── android/                   # Production signed release APKs (v4.9.4, VC 132)
+│   ├── android/                   # Production signed release APKs (v4.9.5, VC 138)
 │   └── windows/                   # Production Windows Desktop installers (v4.7.3)
 └── .github/workflows/             # Autonomous CI/CD and Sunday contest pipelines
 ```
