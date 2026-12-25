@@ -10,6 +10,9 @@ them in `contest_submission_codes` for sub-millisecond retrieval.
 import os
 import re
 import json
+import time
+import random
+import threading
 import logging
 import datetime
 from typing import Dict, Any, List, Optional, Tuple
@@ -49,63 +52,77 @@ def _get_leetcode_auth_headers_and_cookies() -> Tuple[Dict[str, str], Dict[str, 
 
 
 def fetch_submission_verbatim_from_api(submission_id: str) -> Optional[Dict[str, Any]]:
-    """Fetches 100% verbatim submitted code from LeetCode REST API."""
+    """Fetches 100% verbatim submitted code from LeetCode REST/GraphQL API with 429 retry."""
     if not submission_id:
         return None
     headers, cookies = _get_leetcode_auth_headers_and_cookies()
     clean_sub_id = str(submission_id).strip()
     url = f"https://leetcode.com/api/submissions/{clean_sub_id}/"
 
-    try:
-        with httpx.Client(timeout=10, follow_redirects=True) as client:
-            resp = client.get(url, headers=headers, cookies=cookies)
-            if resp.status_code == 200:
-                data = resp.json()
-                if data and data.get("code"):
-                    return {
-                        "code": data.get("code"),
-                        "lang": data.get("lang") or "code",
-                        "submission_id": clean_sub_id,
-                        "contest_submission": data.get("contest_submission")
-                    }
-    except Exception as e:
-        logger.warning(f"[AUTO_CODE_SYNC] REST fetch error for sub {submission_id}: {e}")
+    for attempt in range(2):
+        try:
+            with httpx.Client(timeout=10, follow_redirects=True) as client:
+                resp = client.get(url, headers=headers, cookies=cookies)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    if data and data.get("code"):
+                        return {
+                            "code": data.get("code"),
+                            "lang": data.get("lang") or "code",
+                            "submission_id": clean_sub_id,
+                            "contest_submission": data.get("contest_submission")
+                        }
+                if resp.status_code in (429, 403, 502, 503) and attempt == 0:
+                    time.sleep(0.9 + random.uniform(0.1, 0.5))
+                    continue
+                break
+        except Exception as e:
+            logger.warning(f"[AUTO_CODE_SYNC] REST fetch error for sub {submission_id}: {e}")
+            if attempt == 0:
+                time.sleep(0.6)
 
     # Fallback to GraphQL submissionDetails
-    try:
-        sub_id_int = int(clean_sub_id)
-        query = """
-        query submissionDetails($submissionId: Int!) {
-          submissionDetails(submissionId: $submissionId) {
-            code
-            timestamp
-            statusCode
-            lang {
-              name
-              verboseName
+    for attempt in range(2):
+        try:
+            sub_id_int = int(clean_sub_id)
+            query = """
+            query submissionDetails($submissionId: Int!) {
+              submissionDetails(submissionId: $submissionId) {
+                code
+                timestamp
+                statusCode
+                lang {
+                  name
+                  verboseName
+                }
+              }
             }
-          }
-        }
-        """
-        with httpx.Client(timeout=10) as client:
-            resp = client.post(
-                "https://leetcode.com/graphql",
-                json={"query": query, "variables": {"submissionId": sub_id_int}},
-                headers=headers,
-                cookies=cookies
-            )
-            if resp.status_code == 200:
-                data = resp.json().get("data", {}).get("submissionDetails")
-                if data and data.get("code"):
-                    lang_name = (data.get("lang") or {}).get("verboseName") or (data.get("lang") or {}).get("name") or "code"
-                    return {
-                        "code": data.get("code"),
-                        "lang": lang_name,
-                        "submission_id": clean_sub_id,
-                        "contest_submission": None
-                    }
-    except Exception as e:
-        logger.warning(f"[AUTO_CODE_SYNC] GraphQL fallback error for sub {submission_id}: {e}")
+            """
+            with httpx.Client(timeout=10) as client:
+                resp = client.post(
+                    "https://leetcode.com/graphql",
+                    json={"query": query, "variables": {"submissionId": sub_id_int}},
+                    headers=headers,
+                    cookies=cookies
+                )
+                if resp.status_code == 200:
+                    data = resp.json().get("data", {}).get("submissionDetails")
+                    if data and data.get("code"):
+                        lang_name = (data.get("lang") or {}).get("verboseName") or (data.get("lang") or {}).get("name") or "code"
+                        return {
+                            "code": data.get("code"),
+                            "lang": lang_name,
+                            "submission_id": clean_sub_id,
+                            "contest_submission": None
+                        }
+                if resp.status_code in (429, 403, 502, 503) and attempt == 0:
+                    time.sleep(1.0 + random.uniform(0.2, 0.6))
+                    continue
+                break
+        except Exception as e:
+            logger.warning(f"[AUTO_CODE_SYNC] GraphQL fallback error for sub {submission_id}: {e}")
+            if attempt == 0:
+                time.sleep(0.6)
 
     return None
 
@@ -303,6 +320,42 @@ def sync_contest_submission_codes_for_session(
 
         logger.info(f"[AUTO_CODE_SYNC] {len(sync_tasks)} question codes need syncing ({skipped_count} already cached).")
 
+        recent_ac_cache: Dict[str, List[Dict[str, Any]]] = {}
+        recent_ac_lock = threading.Lock()
+
+        def _get_student_recent_ac(uname: str) -> List[Dict[str, Any]]:
+            key = uname.strip().lower()
+            with recent_ac_lock:
+                if key in recent_ac_cache:
+                    return recent_ac_cache[key]
+            q = """
+            query userRecentAc($username: String!) {
+              recentAcSubmissionList(username: $username, limit: 30) {
+                id
+                titleSlug
+                timestamp
+              }
+            }
+            """
+            subs_found: List[Dict[str, Any]] = []
+            for attempt in range(2):
+                try:
+                    with httpx.Client(timeout=8, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}) as client:
+                        r = client.post("https://leetcode.com/graphql", json={"query": q, "variables": {"username": uname}})
+                        if r.status_code == 200:
+                            subs_found = r.json().get("data", {}).get("recentAcSubmissionList") or []
+                            break
+                        if r.status_code in (429, 403, 502, 503) and attempt == 0:
+                            time.sleep(0.9 + random.uniform(0.1, 0.5))
+                            continue
+                        break
+                except Exception:
+                    if attempt == 0:
+                        time.sleep(0.5)
+            with recent_ac_lock:
+                recent_ac_cache[key] = subs_found
+            return subs_found
+
         def process_single_task(task_item):
             student, q_idx, slug, q_sec = task_item
             sub_id = None
@@ -327,31 +380,19 @@ def sync_contest_submission_codes_for_session(
             except Exception:
                 pass
 
-            # 2. Query LeetCode GraphQL recentAcSubmissionList with ZERO DB connection held open
-            try:
-                q = """
-                query userRecentAc($username: String!) {
-                  recentAcSubmissionList(username: $username, limit: 30) {
-                    id
-                    titleSlug
-                    timestamp
-                  }
-                }
-                """
-                with httpx.Client(timeout=8, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}) as client:
-                    r = client.post("https://leetcode.com/graphql", json={"query": q, "variables": {"username": student.username}})
-                    if r.status_code == 200:
-                        subs = r.json().get("data", {}).get("recentAcSubmissionList") or []
-                        for s in subs:
-                            tslug = (s.get("titleSlug") or "").strip().lower()
-                            if tslug == slug or slug in tslug or tslug in slug:
-                                sub_id = s.get("id")
-                                break
-            except Exception:
-                pass
+            # 2. Query cached per-student LeetCode GraphQL recentAcSubmissionList (ZERO DB held, shared across Q1-Q4)
+            if not sub_id:
+                subs = _get_student_recent_ac(student.username)
+                for s in subs:
+                    tslug = (s.get("titleSlug") or "").strip().lower()
+                    if tslug == slug or slug in tslug or tslug in slug:
+                        sub_id = s.get("id")
+                        break
 
             if not sub_id:
                 return False, student.reg_no, q_idx, "No verified submission_id found"
+
+            time.sleep(0.12)
 
             # 3. Fetch verbatim code from LeetCode API with ZERO DB connection held open
             verbatim_data = fetch_submission_verbatim_from_api(sub_id)
@@ -407,8 +448,9 @@ def sync_contest_submission_codes_for_session(
             finally:
                 t_db.close()
 
-        # Run concurrent batch fetch
-        with ThreadPoolExecutor(max_workers=min(concurrency, 15)) as executor:
+        # Bound worker concurrency to avoid LeetCode 429 rate-limiting on cloud IPs
+        effective_workers = max(1, min(concurrency, 4))
+        with ThreadPoolExecutor(max_workers=effective_workers) as executor:
             future_to_task = {executor.submit(process_single_task, item): item for item in sync_tasks}
             for future in as_completed(future_to_task):
                 try:
