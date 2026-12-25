@@ -85,15 +85,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const heroPreset = getHeroBannerPreset(heroTheme, heroCustomColor, heroCustomTextColor);
   const { loading: contextLoading, refreshAllData } = useGlobalData();
 
+  // Stage Tier-2 widgets 180ms after first paint so Tier-1 Hero KPIs render with zero HTTP queue contention
+  const [secondaryReady, setSecondaryReady] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSecondaryReady(true), 180);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Tier-1 Hero & Department Queries (start immediately)
   const { data: summary } = useSummaryQuery();
   const { data: rawDepartments } = useDepartmentsQuery();
-  const { data: dataQuality } = useDataQualityQuery();
-  const { data: systemHealth } = useSystemHealthQuery();
-  const { data: syncStatus } = useSyncStatusQuery();
   const { data: currentContestSession } = useCurrentContestSessionQuery();
-  const { data: contestSessionsList = [] } = useContestSessionsListQuery();
-  const { data: post930Data } = usePost930SolversQuery();
   const { data: students = [], isLoading: studentsLoading, isError: studentsError, refetch: refetchStudents } = useStudentsQuery();
+
+  // Tier-2 Secondary Telemetry & Chart Queries (deferred 180ms after Hero paint)
+  const { data: dataQuality } = useDataQualityQuery({ enabled: secondaryReady });
+  const { data: systemHealth } = useSystemHealthQuery({ enabled: secondaryReady });
+  const { data: syncStatus } = useSyncStatusQuery({ enabled: secondaryReady });
+  const { data: contestSessionsList = [] } = useContestSessionsListQuery({ enabled: secondaryReady });
+  const { data: post930Data } = usePost930SolversQuery({ enabled: secondaryReady });
 
   // Dynamic Weekly Contest Selection State (Allows switching between WC 525, 524, 523, 515, etc.)
   const [selectedContestSessionId, setSelectedContestSessionId] = useState<number | null>(null);
@@ -117,9 +127,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const isPrincipal = useMemo(() => ['principal', 'director', 'management', 'admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean), [roleClean]);
 
   useEffect(() => {
-    if (!isPrincipal) return;
+    if (!isPrincipal || !secondaryReady) return;
     getCommandCenterDepartments().then(setCommandCenterDepts).catch(() => {});
-  }, [isPrincipal]);
+  }, [isPrincipal, secondaryReady]);
 
   useEffect(() => {
     const handlePull = () => {
@@ -1116,9 +1126,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
       </div>
 
-      <React.Suspense fallback={<div className="h-64 rounded-2xl bg-slate-100 dark:bg-navy-900 animate-pulse my-6 flex items-center justify-center text-xs font-bold text-slate-400">Loading Chart Engine...</div>}>
-        <PerformanceChart />
-      </React.Suspense>
+      {secondaryReady ? (
+        <React.Suspense fallback={<div className="h-64 rounded-2xl bg-slate-100 dark:bg-navy-900 animate-pulse my-6 flex items-center justify-center text-xs font-bold text-slate-400">Loading Chart Engine...</div>}>
+          <PerformanceChart />
+        </React.Suspense>
+      ) : (
+        <div className="h-64 rounded-2xl bg-slate-100 dark:bg-navy-900 animate-pulse my-6 flex items-center justify-center text-xs font-bold text-slate-400">Loading Chart Engine...</div>
+      )}
 
       {/* 5 & 6. COLLEGE PARTICIPATION & DATA QUALITY */}
       <div className="stagger-5 grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">

@@ -322,7 +322,12 @@ export function warmupPriorityRoutes(userRole?: string, userObj?: any): void {
     }
   };
 
-  // Wave 1 loads only first-screen chunks/data (~40ms); Wave 2 warms background tabs (~1400ms) after paint & active queries settle
-  setTimeout(runTier1, 40);
+  // Wave 1 starts in the immediate microtask (0ms) alongside React transition so hero data arrives without timer delay;
+  // Wave 2 warms secondary background tabs (~1400ms) after paint & active queries settle.
+  if (typeof queueMicrotask === 'function') {
+    queueMicrotask(runTier1);
+  } else {
+    setTimeout(runTier1, 0);
+  }
   setTimeout(runTier2, 1400);
 }

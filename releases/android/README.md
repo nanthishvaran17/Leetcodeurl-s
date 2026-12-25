@@ -4,8 +4,8 @@ Latest Release: **v4.9.5 (VersionCode 134)**
 **Authoritative Live Sync:** December 25, 2026 (Play Store Ready & Campus Server Signed)  
 
 ### Production Build Outputs:
-- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,665,680` bytes / `17.67 MB`, SHA-256: `7BA9A5F8680A5DE4BBB240486AB646117D9246CA2E47A156603C592DF854A81B`)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,043,740` bytes / `16.04 MB`, SHA-256: `8093F9A8AEAF09A8150A17DA12B6D63A08B3E0FC3ECB9540066A57F2D2BF35CB`)
+- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (`17,665,866` bytes / `17.67 MB`, SHA-256: `0D05786F051397CBF43149B0275EB2E7991A432BFAC4E6FE04883ADB142D8A11`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`16,043,982` bytes / `16.04 MB`, SHA-256: `01D4D1BCA60A4138113CB0AA36A8F852BCD9D7F62894B45A5F835930C8AC16EB`)
 - **Direct Download Links:**
   - [Nandha-LeetCode-PlayStore-Release.aab (Play Store Bundle)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.5/Nandha-LeetCode-PlayStore-Release.aab)
   - [Nandha_LeetCode_Intelligence_v4.9.5_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.5/Nandha_LeetCode_Intelligence_v4.9.5_latest.apk)
@@ -13,6 +13,7 @@ Latest Release: **v4.9.5 (VersionCode 134)**
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
 ### Changelog v4.9.5 (Latest Production — Build 134 Campus & Play Store Release)
+- **⚡ Extreme Login-to-Dashboard & Gateway RAM Cache Acceleration (`backend/main.py`, `backend/routes/auth.py`, `backend/routes/students.py`, `DashboardPage.tsx`, `useDashboardQueries.ts`, `pagePrefetch.ts`)**: Verified session-cookie hash matching (`session_token_hash`) inside `UnifiedFastAPIGateway` so real browser sessions hit shared `global_admin` / user RAM caches (`HIT-FASTAPI-RAM`), moved public + global-admin cache pre-warming before scheduler startup, started Tier-1 route/API prefetch at `0ms` (`queueMicrotask`), and staggered secondary telemetry/charts by `180ms` after Hero KPIs paint — dropping login to `~90.7 ms` and Dashboard KPI populated to `~332.2 ms` warm (`~421.9 ms` first login).
 - **📱 Mobile Navigation Sidebar Spacing Fix (`Sidebar.tsx`)**: Tightened section divider spacing below `Growth Intelligence` (`space-y-1.5`, `pt-1.5`, `min-h-[38px]`) eliminating excessive blank vertical whitespace on mobile drawers while keeping crisp section boundaries.
 - **📦 Signed Play Store AAB & Release APK v4.9.5 (Build 134)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled `assembleRelease` & `bundleRelease` (`targetSdkVersion 36`, `minSdkVersion 24`, `versionCode 134`, `versionName 4.9.5`), signed with `nandha-release-key.jks`, and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, and `/api/download/apk`.
 

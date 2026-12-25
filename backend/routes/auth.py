@@ -272,7 +272,7 @@ def create_server_admin_session(db: Session, user: User, request: Request, respo
     try:
         from backend.main import register_gateway_session
         eff_r = str(getattr(user, "override_role", None) or getattr(user, "role", None) or "")
-        register_gateway_session(s_id, int(user.id), eff_r)
+        register_gateway_session(s_id, int(user.id), eff_r, session_token_hash=t_hash)
     except Exception:
         pass
 
@@ -1431,7 +1431,6 @@ def exchange_google_auth_code(payload: ExchangeGoogleAuthCodeRequest, request: R
 
     access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": session_id} if session_id else {})})
 
-    client_ip = get_real_client_ip(request)
     record_successful_login(client_ip)
     dept_scope = _get_user_dept_scope(db, user)
     return {
@@ -1633,7 +1632,6 @@ def login(login_data: UserLogin, request: Request, response: Response, backgroun
 
     access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id, **({"sid": session_id} if session_id else {})})
 
-    client_ip = get_real_client_ip(request)
     record_successful_login(client_ip)
     dept_scope = _get_user_dept_scope(db, user)
     return {

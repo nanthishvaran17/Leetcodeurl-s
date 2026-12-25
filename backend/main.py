@@ -144,6 +144,88 @@ async def _deferred_startup_tasks():
     try:
         await asyncio.to_thread(_run_blocking_db_init)
 
+        # Warm hot public + global_admin dashboard RAM caches right after DB init completes,
+        # BEFORE scheduler/recovery/background tasks add load.
+        import sys as _sys_mod
+        is_pytest_run = ("pytest" in _sys_mod.modules) or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+        is_render_host = bool(os.environ.get("RENDER"))
+        if not is_pytest_run and not is_render_host:
+            async def _warm_hot_public_caches():
+                try:
+                    await asyncio.sleep(0.05)
+                    warm_targets = [
+                        ("/api/public/stats", b""),
+                        ("/api/departments", b""),
+                        ("/api/departments", b"all_depts=true"),
+                        ("/api/contests/current-session", b""),
+                        ("/api/contests/sessions", b""),
+                        ("/api/system/health", b""),
+                        ("/api/sessions/dashboard-summary", b""),
+                        ("/api/analytics/department-comparison", b""),
+                        ("/api/public/leaderboard", b""),
+                        ("/api/students/leaderboard-fast", b""),
+                    ]
+                    for w_path, w_qs in warm_targets:
+                        for enc in (b"gzip", b"identity"):
+                            scope = {
+                                "type": "http",
+                                "asgi": {"version": "3.0"},
+                                "http_version": "1.1",
+                                "method": "GET",
+                                "scheme": "http",
+                                "path": w_path,
+                                "raw_path": w_path.encode("ascii"),
+                                "query_string": w_qs,
+                                "headers": [
+                                    (b"host", b"127.0.0.1:8000"),
+                                    (b"accept-encoding", enc),
+                                ],
+                                "client": ("127.0.0.1", 0),
+                                "server": ("127.0.0.1", 8000),
+                            }
+                            async def _empty_recv():
+                                return {"type": "http.request", "body": b"", "more_body": False}
+                            async def _noop_send(_msg):
+                                return None
+                            await app(scope, _empty_recv, _noop_send)
+
+                    # Also warm shared global_admin Python RAM caches directly in-process
+                    # (never issuing external tokens) so the very first authenticated login hits warm cache.
+                    def _warm_global_python_caches_sync():
+                        from backend.database import SessionLocal
+                        from backend.models import User
+                        from backend.routes.sessions import get_dashboard_summary
+                        from backend.routes.analytics import get_department_comparison, get_data_quality
+                        from backend.services.live_sync_service import get_system_freshness
+                        with SessionLocal() as _wdb:
+                            admin_u = _wdb.query(User).filter(
+                                User.is_active == True,
+                                User.role.in_(["Super Admin", "Admin", "Administrator"]),
+                            ).first()
+                            if admin_u is not None:
+                                get_dashboard_summary(db=_wdb, current_user=admin_u)
+                                get_department_comparison(db=_wdb, current_user=admin_u)
+                                get_data_quality(dept="ALL", year="ALL", attendance="ALL", search=None, college="ALL", force_refresh=False, db=_wdb, current_user=admin_u)
+                            get_system_freshness(_wdb)
+                            return admin_u.id if admin_u is not None else None
+
+                    warm_admin_id = await asyncio.to_thread(_warm_global_python_caches_sync)
+                    if warm_admin_id is not None:
+                        from backend.database import SessionLocal
+                        from backend.models import User
+                        from backend.routes.students import _get_leaderboard_fast_payload
+                        with SessionLocal() as _wdb2:
+                            admin_u2 = _wdb2.query(User).filter(User.id == warm_admin_id).first()
+                            if admin_u2 is not None:
+                                await _get_leaderboard_fast_payload(_wdb2, admin_u2)
+                    logger.info("[STARTUP] Step 2.1: Public & Global-Admin RAM caches pre-warmed.")
+                except Exception as _w_err:
+                    logger.debug(f"[STARTUP] Cache warm-up skipped: {_w_err}")
+
+            _warm_task = asyncio.create_task(_warm_hot_public_caches())
+            _background_tasks.add(_warm_task)
+            _warm_task.add_done_callback(_background_tasks.discard)
+
         # Weekly session resume runs in background so web startup & /api routes stay non-blocking
         async def _bg_resume_weekly_session():
             try:
@@ -265,59 +347,7 @@ async def _deferred_startup_tasks():
         except Exception as e:
             logger.warning(f"[STARTUP] Scheduler initialization note: {e}")
 
-    # STEP 5: NON-BLOCKING LIGHTWEIGHT CACHE PRE-WARM (skipped under pytest / 512MB Render)
-    import sys as _sys_mod
-    is_pytest_run = ("pytest" in _sys_mod.modules) or bool(os.environ.get("PYTEST_CURRENT_TEST"))
-    is_render_host = bool(os.environ.get("RENDER"))
-    if not is_pytest_run and not is_render_host:
-        async def _warm_hot_public_caches():
-            try:
-                await asyncio.sleep(0.4)
-                warm_targets = [
-                    ("/api/public/stats", b""),
-                    ("/api/departments", b""),
-                    ("/api/data/freshness", b""),
-                    ("/api/sessions/dashboard-summary", b""),
-                    ("/api/analytics/department-comparison", b""),
-                    ("/api/analytics/data-quality", b""),
-                    ("/api/contests/current-session", b""),
-                    ("/api/contests/sessions", b""),
-                    ("/api/contests/post-930-solvers", b""),
-                    ("/api/public/leaderboard", b""),
-                    ("/api/students/leaderboard-fast", b""),
-                ]
-                for w_path, w_qs in warm_targets:
-                    for enc in (b"gzip", b"identity"):
-                        scope = {
-                            "type": "http",
-                            "asgi": {"version": "3.0"},
-                            "http_version": "1.1",
-                            "method": "GET",
-                            "scheme": "http",
-                            "path": w_path,
-                            "raw_path": w_path.encode("ascii"),
-                            "query_string": w_qs,
-                            "headers": [
-                                (b"host", b"127.0.0.1:8000"),
-                                (b"accept-encoding", enc),
-                            ],
-                            "client": ("127.0.0.1", 0),
-                            "server": ("127.0.0.1", 8000),
-                        }
-                        async def _empty_recv():
-                            return {"type": "http.request", "body": b"", "more_body": False}
-                        async def _noop_send(_msg):
-                            return None
-                        await app(scope, _empty_recv, _noop_send)
-                logger.info("[STARTUP] Step 5: Public/Leaderboard RAM caches pre-warmed (gzip + plain).")
-            except Exception as _w_err:
-                logger.debug(f"[STARTUP] Cache warm-up skipped: {_w_err}")
-
-        _warm_task = asyncio.create_task(_warm_hot_public_caches())
-        _background_tasks.add(_warm_task)
-        _warm_task.add_done_callback(_background_tasks.discard)
-    else:
-        logger.info("[STARTUP] Step 5: Leaderboard pre-warm deferred (test/low-RAM mode).")
+    logger.info("[STARTUP] Startup sequence complete (cache warm-up running in background).")
 
 
 _background_tasks: set[asyncio.Task] = set()
@@ -1320,7 +1350,12 @@ def purge_api_memory_cache():
     _API_MEMORY_CACHE.clear()
 
 
-def register_gateway_session(sid: Optional[str], user_id: int, role: str) -> None:
+def register_gateway_session(
+    sid: Optional[str],
+    user_id: int,
+    role: str,
+    session_token_hash: Optional[str] = None,
+) -> None:
     """Records a DB-verified non-revoked session ID in RAM for 30s so verified JWT reads share cache safely."""
     if not sid:
         return
@@ -1329,7 +1364,9 @@ def register_gateway_session(sid: Optional[str], user_id: int, role: str) -> Non
         stale = [k for k, v in _ACTIVE_GATEWAY_SIDS.items() if now >= v[2]]
         for k in stale:
             _ACTIVE_GATEWAY_SIDS.pop(k, None)
-    _ACTIVE_GATEWAY_SIDS[sid] = (int(user_id), (role or "").strip().lower(), now + _GATEWAY_SID_PROOF_TTL)
+    existing = _ACTIVE_GATEWAY_SIDS.get(sid)
+    preserved_hash = session_token_hash if session_token_hash is not None else (existing[3] if existing and len(existing) > 3 else None)
+    _ACTIVE_GATEWAY_SIDS[sid] = (int(user_id), (role or "").strip().lower(), now + _GATEWAY_SID_PROOF_TTL, preserved_hash)
 
 
 def revoke_gateway_session(sid: Optional[str] = None, user_id: Optional[int] = None) -> None:
@@ -1352,7 +1389,7 @@ def _resolve_gateway_cache_auth_sig(path: str, hdrs: dict, now_ts: float) -> str
     sess_cookie = _extract_session_cookie(hdrs.get("cookie", ""))
     if not auth_hdr and not sess_cookie:
         return "anon"
-    if auth_hdr.lower().startswith("bearer ") and not sess_cookie:
+    if auth_hdr.lower().startswith("bearer "):
         raw_tok = auth_hdr[7:].strip()
         if raw_tok.count(".") == 2:
             try:
@@ -1364,11 +1401,17 @@ def _resolve_gateway_cache_auth_sig(path: str, hdrs: dict, now_ts: float) -> str
                     role_clean = str(claims.get("role") or "").strip().lower()
                     proof = _ACTIVE_GATEWAY_SIDS.get(sid) if sid else None
                     if proof and now_ts < proof[2] and (uid is None or proof[0] == int(uid)):
-                        eff_role = proof[1] or role_clean
-                        if eff_role in _GATEWAY_GLOBAL_ROLES and path in _GLOBAL_ADMIN_SHARED_READ_PATHS:
-                            return "global_admin"
-                        if uid is not None:
-                            return f"u_{int(uid)}_{eff_role.replace(' ', '_')}"
+                        expected_cookie_hash = proof[3] if len(proof) > 3 else None
+                        cookie_ok = (not sess_cookie) or (
+                            expected_cookie_hash is not None
+                            and _hashlib.sha256(sess_cookie.encode("utf-8")).hexdigest() == expected_cookie_hash
+                        )
+                        if cookie_ok:
+                            eff_role = proof[1] or role_clean
+                            if eff_role in _GATEWAY_GLOBAL_ROLES and path in _GLOBAL_ADMIN_SHARED_READ_PATHS:
+                                return "global_admin"
+                            if uid is not None:
+                                return f"u_{int(uid)}_{eff_role.replace(' ', '_')}"
             except Exception:
                 pass
     return _hashlib.sha1(f"{auth_hdr}|{sess_cookie}".encode("utf-8")).hexdigest()[:16]

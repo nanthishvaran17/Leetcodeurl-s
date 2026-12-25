@@ -62,6 +62,28 @@ async def get_leaderboard_fast(
     Returns slim pre-serialized JSON for all matching students.
     """
     current_user = get_current_user_optional(request, request_db) if request else None
+    json_bytes = await _get_leaderboard_fast_payload(
+        request_db,
+        current_user,
+        dept_id=dept_id,
+        year_level=year_level,
+        limit=limit,
+        refresh=bool(refresh),
+    )
+    from starlette.responses import Response
+    if isinstance(json_bytes, Response):
+        return json_bytes
+    return Response(content=json_bytes, media_type="application/json")
+
+
+async def _get_leaderboard_fast_payload(
+    request_db: Session,
+    current_user: Any,
+    dept_id: Optional[int] = None,
+    year_level: Optional[str] = None,
+    limit: Optional[int] = None,
+    refresh: bool = False,
+):
     bind_id = id(request_db.get_bind()) if hasattr(request_db, "get_bind") else 0
     _user_pk = getattr(current_user, "id", None) if current_user else None
     _user_model = type(current_user) if current_user else None

@@ -28,7 +28,11 @@ export const useDepartmentsQuery = () => {
   });
 };
 
-export const useDataQualityQuery = () => {
+export interface DashboardQueryOptions {
+  enabled?: boolean;
+}
+
+export const useDataQualityQuery = (options?: DashboardQueryOptions) => {
   return useQuery({
     queryKey: ['dashboard', 'dataQuality'],
     queryFn: async () => {
@@ -37,10 +41,11 @@ export const useDataQualityQuery = () => {
     },
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    enabled: options?.enabled ?? true,
   });
 };
 
-export const useSystemHealthQuery = () => {
+export const useSystemHealthQuery = (options?: DashboardQueryOptions) => {
   return useQuery({
     queryKey: ['system', 'health'],
     queryFn: async () => {
@@ -49,10 +54,11 @@ export const useSystemHealthQuery = () => {
     },
     staleTime: 30 * 1000,
     refetchOnWindowFocus: false,
+    enabled: options?.enabled ?? true,
   });
 };
 
-export const useSyncStatusQuery = () => {
+export const useSyncStatusQuery = (options?: DashboardQueryOptions) => {
   return useQuery({
     queryKey: ['sync', 'status'],
     queryFn: async () => {
@@ -61,6 +67,7 @@ export const useSyncStatusQuery = () => {
     },
     staleTime: 15 * 1000,
     refetchOnWindowFocus: false,
+    enabled: options?.enabled ?? true,
   });
 };
 
@@ -81,7 +88,7 @@ export const useCurrentContestSessionQuery = () => {
   });
 };
 
-export const useContestSessionsListQuery = () => {
+export const useContestSessionsListQuery = (options?: DashboardQueryOptions) => {
   return useQuery({
     queryKey: ['contests', 'sessions-list'],
     queryFn: async () => {
@@ -90,10 +97,11 @@ export const useContestSessionsListQuery = () => {
     },
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    enabled: options?.enabled ?? true,
   });
 };
 
-export const usePost930SolversQuery = () => {
+export const usePost930SolversQuery = (options?: DashboardQueryOptions) => {
   return useQuery({
     queryKey: ['contests', 'post-930-solvers'],
     queryFn: async () => {
@@ -102,6 +110,7 @@ export const usePost930SolversQuery = () => {
     },
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
+    enabled: options?.enabled ?? true,
   });
 };
 
