@@ -24,6 +24,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import threading
 import time
 import urllib.error
@@ -1303,10 +1304,71 @@ def broadcast_incident_to_all_people(
     }
 
 
+def _has_general_internet_connectivity() -> bool:
+    """Distinguishes an offline/disconnected host from a true LeetCode upstream outage."""
+    try:
+        with socket.create_connection(("1.1.1.1", 443), timeout=2.0):
+            pass
+    except Exception:
+        return False
+    try:
+        socket.getaddrinfo("dns.google", 443)
+        return True
+    except Exception:
+        return False
+
+
+def _probe_leetcode_upstream() -> Tuple[Optional[str], bool]:
+    """
+    Probes LeetCode GraphQL with a short jitter retry.
+    Returns (failed_reason, host_offline): if host itself has no DNS/internet,
+    returns (None, True) to prevent false CRITICAL emails during local offline/sleep states.
+    """
+    last_reason: Optional[str] = None
+    saw_dns_error = False
+
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(
+                "https://leetcode.com/graphql",
+                data=b'{"query":"{ __typename }"}',
+                headers={
+                    "Content-Type": "application/json",
+                    "User-Agent": "Mozilla/5.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                if resp.status >= 500:
+                    last_reason = f"LeetCode GraphQL returned HTTP {resp.status}"
+                else:
+                    return None, False
+        except urllib.error.HTTPError as he:
+            if he.code >= 500 or he.code == 429:
+                last_reason = f"LeetCode GraphQL returned HTTP {he.code}"
+            else:
+                # 4xx other than 429 (e.g. 400/403 Cloudflare challenge) confirms upstream is reachable
+                return None, False
+        except Exception as le:
+            raw_msg = str(le)
+            low = raw_msg.lower()
+            if any(k in low for k in ("getaddrinfo failed", "11001", "nameresolutionerror", "temporary failure in name resolution", "nodename nor servname")):
+                saw_dns_error = True
+            last_reason = sanitize_diagnostic_text(raw_msg)
+
+        if attempt == 0:
+            time.sleep(0.8)
+
+    if saw_dns_error and not _has_general_internet_connectivity():
+        return None, True
+
+    return last_reason, False
+
+
 def run_emergency_watchdog_probe() -> Dict[str, Any]:
     """
     Periodic fault-only watchdog (runs in background worker thread).
-    Only fires alerts when DB, LeetCode GraphQL (2 consecutive failures), or worker stops working.
+    Only fires alerts when DB, LeetCode GraphQL (3 consecutive online failures), or worker stops working.
     """
     if _is_test_environment():
         return {"ok": True, "skipped": True}
@@ -1335,35 +1397,20 @@ def run_emergency_watchdog_probe() -> Dict[str, Any]:
         except Exception:
             pass
 
-    # 2. LeetCode Upstream Probe (require 2 consecutive failures before alerting)
-    lc_failed_reason: Optional[str] = None
-    try:
-        req = urllib.request.Request(
-            "https://leetcode.com/graphql",
-            data=b'{"query":"{ __typename }"}',
-            headers={
-                "Content-Type": "application/json",
-                "User-Agent": "Mozilla/5.0",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=5.0) as resp:
-            if resp.status >= 500:
-                lc_failed_reason = f"LeetCode GraphQL returned HTTP {resp.status}"
-    except urllib.error.HTTPError as he:
-        if he.code >= 500 or he.code == 429:
-            lc_failed_reason = f"LeetCode GraphQL returned HTTP {he.code}"
-    except Exception as le:
-        lc_failed_reason = sanitize_diagnostic_text(str(le))
-
-    if lc_failed_reason:
+    # 2. LeetCode Upstream Probe (require 3 consecutive online failures before alerting)
+    lc_failed_reason, host_offline = _probe_leetcode_upstream()
+    if host_offline:
+        with _LOCK:
+            _CONSECUTIVE_FAIL_COUNTS["watchdog_leetcode_down"] = 0
+        findings.append("leetcode_probe_skipped: host_offline_or_dns_unavailable")
+    elif lc_failed_reason:
         with _LOCK:
             _CONSECUTIVE_FAIL_COUNTS["watchdog_leetcode_down"] = (
                 _CONSECUTIVE_FAIL_COUNTS.get("watchdog_leetcode_down", 0) + 1
             )
             lc_streak = _CONSECUTIVE_FAIL_COUNTS["watchdog_leetcode_down"]
         findings.append(f"leetcode_down({lc_streak}): {lc_failed_reason}")
-        if lc_streak >= 2:
+        if lc_streak >= 3:
             report_emergency_fault(
                 fault_key="watchdog_leetcode_down",
                 subsystem="LEETCODE_API",
