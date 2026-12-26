@@ -21,7 +21,7 @@ def get_current_data_version(db: Session) -> str:
     """
     global _CACHED_VERSION, _CACHED_VERSION_TIME
     now = time.time()
-    if _CACHED_VERSION and (now - _CACHED_VERSION_TIME) < 2.0:
+    if _CACHED_VERSION and (now - _CACHED_VERSION_TIME) < 5.0:
         return _CACHED_VERSION
 
     try:
