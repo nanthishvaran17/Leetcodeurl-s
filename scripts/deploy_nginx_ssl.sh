@@ -34,7 +34,11 @@ server {
     listen [::]:80 default_server;
     server_name nandha-leetcode.duckdns.org _;
 
+    error_page 418 = @waf_blocked;
     if ($is_malicious_bot) {
+        return 418;
+    }
+    location @waf_blocked {
         access_log /var/log/nginx/waf_blocked.log;
         return 403;
     }
@@ -88,9 +92,9 @@ server {
     add_header Cross-Origin-Opener-Policy "same-origin-allow-popups" always;
 
     # Drop scanner/exploit bots & forbidden HTTP methods at Nginx edge
+    error_page 418 = @waf_blocked;
     if ($is_malicious_bot) {
-        access_log /var/log/nginx/waf_blocked.log;
-        return 403;
+        return 418;
     }
     if ($request_method !~ ^(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)$) {
         return 405;
@@ -98,6 +102,11 @@ server {
 
     # Block path traversal or null-byte smuggling
     if ($request_uri ~* "(?:\.\./|\.\.\\|%2e%2e|%252e|%00|/etc/passwd|/proc/self|union.*select)") {
+        return 418;
+    }
+
+    location @waf_blocked {
+        access_log /var/log/nginx/waf_blocked.log;
         return 403;
     }
 

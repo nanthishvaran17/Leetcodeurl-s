@@ -214,7 +214,11 @@ server {
     client_max_body_size 30M;
     server_tokens off;
 
+    error_page 418 = @waf_blocked;
     if (\$is_bad_bot) {
+        return 418;
+    }
+    location @waf_blocked {
         access_log /var/log/nginx/waf_blocked.log;
         return 403;
     }
