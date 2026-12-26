@@ -247,7 +247,8 @@ def get_or_create_report(
         elif user_role in _STAFF_ROLES or user_role in ("faculty", "staff", "faculty coordinator", "staff coordinator", "mentor"):
             s_ids, _ = resolve_user_report_department_scope(db, current_user)
             s_dept = ",".join(map(str, sorted(s_ids))) if s_ids else user_dept
-            user_scope = f"{user_role}:user_{getattr(current_user, 'id', '0')}:dept_{s_dept}"
+            # Staff without custom assigned mentees share cohort report cache safely across same department
+            user_scope = f"{user_role}:dept_{s_dept}"
         else:
             user_scope = f"{user_role}:{user_dept}" if current_user else "ALL"
 

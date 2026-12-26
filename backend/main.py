@@ -1177,6 +1177,7 @@ import re as _re
 
 _API_MEMORY_CACHE: dict = {}
 _ACTIVE_GATEWAY_SIDS: dict = {}
+_INFLIGHT_CACHE_EVENTS: dict = {}
 _MAX_CACHE_ENTRIES = 4000
 _GATEWAY_SID_PROOF_TTL = 45.0
 _SHARED_NON_AUTH_PATHS = frozenset({
@@ -1231,6 +1232,15 @@ _GLOBAL_ADMIN_SHARED_READ_PATHS = frozenset({
     "/api/reports/available-sundays",
     "/api/reports/hod-snapshots",
     "/api/reports/email-logs",
+    "/api/reports/export-pdf",
+    "/api/reports/export/summary-pdf",
+    "/api/reports/export-official-college-summary",
+    "/api/reports/export-excel",
+    "/api/reports/export/excel",
+    "/api/reports/export-student-performance-detail",
+    "/api/reports/download-info",
+    "/api/code-similarity/export/pdf",
+    "/api/code-similarity/export/excel",
     "/api/email/recipients",
     "/api/system/schedule",
     "/api/system/emergency-alerts",
@@ -1329,6 +1339,15 @@ _CACHE_TTL_MAP: dict = {
     "/api/reports/available-sundays": 120,
     "/api/reports/hod-snapshots": 120,
     "/api/reports/email-logs": 60,
+    "/api/reports/export-pdf": 180,
+    "/api/reports/export/summary-pdf": 180,
+    "/api/reports/export-official-college-summary": 180,
+    "/api/reports/export-excel": 180,
+    "/api/reports/export/excel": 180,
+    "/api/reports/export-student-performance-detail": 180,
+    "/api/reports/download-info": 60,
+    "/api/code-similarity/export/pdf": 120,
+    "/api/code-similarity/export/excel": 120,
     "/api/email/recipients": 120,
     "/api/accreditation/metrics": 180,
     "/api/stats/version": 30,
@@ -1438,6 +1457,7 @@ def register_gateway_session(
     user_id: int,
     role: str,
     session_token_hash: Optional[str] = None,
+    data_scope: Optional[str] = None,
 ) -> None:
     """Records a DB-verified non-revoked session ID in RAM for 45s so verified JWT reads share cache safely."""
     if not sid:
@@ -1449,7 +1469,8 @@ def register_gateway_session(
             _ACTIVE_GATEWAY_SIDS.pop(k, None)
     existing = _ACTIVE_GATEWAY_SIDS.get(sid)
     preserved_hash = session_token_hash if session_token_hash is not None else (existing[3] if existing and len(existing) > 3 else None)
-    _ACTIVE_GATEWAY_SIDS[sid] = (int(user_id), (role or "").strip().lower(), now + _GATEWAY_SID_PROOF_TTL, preserved_hash)
+    preserved_scope = data_scope if data_scope is not None else (existing[4] if existing and len(existing) > 4 else None)
+    _ACTIVE_GATEWAY_SIDS[sid] = (int(user_id), (role or "").strip().lower(), now + _GATEWAY_SID_PROOF_TTL, preserved_hash, preserved_scope)
 
 
 def revoke_gateway_session(sid: Optional[str] = None, user_id: Optional[int] = None) -> None:
@@ -1485,16 +1506,18 @@ def _resolve_gateway_cache_auth_sig(path: str, hdrs: dict, now_ts: float) -> str
                     proof = _ACTIVE_GATEWAY_SIDS.get(sid) if sid else None
                     if proof and now_ts < proof[2] and (uid is None or proof[0] == int(uid)):
                         expected_cookie_hash = proof[3] if len(proof) > 3 else None
+                        data_scope = proof[4] if len(proof) > 4 else None
                         cookie_ok = (not sess_cookie) or (
                             expected_cookie_hash is not None
                             and _hashlib.sha256(sess_cookie.encode("utf-8")).hexdigest() == expected_cookie_hash
                         )
                         if cookie_ok:
                             eff_role = proof[1] or role_clean
-                            if eff_role in _GATEWAY_GLOBAL_ROLES and (
-                                path in _GLOBAL_ADMIN_SHARED_READ_PATHS or _CONTEST_SESSION_CACHE_RE.match(path)
-                            ):
+                            is_shared_path = path in _GLOBAL_ADMIN_SHARED_READ_PATHS or _CONTEST_SESSION_CACHE_RE.match(path)
+                            if eff_role in _GATEWAY_GLOBAL_ROLES and is_shared_path:
                                 return "global_admin"
+                            if data_scope and data_scope.startswith("dept_") and is_shared_path:
+                                return f"{data_scope}:{eff_role.replace(' ', '_')}"
                             if uid is not None:
                                 return f"u_{int(uid)}_{eff_role.replace(' ', '_')}"
             except Exception:
@@ -1793,6 +1816,13 @@ class UnifiedFastAPIGateway:
                 )
                 if is_student_or_sync_mutation:
                     keys_to_remove = [k for k in _API_MEMORY_CACHE if k.startswith(_DASHBOARD_CASCADE_PREFIXES)]
+                    if invalidation_prefix.startswith(("/api/faculty-assignments", "/api/admin", "/api/departments")):
+                        _ACTIVE_GATEWAY_SIDS.clear()
+                    try:
+                        from backend.services.pregenerated_report_service import purge_report_bytes_cache
+                        purge_report_bytes_cache()
+                    except Exception:
+                        pass
                 else:
                     keys_to_remove = [k for k in _API_MEMORY_CACHE if k.startswith(invalidation_prefix)]
                 for k in keys_to_remove:
@@ -1841,6 +1871,16 @@ class UnifiedFastAPIGateway:
             if force_bypass:
                 _API_MEMORY_CACHE.pop(cache_key, None)
             else:
+                # Single-flight coalescing: if another request for this exact cache_key is already computing,
+                # wait for it rather than stampeding SQLite/AnyIO threads with 100 duplicate queries.
+                inflight_ev = _INFLIGHT_CACHE_EVENTS.get(cache_key)
+                if inflight_ev is not None:
+                    try:
+                        await asyncio.wait_for(inflight_ev.wait(), timeout=25.0)
+                    except Exception:
+                        pass
+                    now_c = time.time()
+
                 cached_item = _API_MEMORY_CACHE.get(cache_key)
                 if cached_item and now_c < cached_item["expires_at"]:
                     record_cache_hit()
@@ -1874,6 +1914,11 @@ class UnifiedFastAPIGateway:
                     return
 
             record_cache_miss()
+            own_ev = None
+            if not force_bypass and cache_key not in _INFLIGHT_CACHE_EVENTS:
+                own_ev = asyncio.Event()
+                _INFLIGHT_CACHE_EVENTS[cache_key] = own_ev
+
             cap_status = 0
             cap_headers: list = []
             cap_chunks: list = []
@@ -1917,6 +1962,9 @@ class UnifiedFastAPIGateway:
                                 "expires_at": time.time() + ttl,
                             }
                             _cleanup_expired_cache_entries(now_c)
+                        if own_ev is not None:
+                            _INFLIGHT_CACHE_EVENTS.pop(cache_key, None)
+                            own_ev.set()
                         out_h = list(base_h)
                         out_h.append((b"content-length", str(len(body_bytes)).encode("ascii")))
                         final_h = _apply_final_asgi_headers(
@@ -1929,7 +1977,12 @@ class UnifiedFastAPIGateway:
                 else:
                     await send(message)
 
-            await self.app(scope, receive, cache_capture_send)
+            try:
+                await self.app(scope, receive, cache_capture_send)
+            finally:
+                if own_ev is not None and not own_ev.is_set():
+                    _INFLIGHT_CACHE_EVENTS.pop(cache_key, None)
+                    own_ev.set()
             return
 
         # 6. Uncached route fast pass-through with zero-allocation security & CORS header injection

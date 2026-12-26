@@ -244,14 +244,14 @@ def get_analytics_compare_students(
     if not raw_ids:
         return []
 
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
     if not current_user or not isinstance(current_user, User):
         cmp_scope = f"{bind_id}:public"
     elif is_user_global_admin(current_user):
         cmp_scope = f"{bind_id}:global_admin"
     else:
-        cmp_scope = f"{bind_id}:{current_user.id}:{current_user.role}"
+        cmp_scope = f"{bind_id}:{resolve_canonical_cache_scope(db, current_user)}"
     cmp_cache_key = f"compare_students_v2:{cmp_scope}:{','.join(r.lower() for r in raw_ids)}"
     cached_cmp = cache.get(cmp_cache_key)
     if cached_cmp is not None:
@@ -908,12 +908,12 @@ def get_department_comparison(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
     if not current_user or is_user_global_admin(current_user):
-        user_key = f"dept_comp_v4:{bind_id}:global"
+        user_key = f"dept_comp_v5:{bind_id}:global"
     else:
-        user_key = f"dept_comp_v4:{bind_id}:{current_user.id}"
+        user_key = f"dept_comp_v5:{bind_id}:{resolve_canonical_cache_scope(db, current_user)}"
     
     def _compute():
         from backend.constants import is_production_department, get_test_student_exclusion_clauses
@@ -1077,15 +1077,15 @@ def get_data_quality(
     if not hasattr(current_user, "id"):
         current_user = None
 
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
     if not current_user:
         user_scope = f"{bind_id}:public"
     elif is_user_global_admin(current_user):
         user_scope = f"{bind_id}:global_admin"
     else:
-        user_scope = f"{bind_id}:{current_user.id}:{getattr(current_user, 'role', '')}"
-    dq_cache_key = f"analytics_dq_v3:{user_scope}:{college or 'ALL'}:{dept}:{year}:{attendance}:{(search or '').strip().lower()}"
+        user_scope = f"{bind_id}:{resolve_canonical_cache_scope(db, current_user)}"
+    dq_cache_key = f"analytics_dq_v4:{user_scope}:{college or 'ALL'}:{dept}:{year}:{attendance}:{(search or '').strip().lower()}"
     if force_refresh:
         cache.delete(dq_cache_key)
 
@@ -1267,10 +1267,10 @@ def get_performance_chart(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
-    user_scope = f"{bind_id}:global" if (not current_user or is_user_global_admin(current_user)) else f"{bind_id}:{current_user.id}"
-    cache_key = f"perf_chart_v2:{user_scope}:{timeframe}:{department}:{dept_id}:{year_level}:{batch}:{section_id}:{custom_start}:{custom_end}"
+    user_scope = f"{bind_id}:global" if (not current_user or is_user_global_admin(current_user)) else f"{bind_id}:{resolve_canonical_cache_scope(db, current_user)}"
+    cache_key = f"perf_chart_v3:{user_scope}:{timeframe}:{department}:{dept_id}:{year_level}:{batch}:{section_id}:{custom_start}:{custom_end}"
     cached_res = cache.get(cache_key)
     if cached_res:
         return cached_res

@@ -488,10 +488,10 @@ def analyze_session_code_similarity(
     strictly enforcing RBAC student visibility and dept/year/question filters.
     """
     from backend.cache import cache
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
 
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
-    scope_id = f"{bind_id}:global_admin" if is_user_global_admin(current_user) else f"{bind_id}:{getattr(current_user, 'id', 0)}:{getattr(current_user, 'role', '')}"
+    scope_id = f"{bind_id}:global_admin" if is_user_global_admin(current_user) else f"{bind_id}:{resolve_canonical_cache_scope(db, current_user)}"
     cache_key = (
         f"code_sim_v2:{scope_id}:{session_id}:{(dept or 'ALL').upper()}:{(year or 'ALL').upper()}:"
         f"{q_idx}:{(match_type or 'ALL').upper()}:{(lang or 'ALL').upper()}:{(review_filter or 'ALL').upper()}:"

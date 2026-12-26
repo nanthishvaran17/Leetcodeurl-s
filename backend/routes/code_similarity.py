@@ -203,12 +203,12 @@ def download_code_similarity_pdf(
 ):
     """Downloads an official bordered institutional PDF with College Logo, Dept Name, and Page X of Y."""
     import json as _ujson
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     from backend.services.pregenerated_report_service import get_or_build_report_bytes_singleflight
 
     _enforce_page_access(db, current_user)
     gen_by = _resolve_generated_by(db, current_user)
-    scope_id = "global_admin" if is_user_global_admin(current_user) else f"u_{getattr(current_user, 'id', 0)}_{getattr(current_user, 'role', '')}"
+    scope_id = "global_admin" if is_user_global_admin(current_user) else f"{resolve_canonical_cache_scope(db, current_user)}_{getattr(current_user, 'role', '')}"
     sf_key = (
         f"csim:pdf:{scope_id}:{session_id}:{dept}:{year}:{q_idx}:{match_type}:{lang}:"
         f"{review_filter}:{(search or '').strip().lower()}:{min_similarity}:{only_repeated}:{gen_by}"
@@ -267,12 +267,12 @@ def download_code_similarity_excel(
 ):
     """Downloads a categorized Excel workbook with 90-100%, 80-90%, and verbatim evidence sheets."""
     import json as _ujson
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     from backend.services.pregenerated_report_service import get_or_build_report_bytes_singleflight
 
     _enforce_page_access(db, current_user)
     gen_by = _resolve_generated_by(db, current_user)
-    scope_id = "global_admin" if is_user_global_admin(current_user) else f"u_{getattr(current_user, 'id', 0)}_{getattr(current_user, 'role', '')}"
+    scope_id = "global_admin" if is_user_global_admin(current_user) else f"{resolve_canonical_cache_scope(db, current_user)}_{getattr(current_user, 'role', '')}"
     sf_key = (
         f"csim:xlsx:{scope_id}:{session_id}:{dept}:{year}:{q_idx}:{match_type}:{lang}:"
         f"{review_filter}:{(search or '').strip().lower()}:{min_similarity}:{only_repeated}:{gen_by}"

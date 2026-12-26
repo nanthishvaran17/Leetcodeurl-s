@@ -347,6 +347,83 @@ def _record_user_login(db: Session, user: User, request: Optional[Request] = Non
         logger.warning(f"[AUTH_LOGIN_RECORD_FAIL] Could not update last_login: {e}")
 
 
+import queue as _audit_queue
+
+_LOGIN_AUDIT_QUEUE: "_audit_queue.Queue[dict]" = _audit_queue.Queue(maxsize=10000)
+_LOGIN_AUDIT_THREAD_STARTED = False
+_LOGIN_AUDIT_INIT_LOCK = _auth_threading.Lock()
+
+
+def _drain_login_audit_worker() -> None:
+    """Single background daemon thread draining login audit & bcrypt rehash items without SQLite lock storms."""
+    from types import SimpleNamespace
+    from backend.database import SessionLocal, commit_with_retry
+    from backend.services.audit_service import log_admin_action
+
+    while True:
+        item = _LOGIN_AUDIT_QUEUE.get()
+        batch = [item]
+        try:
+            while len(batch) < 50:
+                batch.append(_LOGIN_AUDIT_QUEUE.get_nowait())
+        except _audit_queue.Empty:
+            pass
+
+        bg_db = SessionLocal()
+        try:
+            for entry in batch:
+                upgrade_pw = entry.get("upgrade_password_plain")
+                uid = entry["user_id"]
+                if upgrade_pw:
+                    try:
+                        u_rec = bg_db.query(User).filter(User.id == uid).first()
+                        if u_rec:
+                            setattr(u_rec, "hashed_password", get_password_hash(upgrade_pw))
+                            commit_with_retry(bg_db)
+                    except Exception:
+                        try:
+                            bg_db.rollback()
+                        except Exception:
+                            pass
+
+                actor = SimpleNamespace(
+                    id=uid,
+                    username=entry["username"],
+                    email=entry["email"],
+                    role=entry["role"],
+                )
+                sid = entry.get("session_id")
+                metadata = {"session_id": sid} if sid else {}
+                event_id = f"evt_login_{sid}" if sid else None
+                try:
+                    log_admin_action(
+                        bg_db,
+                        action="ADMIN_LOGIN",
+                        action_type="SECURITY",
+                        description=f"Admin {entry['username']} ({entry['email']}) logged in successfully with role {entry['role']}",
+                        current_user=actor,
+                        target_type="User",
+                        target_id=str(uid),
+                        metadata_json=metadata,
+                        event_id=event_id,
+                        ip_address=entry.get("client_ip"),
+                        user_agent=entry.get("user_agent"),
+                    )
+                except Exception as _ae:
+                    try:
+                        bg_db.rollback()
+                    except Exception:
+                        pass
+                    logger.warning(f"[AUDIT_LOG_SKIP] Could not write queued login audit log: {_ae}")
+        finally:
+            try:
+                bg_db.close()
+            except Exception:
+                pass
+            for _ in batch:
+                _LOGIN_AUDIT_QUEUE.task_done()
+
+
 def _bg_finalize_login_side_effects(
     user_id: int,
     username: str,
@@ -357,62 +434,31 @@ def _bg_finalize_login_side_effects(
     user_agent: Optional[str],
     upgrade_password_plain: Optional[str] = None,
 ) -> None:
-    """Persist ADMIN_LOGIN audit entry, cache invalidation & non-blocking bcrypt cost tuning outside the login critical path."""
+    """Enqueue ADMIN_LOGIN audit entry & non-blocking bcrypt cost tuning cleanly outside the login critical path."""
+    global _LOGIN_AUDIT_THREAD_STARTED
     try:
         cache.invalidate_tag("staff_list")
     except Exception:
         pass
-    from types import SimpleNamespace
-    from backend.database import SessionLocal, commit_with_retry
-    from backend.services.audit_service import log_admin_action
-
-    bg_db = SessionLocal()
+    if not _LOGIN_AUDIT_THREAD_STARTED:
+        with _LOGIN_AUDIT_INIT_LOCK:
+            if not _LOGIN_AUDIT_THREAD_STARTED:
+                t = _auth_threading.Thread(target=_drain_login_audit_worker, daemon=True, name="login-audit-writer")
+                t.start()
+                _LOGIN_AUDIT_THREAD_STARTED = True
     try:
-        if upgrade_password_plain:
-            try:
-                u_rec = bg_db.query(User).filter(User.id == user_id).first()
-                if u_rec:
-                    setattr(u_rec, "hashed_password", get_password_hash(upgrade_password_plain))
-                    commit_with_retry(bg_db)
-            except Exception:
-                try:
-                    bg_db.rollback()
-                except Exception:
-                    pass
-
-        actor = SimpleNamespace(id=user_id, username=username, email=email, role=role)
-        metadata = {"session_id": session_id} if session_id else {}
-        event_id = f"evt_login_{session_id}" if session_id else None
-        for _audit_attempt in range(3):
-            try:
-                log_admin_action(
-                    bg_db,
-                    action="ADMIN_LOGIN",
-                    action_type="SECURITY",
-                    description=f"Admin {username} ({email}) logged in successfully with role {role}",
-                    current_user=actor,
-                    target_type="User",
-                    target_id=str(user_id),
-                    metadata_json=metadata,
-                    event_id=event_id,
-                    ip_address=client_ip,
-                    user_agent=user_agent,
-                )
-                break
-            except Exception:
-                try:
-                    bg_db.rollback()
-                except Exception:
-                    pass
-                time.sleep(0.05 * (_audit_attempt + 1))
-    except Exception as e:
-        try:
-            bg_db.rollback()
-        except Exception:
-            pass
-        logger.warning(f"[AUDIT_LOG_SKIP] Could not write background login audit log: {e}")
-    finally:
-        bg_db.close()
+        _LOGIN_AUDIT_QUEUE.put_nowait({
+            "user_id": user_id,
+            "username": username,
+            "email": email,
+            "role": role,
+            "session_id": session_id,
+            "client_ip": client_ip,
+            "user_agent": user_agent,
+            "upgrade_password_plain": upgrade_password_plain,
+        })
+    except _audit_queue.Full:
+        logger.warning("[AUDIT_LOG_SKIP] Login audit queue full during extreme traffic burst.")
 
 
 def uuid_hex_short() -> str:

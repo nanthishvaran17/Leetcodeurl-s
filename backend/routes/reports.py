@@ -2774,7 +2774,7 @@ def _resolve_universal_download_cache_key(
     db: Session,
     current_user: Any,
 ) -> str:
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     from backend.services.data_version_service import get_current_data_version
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
     if not current_user:
@@ -2782,7 +2782,7 @@ def _resolve_universal_download_cache_key(
     elif is_user_global_admin(current_user):
         scope_part = "global_admin"
     else:
-        scope_part = f"u_{getattr(current_user, 'id', 0)}_{getattr(current_user, 'role', '')}"
+        scope_part = f"{resolve_canonical_cache_scope(db, current_user)}_{getattr(current_user, 'role', '')}"
     dv = get_current_data_version(db)
     return (
         f"univ:{fmt}:{bind_id}:{scope_part}:{dv}:{report_id}:{eff_dept}:{eff_year}:"

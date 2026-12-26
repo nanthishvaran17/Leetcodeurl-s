@@ -525,7 +525,7 @@ def _resolve_session(session_id_or_slug: Any, db: Session) -> Optional[WeeklySes
     return None
 
 def _get_fast_contest_summary(session: WeeklySession, db: Session, current_user: Optional[User] = None) -> Dict[str, Any]:
-    from backend.services.authorization_service import get_authorized_student_ids, is_user_global_admin
+    from backend.services.authorization_service import get_authorized_student_ids, is_user_global_admin, resolve_canonical_cache_scope
     from backend.services.canonical_contest_engine import build_canonical_contest_dataset
 
     sess_id = session.id
@@ -535,8 +535,8 @@ def _get_fast_contest_summary(session: WeeklySession, db: Session, current_user:
     elif is_user_global_admin(current_user):
         user_key = f"{bind_id}:global_admin"
     else:
-        user_key = f"{bind_id}:{current_user.id}:{current_user.role}"
-    cache_key = f"contest_summary_v9_{sess_id}_{user_key}"
+        user_key = f"{bind_id}:{resolve_canonical_cache_scope(db, current_user)}"
+    cache_key = f"contest_summary_v10_{sess_id}_{user_key}"
 
     now_ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
     summary_ttl = 120 if session.status == "FINALIZED" else 15
@@ -2984,9 +2984,10 @@ def get_post_930_solvers(
     section_str = section.strip().upper() if (section and isinstance(section, str)) else None
     search_str = search.strip().lower() if (search and isinstance(search, str)) else None
 
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
-    scope_tag = "global" if (not user or is_user_global_admin(user)) else f"u_{user.id}"
-    post930_cache_key = f"post930_v1:{bind_id}:{scope_tag}:{session_date}:{dept_str}:{year_str}:{section_str}:{min_post_window_solves}:{sort_by}:{search_str}:{student_id}"
+    scope_tag = "global" if (not user or is_user_global_admin(user)) else resolve_canonical_cache_scope(db, user)
+    post930_cache_key = f"post930_v2:{bind_id}:{scope_tag}:{session_date}:{dept_str}:{year_str}:{section_str}:{min_post_window_solves}:{sort_by}:{search_str}:{student_id}"
     cached_post930 = cache.get(post930_cache_key)
     if cached_post930 is not None:
         return cached_post930

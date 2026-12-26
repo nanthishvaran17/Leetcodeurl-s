@@ -38,14 +38,14 @@ def get_dashboard_summary(db: Session = Depends(get_db), current_user = Depends(
 def _get_dashboard_summary_impl(db: Session, current_user):
     from sqlalchemy import func, case, and_, or_
     from backend.constants import is_production_department, get_test_student_exclusion_clauses
-    from backend.services.authorization_service import is_user_global_admin, resolve_user_report_department_scope
+    from backend.services.authorization_service import is_user_global_admin, resolve_user_report_department_scope, resolve_canonical_cache_scope
 
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
     if not current_user or is_user_global_admin(current_user):
-        cache_key = f"dashboard_summary_v3:{bind_id}:global"
+        cache_key = f"dashboard_summary_v4:{bind_id}:global"
     else:
-        role_clean = (getattr(current_user, "override_role", None) or getattr(current_user, "role", None) or "public").strip().lower()
-        cache_key = f"dashboard_summary_v3:{bind_id}:{current_user.id}:{role_clean}"
+        c_scope = resolve_canonical_cache_scope(db, current_user)
+        cache_key = f"dashboard_summary_v4:{bind_id}:{c_scope}"
     cached = cache.get(cache_key)
     if cached:
         return cached

@@ -787,3 +787,52 @@ def get_department_faculty_counts_map(
             dept_user_sets.setdefault(did, set()).add(u.id)
 
     return {did: len(uids) for did, uids in dept_user_sets.items()}
+
+
+def resolve_canonical_cache_scope(db: Session, user: Optional[User]) -> str:
+    """
+    Resolves a RBAC-identical cache scope identifier for the user.
+    - Global admins share `global_admin`.
+    - Faculty/Staff with custom mentee assignments stay strictly isolated as `u_{id}_mentees`.
+    - Department-scoped HOD/Staff/Coordinators without custom mentees share `dept_{sorted_ids}`
+      since they view the exact same student subset, preventing 100x duplicate computation.
+    - Students stay strictly isolated as `u_{id}_student`.
+    """
+    if not user:
+        return "public"
+    if getattr(user, "is_active", True) is False:
+        return f"u_{getattr(user, 'id', 0)}_inactive"
+    if is_user_global_admin(user):
+        return "global_admin"
+
+    u_id = getattr(user, "id", None)
+    role = _normalize_role(user)
+    if not u_id:
+        return "public"
+
+    from backend.cache import cache
+    try:
+        bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    except Exception:
+        bind_id = 0
+
+    c_key = f"canon_scope_v1:{bind_id}:{u_id}:{role}:{getattr(user, 'department_id', None)}"
+
+    def _compute_scope() -> str:
+        if role in _STAFF_ROLES:
+            assigned_ids = faculty_assignment_service.get_faculty_assigned_student_ids(db, int(u_id))
+            if assigned_ids:
+                return f"u_{int(u_id)}_mentees"
+        dept_ids = get_hod_authorized_department_ids(db, user)
+        if dept_ids:
+            return f"dept_{'_'.join(map(str, sorted(set(int(d) for d in dept_ids))))}"
+        if role == "student":
+            return f"u_{int(u_id)}_student"
+        return f"u_{int(u_id)}_empty"
+
+    return cache.get_or_compute(
+        c_key,
+        _compute_scope,
+        ttl_seconds=45,
+        tags=[f"user_auth_{int(u_id)}", "departments", "faculty_assignments", "students"],
+    )

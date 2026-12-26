@@ -207,14 +207,14 @@ def build_canonical_contest_dataset(
     if not session_obj:
         raise ValueError(f"Contest Session ID {session_id} not found in database.")
 
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
     if not current_user:
         user_scope = f"{bind_id}:public"
     elif is_user_global_admin(current_user):
         user_scope = f"{bind_id}:global_admin"
     else:
-        user_scope = f"{bind_id}:{current_user.id}:{current_user.role}"
+        user_scope = f"{bind_id}:{resolve_canonical_cache_scope(db, current_user)}"
     base_cache_key = f"canonical_contest_v2_{session_obj.id}_ALL_ALL_ALL_{user_scope}"
     
     # Context-aware TTLs: 15s during live, 300s post-finalization

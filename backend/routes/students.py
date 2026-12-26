@@ -87,14 +87,14 @@ async def _get_leaderboard_fast_payload(
     bind_id = id(request_db.get_bind()) if hasattr(request_db, "get_bind") else 0
     _user_pk = getattr(current_user, "id", None) if current_user else None
     _user_model = type(current_user) if current_user else None
-    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.authorization_service import is_user_global_admin, resolve_canonical_cache_scope
     if not current_user:
         user_scope = f"{bind_id}:public"
     elif is_user_global_admin(current_user):
         user_scope = f"{bind_id}:global_admin"
     else:
-        user_scope = f"{bind_id}:{current_user.id}:{current_user.role}"
-    cache_key = f"leaderboard_fast_v7:{user_scope}:{dept_id}:{year_level}:{limit}"
+        user_scope = f"{bind_id}:{resolve_canonical_cache_scope(request_db, current_user)}"
+    cache_key = f"leaderboard_fast_v8:{user_scope}:{dept_id}:{year_level}:{limit}"
 
     from backend.database import engine as _prod_engine
     if request_db is not None and request_db.get_bind() is _prod_engine:
