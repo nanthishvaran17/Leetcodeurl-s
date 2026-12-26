@@ -141,7 +141,7 @@ Every student submission is audited through four progressive checks and never ze
 | Layer | Technologies |
 |:---|:---|
 | **Frontend & Mobile** | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, Recharts, Framer Motion, Capacitor 7 (Android), Electron |
-| **Backend** | FastAPI, Python 3.12+, SQLAlchemy 2.0, APScheduler, Pydantic v2, `orjson` |
+| **Backend** | FastAPI, Python 3.11+, SQLAlchemy 2.0, APScheduler, Pydantic v2, `orjson` |
 | **Database & Realtime** | PostgreSQL 16 (Production) / SQLite WAL (Local Dev), RAM Response Cache, WebSockets |
 | **Auth & Notifications** | JWT + WebAuthn Passkeys + TOTP 2FA, Android Credential Manager, Firebase FCM &amp; Firestore, Email Relay |
 | **Exports & Infra** | OpenPyXL (15-Sheet XLSX), ReportLab (HMAC PDF), Docker Compose, Nginx, GitHub Actions |
@@ -153,7 +153,7 @@ Dependencies are pinned in [`requirements.txt`](requirements.txt) and [`frontend
 ## Quick Start
 
 ### Prerequisites
-Python 3.10+ · Node.js 18+ · Git
+Python 3.11+ · Node.js 18+ · Git
 
 ```bash
 git clone https://github.com/nanthishvaran17/Leetcodeurl-s.git
@@ -208,7 +208,7 @@ docker compose up --build -d
 | **Android APK (`v4.9.5`)** | Signed `Build 139` (`16.05 MB`, SDK 36) | [releases/android/](releases/android/) · [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) |
 | **Changelog** | Version history &amp; Build 139 notes | [CHANGELOG.md](CHANGELOG.md) |
 | **Security & Privacy** | Zero-trust SLAs, Privacy Policy &amp; Terms | [SECURITY.md](SECURITY.md) · [Privacy](https://nandha-leetcode.duckdns.org/privacy) · [Terms](https://nandha-leetcode.duckdns.org/terms) |
-| **Governance & License** | Contributing, Code of Conduct, Support, Citation | [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SUPPORT.md](SUPPORT.md) · [LICENSE](LICENSE) |
+| **Governance & License** | Contributing, Code of Conduct, Support, Citation | [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SUPPORT.md](SUPPORT.md) · [CITATION.cff](CITATION.cff) · [LICENSE](LICENSE) |
 
 ---
 
@@ -229,3 +229,11 @@ docker compose up --build -d
   Check [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases) for Windows installers (`v4.7.3`) and signed Android APKs/AABs (`v4.9.5`).
 
 </details>
+
+---
+
+<div align="center">
+
+<sub>Built by <b><a href="https://github.com/nanthishvaran17">Nanthish</a></b> &nbsp;·&nbsp; Nandha Engineering College (Autonomous), Erode &nbsp;·&nbsp; Open Source under <a href="LICENSE">MIT License</a></sub>
+
+</div>
