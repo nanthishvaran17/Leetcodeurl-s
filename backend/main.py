@@ -1688,6 +1688,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 from backend.csrf_middleware import check_csrf_violation
+from backend.middleware.edge_waf import evaluate_edge_waf
 from backend.middleware.performance_profiler import record_cache_hit, record_cache_miss
 
 # In-memory sliding-window request rate limiter per client IP (campus NAT & 10k-burst safe)
@@ -1732,6 +1733,23 @@ class UnifiedFastAPIGateway:
         path = scope.get("path", "")
         hdrs = {k.lower().decode("latin1"): v.decode("latin1") for k, v in scope.get("headers", ())}
 
+        from backend.security import extract_client_ip_from_headers
+        client_tuple = scope.get("client")
+        client_ip, _ = extract_client_ip_from_headers(
+            hdrs,
+            client_tuple[0] if client_tuple else None,
+        )
+
+        # 0. Edge WAF: Block malicious bots, scanner probes, dotfiles (.env/.git), and restricted files
+        qs_raw = scope.get("query_string", b"").decode("latin1")
+        waf_hit = evaluate_edge_waf(method, path, qs_raw, hdrs, client_ip)
+        if waf_hit is not None:
+            import json as _json_waf
+            waf_status, waf_reason = waf_hit
+            waf_bytes = _json_waf.dumps({"detail": waf_reason}).encode("utf-8")
+            await _send_json_asgi(send, waf_status, waf_bytes, path, hdrs)
+            return
+
         # 1. Request size guard (10MB)
         content_len_raw = hdrs.get("content-length")
         if content_len_raw:
@@ -1749,13 +1767,6 @@ class UnifiedFastAPIGateway:
             or path.endswith(_STATIC_ASSET_EXTS)
             or hdrs.get("upgrade", "").lower() == "websocket"
         ):
-            from backend.security import extract_client_ip_from_headers
-            client_tuple = scope.get("client")
-            client_ip, _ = extract_client_ip_from_headers(
-                hdrs,
-                client_tuple[0] if client_tuple else None,
-            )
-
             now_rl = time.time()
             one_min_ago = now_rl - 60
             if now_rl - _LAST_RATE_CLEANUP > 60:

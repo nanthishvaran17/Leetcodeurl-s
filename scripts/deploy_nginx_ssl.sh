@@ -1,12 +1,30 @@
 #!/bin/bash
 set -e
 
-echo "=== Nandha LeetCode Tracker - Nginx & SSL Auto-Deployer ==="
+echo "=== Nandha LeetCode Tracker - Nginx, SSL & Edge WAF Auto-Deployer ==="
 
-# 1. Clean up conflicting conf.d files
+# 1. Clean up conflicting conf.d files and install HTTP-level WAF & Rate-Limit zones
 sudo rm -f /etc/nginx/conf.d/*.conf
 
-# 2. Write clean Nginx site configuration
+sudo tee /etc/nginx/conf.d/00-leetcode-waf.conf > /dev/null << 'EOF'
+# Per-IP Rate & Connection Limits (DDoS / Brute-Force / Bot Flood Guard)
+limit_req_zone $binary_remote_addr zone=leetcode_api_rl:10m rate=40r/s;
+limit_req_zone $binary_remote_addr zone=leetcode_auth_rl:10m rate=12r/m;
+limit_conn_zone $binary_remote_addr zone=leetcode_ip_conn:10m;
+limit_req_status 429;
+limit_conn_status 429;
+
+# Hide Nginx version
+server_tokens off;
+
+# Malicious vulnerability scanner & exploit bot detection
+map $http_user_agent $is_malicious_bot {
+    default 0;
+    ~*(?:sqlmap|nikto|nuclei|masscan|zgrab|nmap|acunetix|nessus|openvas|gobuster|dirbuster|feroxbuster|ffuf|wpscan|w3af|havij|skipfish|httrack|netsparker|appscan|webinspect|jaeles|subfinder|amass|censysinspect|shodan|libwww-perl|zmeu|morfeus|whatweb) 1;
+}
+EOF
+
+# 2. Write hardened Nginx site configuration with File & Bot Firewall rules
 sudo tee /etc/nginx/sites-available/default > /dev/null << 'EOF'
 upstream leetcode_backend {
     server 127.0.0.1:8000;
@@ -17,11 +35,21 @@ upstream leetcode_backend {
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
-    server_name nandha-leetcode.duckdns.org nandha-leetcode.duckdns.org _;
+    server_name nandha-leetcode.duckdns.org _;
 
-    # Allow Let's Encrypt renewal challenges
-    location /.well-known/acme-challenge/ {
+    if ($is_malicious_bot) {
+        return 403;
+    }
+
+    # Block dotfile/config/exploit probes before HTTPS redirect (except ACME challenge)
+    location ^~ /.well-known/acme-challenge/ {
         root /var/www/leetcode-tracker/frontend/dist;
+    }
+    location ~ /\.(?!well-known) {
+        return 403;
+    }
+    location ~* ^/(?:wp-admin|wp-login|wp-content|wp-includes|wordpress|phpmyadmin|pma|adminer|cgi-bin|xmlrpc\.php|actuator|vendor/phpunit|_profiler|server-status|backend|data|logs|scripts|nginx|deploy)(?:/|$) {
+        return 403;
     }
 
     location / {
@@ -29,7 +57,7 @@ server {
     }
 }
 
-# 2. Secure HTTPS Server (Port 443 with HTTP/2)
+# 2. Secure HTTPS Server (Port 443 with HTTP/2 + Edge WAF)
 server {
     listen 443 ssl default_server;
     listen [::]:443 ssl default_server;
@@ -47,12 +75,32 @@ server {
     ssl_session_cache shared:SSL:10m;
     ssl_session_timeout 1d;
 
+    # Connection cap & timeouts (Slowloris / bot flood protection)
+    limit_conn leetcode_ip_conn 80;
+    client_body_timeout 15s;
+    client_header_timeout 15s;
+    send_timeout 30s;
+    client_max_body_size 25M;
+
     # Security Headers (Best Practices 100/100)
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Cross-Origin-Opener-Policy "same-origin-allow-popups" always;
+
+    # Drop scanner/exploit bots & forbidden HTTP methods at Nginx edge
+    if ($is_malicious_bot) {
+        return 403;
+    }
+    if ($request_method !~ ^(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)$) {
+        return 405;
+    }
+
+    # Block path traversal or null-byte smuggling
+    if ($request_uri ~* "(?:\.\./|\.\.\\|%2e%2e|%252e|%00|/etc/passwd|/proc/self|union.*select)") {
+        return 403;
+    }
 
     # Gzip Compression (Reduces CSS/JS/JSON transfer size by ~80%)
     gzip on;
@@ -67,6 +115,33 @@ server {
     open_file_cache_valid 30s;
     open_file_cache_min_uses 2;
     open_file_cache_errors on;
+
+    # ── Firewall Layer: Block Sensitive Dotfiles, Source, DBs, Backups & CMS Exploits ──
+    location ^~ /.well-known/ {
+        default_type application/json;
+        add_header Cache-Control "public, max-age=3600";
+        try_files $uri =404;
+    }
+
+    location ~ /\.(?!well-known) {
+        access_log /var/log/nginx/waf_blocked.log;
+        return 403;
+    }
+
+    location ~* ^/(?:wp-admin|wp-login|wp-content|wp-includes|wordpress|phpmyadmin|pma|adminer|cgi-bin|xmlrpc\.php|actuator|vendor/phpunit|eval-stdin\.php|_profiler|telescope|shell|cmd|solr|hudson|jenkins|server-status|server-info|backend|data|logs|scripts|nginx|deploy)(?:/|$) {
+        access_log /var/log/nginx/waf_blocked.log;
+        return 403;
+    }
+
+    location ~* /(?:serviceAccountKey\.json|firebase-key\.json|requirements\.txt|pyproject\.toml|docker-compose(?:\.prod)?\.ya?ml|Dockerfile|alembic\.ini|scheduler\.lock|package(?:-lock)?\.json|tsconfig\.json|vite\.config\.ts|id_rsa|id_ed25519)$ {
+        access_log /var/log/nginx/waf_blocked.log;
+        return 403;
+    }
+
+    location ~* \.(?:env|sql|sqlite|sqlite3|db|db-wal|db-shm|bak|old|orig|swp|swo|log|py|pyc|pyo|sh|bat|ps1|pem|key|crt|jks|keystore|pfx|p12|php|phtml|asp|aspx|jsp|cgi|pl|ya?ml|toml|ini|conf)$ {
+        access_log /var/log/nginx/waf_blocked.log;
+        return 403;
+    }
 
     # Static Assets Long-Term 1-Year Immutable Cache (0ms Reloads)
     location ~* \.(?:css|js|webp|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
@@ -83,14 +158,24 @@ server {
         try_files /ai-catalog.json =404;
     }
 
-    location ^~ /.well-known/ {
-        default_type application/ai-catalog+json;
-        add_header Cache-Control "public, max-age=3600";
-        try_files $uri =404;
+    # Strict Brute-Force Rate Limiting on Login / OTP endpoints
+    location ~ ^/api/auth/(?:login|send-otp|resend-otp|request-otp|verify-otp|admin/) {
+        limit_req zone=leetcode_auth_rl burst=12 nodelay;
+        proxy_pass http://leetcode_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 30s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
     }
 
-    # Backend API Reverse Proxy (persistent keepalive pool -> zero TCP handshake overhead)
+    # Backend API Reverse Proxy (persistent keepalive pool + per-IP rate cap)
     location /api/ {
+        limit_req zone=leetcode_api_rl burst=80 nodelay;
         proxy_pass http://leetcode_backend;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
@@ -114,6 +199,9 @@ server {
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "Upgrade";
         proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
     }
 
     # SPA Client Routing (ETag 304 revalidation — instant loads on repeat visits)
@@ -138,6 +226,6 @@ sudo systemctl restart leetcode-tracker
 
 echo ""
 echo "=========================================================="
-echo " SUCCESS! Website is now fully live on HTTPS & HTTP/2!"
+echo " SUCCESS! Website + Edge WAF Firewall is now live!"
 echo " Visit: https://nandha-leetcode.duckdns.org"
 echo "=========================================================="
