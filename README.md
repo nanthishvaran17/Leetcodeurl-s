@@ -1,14 +1,37 @@
 <div align="center">
 
-<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v12.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Autonomous Contest Intelligence · Forensic Verification · Code Similarity Audit · Faculty Mentorship" width="100%" /></a>
+<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/nec_crest_pair.svg" alt="Nandha Engineering College (Autonomous) — 25 Years Crest" width="144" /></a>
+
+<h1>Nandha LeetCode Tracker</h1>
+
+<p><strong>Institutional LeetCode contest verification, AST code similarity forensics, and role-scoped faculty mentorship.</strong><br/><sub>Nandha Engineering College (Autonomous), Erode &nbsp;·&nbsp; NAAC 'A+' Grade &nbsp;·&nbsp; AICTE Approved &nbsp;·&nbsp; Anna University Affiliated</sub></p>
+
+<p>
+  <a href="https://nandha-leetcode.duckdns.org"><strong>Live Portal</strong></a>
+  &nbsp;·&nbsp;
+  <a href="releases/android/nandha-leetcode.apk"><strong>Android APK (v4.9.5 · Build 139)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md"><strong>Changelog</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#level-1-to-level-4-verification-matrix"><strong>Verification Matrix</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#quick-start--local-development"><strong>Quick Start</strong></a>
+  &nbsp;·&nbsp;
+  <a href="SECURITY.md"><strong>Security</strong></a>
+</p>
+
+<p>
+  <a href="CHANGELOG.md"><img src="docs/assets/badges/badge_release.svg" alt="Release v4.9.5 (Build 139)" /></a>
+  <a href="releases/android/"><img src="docs/assets/badges/badge_apk.svg" alt="Android APK 16.05 MB SDK 36" /></a>
+  <img src="docs/assets/badges/badge_scale.svg" alt="1,500+ Active Students" />
+  <img src="docs/assets/badges/badge_stack.svg" alt="FastAPI React 18 TypeScript" />
+  <a href="SECURITY.md"><img src="docs/assets/badges/badge_security.svg" alt="Zero-Trust RBAC" /></a>
+  <a href="LICENSE"><img src="docs/assets/badges/badge_license.svg" alt="MIT License" /></a>
+</p>
 
 <br/>
 
-<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v9.svg" alt="Open Live Portal" width="212" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v9.svg" alt="Android APK v4.9.5 (Build 139)" width="212" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v9.svg" alt="Release v4.9.5 (Build 139)" width="212" /></a>&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v9.svg" alt="Verification Matrix" width="212" /></a></p>
-
-<p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security_v5.svg" alt="Zero-Trust Security" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license_v5.svg" alt="MIT License" /></a> <img src="docs/assets/badges/pill_python_v5.svg" alt="Python 3.12+" /> <img src="docs/assets/badges/pill_fastapi_v5.svg" alt="FastAPI ASGI" /> <img src="docs/assets/badges/pill_react_v5.svg" alt="React 18 · TS" /> <img src="docs/assets/badges/pill_capacitor_v5.svg" alt="Capacitor 7 · SDK 36" /> <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart_v5.svg" alt="Quick Start" /></a></p>
-
-<p align="center"><sub><b>Portal:</b> <a href="https://nandha-leetcode.duckdns.org">nandha-leetcode.duckdns.org</a> &nbsp;·&nbsp; <b>Release:</b> v4.9.5 (Build 139 · 16.05 MB) &nbsp;·&nbsp; <b>Target:</b> Android SDK 36 &nbsp;·&nbsp; <b>Scale:</b> 1,500+ Students</sub></p>
+<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/platform_hero.png" alt="Nandha LeetCode Tracker — Executive Analytics Command Center" width="100%" /></a>
 
 </div>
 

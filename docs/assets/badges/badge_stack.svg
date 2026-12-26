@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="171" height="20" role="img" aria-label="stack: FastAPI · React 18">
+  <title>stack: FastAPI · React 18</title>
+  <clipPath id="r"><rect width="171" height="20" rx="3" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="44" height="20" fill="#24292F"/>
+    <rect x="44" width="127" height="20" fill="#4B5563"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana, Geneva, DejaVu Sans, sans-serif" font-size="10.2">
+    <text x="22.0" y="13.8" fill="#FFFFFF">stack</text>
+    <text x="107.6" y="13.8" fill="#FFFFFF" font-weight="600">FastAPI · React 18</text>
+  </g>
+</svg>

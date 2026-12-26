@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="114" height="20" role="img" aria-label="students: 1,500+">
+  <title>students: 1,500+</title>
+  <clipPath id="r"><rect width="114" height="20" rx="3" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="63" height="20" fill="#24292F"/>
+    <rect x="63" width="50" height="20" fill="#0969DA"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana, Geneva, DejaVu Sans, sans-serif" font-size="10.2">
+    <text x="31.6" y="13.8" fill="#FFFFFF">students</text>
+    <text x="88.4" y="13.8" fill="#FFFFFF" font-weight="600">1,500+</text>
+  </g>
+</svg>
