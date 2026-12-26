@@ -234,7 +234,7 @@ docker compose up --build -d
 
 <div align="center">
 
-<p>Built with ❤️ by <b><a href="https://github.com/nanthishvaran17">Mr. Nanthish</a></b></p>
+<p>Built with ❤️ by <b><a href="https://github.com/nanthishvaran17">Mr. S. Nanthish</a></b></p>
 <sub>Nandha Engineering College (Autonomous), Erode &nbsp;·&nbsp; Open Source under <a href="LICENSE">MIT License</a></sub>
 
 </div>
