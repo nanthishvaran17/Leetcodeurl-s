@@ -272,7 +272,7 @@ def get_db_session():
             pass
 
 
-def commit_with_retry(db, max_retries: int = 5, base_delay: float = 0.08) -> None:
+def commit_with_retry(db, max_retries: int = 8, base_delay: float = 0.015) -> None:
     """Commits a SQLAlchemy session with short jittered backoff on transient SQLite lock/PG errors."""
     import time
     import random
@@ -284,7 +284,7 @@ def commit_with_retry(db, max_retries: int = 5, base_delay: float = 0.08) -> Non
             msg = str(exc).lower()
             is_transient = any(k in msg for k in ("locked", "busy", "deadlock", "timeout", "connection"))
             if is_transient and attempt < max_retries - 1:
-                time.sleep(base_delay * (2 ** attempt) + random.uniform(0.01, 0.05))
+                time.sleep(min(0.25, base_delay * (1.6 ** attempt)) + random.uniform(0.003, 0.015))
                 continue
             raise
 

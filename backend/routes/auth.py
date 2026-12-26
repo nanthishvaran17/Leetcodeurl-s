@@ -300,8 +300,10 @@ def create_server_admin_session(db: Session, user: User, request: Request, respo
 
     try:
         from backend.main import register_gateway_session
+        from backend.services.authorization_service import resolve_canonical_cache_scope
         eff_r = str(getattr(user, "override_role", None) or getattr(user, "role", None) or "")
-        register_gateway_session(s_id, int(user.id), eff_r, session_token_hash=t_hash)
+        d_scope = resolve_canonical_cache_scope(db, user)
+        register_gateway_session(s_id, int(user.id), eff_r, session_token_hash=t_hash, data_scope=d_scope)
     except Exception:
         pass
 
@@ -355,22 +357,26 @@ _LOGIN_AUDIT_INIT_LOCK = _auth_threading.Lock()
 
 
 def _drain_login_audit_worker() -> None:
-    """Single background daemon thread draining login audit & bcrypt rehash items without SQLite lock storms."""
+    """Single background daemon thread draining login audit & bcrypt rehash items in batched SQL commits."""
     from types import SimpleNamespace
     from backend.database import SessionLocal, commit_with_retry
-    from backend.services.audit_service import log_admin_action
+    from backend.models import AdminAuditLog
+    from backend.services.audit_service import generate_audit_id
 
     while True:
         item = _LOGIN_AUDIT_QUEUE.get()
         batch = [item]
         try:
-            while len(batch) < 50:
+            while len(batch) < 100:
                 batch.append(_LOGIN_AUDIT_QUEUE.get_nowait())
         except _audit_queue.Empty:
             pass
 
         bg_db = SessionLocal()
         try:
+            audit_rows = []
+            seen_ids = set()
+            now_utc = datetime.datetime.now(datetime.timezone.utc)
             for entry in batch:
                 upgrade_pw = entry.get("upgrade_password_plain")
                 uid = entry["user_id"]
@@ -379,42 +385,72 @@ def _drain_login_audit_worker() -> None:
                         u_rec = bg_db.query(User).filter(User.id == uid).first()
                         if u_rec:
                             setattr(u_rec, "hashed_password", get_password_hash(upgrade_pw))
-                            commit_with_retry(bg_db)
-                    except Exception:
-                        try:
-                            bg_db.rollback()
-                        except Exception:
-                            pass
-
-                actor = SimpleNamespace(
-                    id=uid,
-                    username=entry["username"],
-                    email=entry["email"],
-                    role=entry["role"],
-                )
-                sid = entry.get("session_id")
-                metadata = {"session_id": sid} if sid else {}
-                event_id = f"evt_login_{sid}" if sid else None
-                try:
-                    log_admin_action(
-                        bg_db,
-                        action="ADMIN_LOGIN",
-                        action_type="SECURITY",
-                        description=f"Admin {entry['username']} ({entry['email']}) logged in successfully with role {entry['role']}",
-                        current_user=actor,
-                        target_type="User",
-                        target_id=str(uid),
-                        metadata_json=metadata,
-                        event_id=event_id,
-                        ip_address=entry.get("client_ip"),
-                        user_agent=entry.get("user_agent"),
-                    )
-                except Exception as _ae:
-                    try:
-                        bg_db.rollback()
                     except Exception:
                         pass
-                    logger.warning(f"[AUDIT_LOG_SKIP] Could not write queued login audit log: {_ae}")
+
+                sid = entry.get("session_id")
+                audit_id = f"evt_login_{sid}" if sid else generate_audit_id()
+                while audit_id in seen_ids:
+                    audit_id = generate_audit_id()
+                seen_ids.add(audit_id)
+
+                norm_ip = entry.get("client_ip")
+                norm_ip = norm_ip.strip() if isinstance(norm_ip, str) and norm_ip.strip() else None
+                norm_ver = ("IPv6" if norm_ip and ":" in norm_ip else "IPv4") if norm_ip else "IPv4"
+                meta = {"session_id": sid} if sid else {}
+                meta.update({
+                    "admin_id": uid,
+                    "admin_name": entry["username"],
+                    "admin_email": entry["email"],
+                    "admin_role": entry["role"],
+                    "action": "ADMIN_LOGIN",
+                    "action_type": "SECURITY",
+                    "status": "SUCCESS",
+                    "target_type": "User",
+                    "target_id": str(uid),
+                    "timestamp_utc": now_utc.isoformat(),
+                })
+                if norm_ip:
+                    meta["ip_address"] = norm_ip
+                if entry.get("user_agent"):
+                    meta["user_agent"] = entry["user_agent"]
+
+                audit_rows.append(AdminAuditLog(
+                    audit_id=audit_id,
+                    admin_user_id=uid,
+                    admin_name=entry["username"],
+                    admin_email=entry["email"],
+                    admin_role=entry["role"],
+                    action="ADMIN_LOGIN",
+                    action_type="SECURITY",
+                    target_type="User",
+                    target_id=str(uid),
+                    description=f"Admin {entry['username']} ({entry['email']}) logged in successfully with role {entry['role']}",
+                    ip_address=norm_ip,
+                    client_ip=norm_ip,
+                    ip_version=norm_ver,
+                    user_agent=entry.get("user_agent"),
+                    status="SUCCESS",
+                    metadata_json=meta,
+                    created_at=now_utc,
+                ))
+
+            if audit_rows:
+                # Filter out rare duplicate audit_ids already persisted
+                cand_ids = [r.audit_id for r in audit_rows]
+                existing_ids = {
+                    row[0] for row in bg_db.query(AdminAuditLog.audit_id).filter(AdminAuditLog.audit_id.in_(cand_ids)).all()
+                }
+                to_insert = [r for r in audit_rows if r.audit_id not in existing_ids]
+                if to_insert:
+                    bg_db.add_all(to_insert)
+                commit_with_retry(bg_db)
+        except Exception as _ae:
+            try:
+                bg_db.rollback()
+            except Exception:
+                pass
+            logger.warning(f"[AUDIT_LOG_SKIP] Could not batch-write queued login audit logs: {_ae}")
         finally:
             try:
                 bg_db.close()
@@ -636,8 +672,10 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
                 if cached_sid:
                     try:
                         from backend.main import register_gateway_session
+                        from backend.services.authorization_service import resolve_canonical_cache_scope
                         eff_r = str(getattr(user, "override_role", None) or getattr(user, "role", None) or "")
-                        register_gateway_session(cached_sid, int(user.id), eff_r)
+                        d_scope = resolve_canonical_cache_scope(db, user)
+                        register_gateway_session(cached_sid, int(user.id), eff_r, data_scope=d_scope)
                     except Exception:
                         pass
                 return user
@@ -685,7 +723,9 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
                         if sid_claim:
                             try:
                                 from backend.main import register_gateway_session
-                                register_gateway_session(sid_claim, int(user.id), str(role_claim or user.role or ""))
+                                from backend.services.authorization_service import resolve_canonical_cache_scope
+                                d_scope = resolve_canonical_cache_scope(db, user)
+                                register_gateway_session(sid_claim, int(user.id), str(role_claim or user.role or ""), data_scope=d_scope)
                             except Exception:
                                 pass
                         cache.set(cache_key, {

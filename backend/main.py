@@ -1179,7 +1179,7 @@ _API_MEMORY_CACHE: dict = {}
 _ACTIVE_GATEWAY_SIDS: dict = {}
 _INFLIGHT_CACHE_EVENTS: dict = {}
 _MAX_CACHE_ENTRIES = 4000
-_GATEWAY_SID_PROOF_TTL = 45.0
+_GATEWAY_SID_PROOF_TTL = 300.0
 _SHARED_NON_AUTH_PATHS = frozenset({
     "/api/public/stats",
     "/api/public/leaderboard",
