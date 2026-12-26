@@ -14,9 +14,6 @@ limit_conn_zone $binary_remote_addr zone=leetcode_ip_conn:10m;
 limit_req_status 429;
 limit_conn_status 429;
 
-# Hide Nginx version
-server_tokens off;
-
 # Malicious vulnerability scanner & exploit bot detection
 map $http_user_agent $is_malicious_bot {
     default 0;
