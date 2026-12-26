@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="64" viewBox="0 0 224 64" role="img" aria-label="Android APK v4.9.5 Build 139">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#06281E"/>
+    </linearGradient>
+    <filter id="sd" x="-10%" y="-16%" width="120%" height="142%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="#020617" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#sd)">
+    <rect x="4" y="5" width="216" height="52" rx="14" fill="url(#bg)" stroke="#10B981" stroke-width="1.2"/>
+  </g>
+  <rect x="5" y="6" width="214" height="50" rx="13" fill="none" stroke="#34D399" stroke-opacity="0.35" stroke-width="1"/>
+  <rect x="14" y="13" width="36" height="36" rx="10" fill="#064E3B" stroke="#10B981" stroke-width="1"/>
+  <path d="M32,24 V33 M28,29.5 L32,33.5 L36,29.5 M26.5,36.5 H37.5" fill="none" stroke="#34D399" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="60" y="28" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#F8FAFC">Android APK v4.9.5</text>
+  <text x="60" y="42.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="9.8" font-weight="500" fill="#6EE7B7">Build 139 · 16.05 MB</text>
+  <polyline points="203,27 208,31 203,35" fill="none" stroke="#34D399" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

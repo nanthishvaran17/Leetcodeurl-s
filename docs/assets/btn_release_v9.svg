@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="64" viewBox="0 0 224 64" role="img" aria-label="Release v4.9.5 Changelog">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <filter id="sd" x="-10%" y="-16%" width="120%" height="142%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="#020617" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#sd)">
+    <rect x="4" y="5" width="216" height="52" rx="14" fill="url(#bg)" stroke="#3B82F6" stroke-width="1.2"/>
+  </g>
+  <rect x="5" y="6" width="214" height="50" rx="13" fill="none" stroke="#60A5FA" stroke-opacity="0.35" stroke-width="1"/>
+  <rect x="14" y="13" width="36" height="36" rx="10" fill="#1E293B" stroke="#3B82F6" stroke-width="1"/>
+  <path d="M32,23.2 L34.1,27.8 L39,28.4 L35.4,31.8 L36.3,36.6 L32,34.2 L27.7,36.6 L28.6,31.8 L25,28.4 L29.9,27.8 Z" fill="none" stroke="#60A5FA" stroke-width="1.65" stroke-linejoin="round"/>
+  <text x="60" y="28" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#F8FAFC">Release v4.9.5</text>
+  <text x="60" y="42.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="9.8" font-weight="500" fill="#93C5FD">Build 139 · Changelog</text>
+  <polyline points="203,27 208,31 203,35" fill="none" stroke="#60A5FA" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

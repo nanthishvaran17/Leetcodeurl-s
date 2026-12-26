@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="28" viewBox="0 0 104 28" role="img" aria-label="MIT License">
+  <rect x="0.75" y="0.75" width="102.5" height="26.5" rx="13.25" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.1"/>
+  <circle cx="14" cy="14" r="8.5" fill="#451A03"/>
+  <line x1="14" y1="9" x2="14" y2="19" stroke="#FBBF24" stroke-width="1.4"/><line x1="9.5" y1="11.5" x2="18.5" y2="11.5" stroke="#FBBF24" stroke-width="1.4"/><circle cx="10.5" cy="15.5" r="1.8" fill="none" stroke="#FBBF24" stroke-width="1.2"/><circle cx="17.5" cy="15.5" r="1.8" fill="none" stroke="#FBBF24" stroke-width="1.2"/>
+  <text x="27" y="17.8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#F1F5F9">MIT License</text>
+</svg>
