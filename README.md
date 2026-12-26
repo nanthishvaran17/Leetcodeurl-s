@@ -13,9 +13,9 @@
   &nbsp;·&nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
   &nbsp;·&nbsp;
-  <a href="#level-1-to-level-4-verification-matrix"><strong>Verification Matrix</strong></a>
+  <a href="#verification--data-integrity"><strong>Verification Matrix</strong></a>
   &nbsp;·&nbsp;
-  <a href="#quick-start--local-development"><strong>Quick Start</strong></a>
+  <a href="#quick-start"><strong>Quick Start</strong></a>
   &nbsp;·&nbsp;
   <a href="SECURITY.md"><strong>Security</strong></a>
 </p>
@@ -37,100 +37,54 @@
 
 ---
 
-## Executive Overview
+## Overview
 
-**Nandha LeetCode Tracker** is an institutional competitive-programming analytics, contest forensics, and automated mentorship platform engineered for **Nandha Engineering College (Autonomous)**.
+**Nandha LeetCode Tracker** is an institutional competitive-programming platform built for **Nandha Engineering College (Autonomous)**, serving **1,500+ active students** across 8+ departments.
 
-Serving **1,500+ active students** across 8+ engineering departments, it replaces manual spreadsheets with a deterministic, tamper-evident verification pipeline. The platform ingests live LeetCode telemetry, audits Weekly & Biweekly contest submissions strictly against official windows, seals historical snapshots with SHA-256 hashes, and powers role-scoped workflows for **Faculty Mentors, HODs, Placement Cells, and College Leadership**.
+Instead of manual spreadsheets or brittle scrapers, it verifies Weekly and Biweekly LeetCode contest participation directly against official contest windows, flags copied Q1–Q4 code submissions side-by-side, seals historical snapshots with SHA-256 hashes, and scopes mentorship workflows for **Faculty Mentors, HODs, Placement Officers, and Administrators**.
 
 > [!NOTE]
-> **Hybrid Database & Runtime Resilience (`v4.9.5`)**:  
-> • **Local Development**: Zero-config **SQLite (WAL mode)** out of the box.  
-> • **Production Deployment**: **PostgreSQL 16** / hardened **SQLite WAL** with `QueuePool` LIFO recycling, automatic exhausted-pool recovery, `SessionLocal` leak-prevention AST verification, and immutable DB snapshot triggers (`trg_prevent_snapshot_mutation`).
+> Runs out of the box on **SQLite (WAL mode)** for local development and **PostgreSQL 16** in production with `QueuePool` recovery and immutable DB snapshot triggers (`trg_prevent_snapshot_mutation`).
 
 ---
 
-## What's New in `v4.9.5` (Build `139`)
+## Platform Capabilities
 
-| Upgrade Area | Key Improvements |
+| Area | Capabilities |
 |:---|:---|
-| **Contest Similarity Mobile & Hero Polish** | Crisp responsive KPI cards, zero-truncation mobile layout (`360px` / `390px`), single-line `CONTEST SIMILARITY AUDIT` command banner, and chronological missing-code backfill with Pass 2 cooldown recovery (`auto_code_sync_service.py`). |
-| **Placement & HR Candidate Finder** | Streamlined 5-tab filter workspace (`Academic`, `Identity`, `Coding Metrics`, `Contest Stats`, `Results & Sort`), balanced 2×5 grid, aligned `S.No` + `168px` locked `Student` column with `tabular-nums` spacing, full 13-column desktop fit, and duplicate-safe `lc_submissions` sync. |
-| **Data Issues Year Filter & Excel Export** | Highlighted active Year pills (`bg-emerald-600`) in [StudentDataIssuesPage.tsx](frontend/src/pages/StudentDataIssuesPage.tsx) and left-aligned `Student Name`, `LeetCode Username`, and `LeetCode Profile URL` columns in Excel downloads (`data_issues.py`). |
-| **Biweekly & Weekly Contest Engine** | Full tracking for **Weekly Contests** (Sunday 08:00–09:30 AM IST) and **Biweekly Contests** (Saturday 20:00–21:30 PM IST, dynamically discovered via LeetCode GraphQL metadata) with Cloudflare-proof scanning & post-window virtual solver detection. |
-| **Self-Healing API & Watchdog** | Global Axios coercion of FastAPI `422` validation arrays eliminating React Error #31 crashes, `command_center` pagination up to `page_size=500`, `Promise.allSettled` allocation loading, and DNS-aware `LEETCODE_API` watchdog alerts. |
-| **Unified Network & Mobile Sync** | Standardized direct HTTPS endpoint (`https://nandha-leetcode.duckdns.org`, eliminating 301 CORS issues) across Web, FastAPI, Capacitor 7 WebView, and signed `v4.9.5` Android APK (`Build 139`, `16.05 MB`, SHA-256 `606C3EE0...`). |
+| **Contests & Forensics** | Live tracking for **Weekly** (Sun 08:00–09:30 IST) and **Biweekly** (Sat 20:00–21:30 IST) contests, post-9:30 AM virtual solver detection, and Level 1–4 window auditing. |
+| **Code Similarity Audit** | Repeated & renamed-variable Q1–Q4 solution clustering ([CodeSimilarityPage](frontend/src/pages/CodeSimilarityPage.tsx)), side-by-side code comparison, viva review notes, and Excel/PDF evidence dossiers. |
+| **Mentoring & Governance** | Multi-college oversight (NEC & NCT), HOD cohort isolation (`CSE`, `IT`, `ECE`, `EEE`, `AIDS`, `AIML`, `CSE-CS`, `CSE-IoT`), 1:20 mentee balancing, and 10-role RBAC matrix. |
+| **Analytics & Placement** | Head-to-Head Compare Arena, 5-tab HR Candidate Finder (rating, global rank, difficulty mastery, 12th cutoff), Growth Time Machine (`Today` / `7d` / `30d`), and NAAC/NBA evidence exports. |
+| **Reporting & Messaging** | 15-sheet SHA-256 sealed Excel workbooks, HMAC-signed PDF verification certificates ([CertificateVerificationPage](frontend/src/pages/CertificateVerificationPage.tsx)), role-aware chat, and Firebase FCM push alerts. |
+| **Security & Clients** | Android Credential Manager (`androidx.credentials`), WebAuthn Passkeys, TOTP 2FA, queue-pool watchdog recovery, React 18 Web PWA, Signed Android APK (`SDK 36`), and Windows Desktop app. |
 
 ---
 
-## The Collegiate Problem & Architecture
-
-### Why Standard Scrapers Fail Institutions
-* **Rate-Limiting & Cloudflare Blocks**: Uncoordinated scrapers hit 403/429 walls and stall cohort refreshes.
-* **Virtual Contest Falsification**: Naive rank checks miscount post-contest virtual solves as official weekly participation.
-* **The "Zero Solves" Hazard**: Transient network timeouts overwrite verified student progress with `0`.
-* **Mentorship Blind Spots**: Faculty lack early-warning signals for streak drops, disengagement, and unallocated mentees.
-* **Cross-Department Privacy Boundaries**: Faculty and HODs require strict cohort-level RBAC isolation.
-
-### System Architecture & Data Flow
-
-<div align="center">
-  <img src="docs/assets/arch_3d_pro_v6.svg" alt="Nandha LeetCode Tracker — Synchronized 3D Telemetry Architecture with Mobile & Production Pop-Ups" width="100%" />
-</div>
-
----
-
-## Level 1 to Level 4 Verification Matrix
-
-| Level | Technical Check | Verification Mechanism | Institutional Guarantee |
-|:---:|:---|:---|:---|
-| **Level 1** | **Profile Reachability** | Public GraphQL user profile probe | Confirms the registered LeetCode handle exists and is public. |
-| **Level 2** | **Contest Attendance** | `userContestRankingHistory` query | Verifies official registration and attendance in the contest. |
-| **Level 3** | **Accepted Solves Audit** | Problem slug & `Accepted` check | Confirms `Accepted` status on target Q1–Q4 problem IDs. |
-| **Level 4A** | **Window Timestamp Audit** | Boundary check against contest window | Disqualifies solves outside live windows (Weekly Sunday 08:00–09:30 AM IST; Biweekly Saturday 20:00–21:30 PM IST). |
-| **Level 4B** | **Submission ID Verification** | Live submission log matching | Separates live contest solves from retroactive virtual backfills. |
-| **Level 4C** | **Snapshot Immutability** | **SHA-256 Hashing** + DB triggers | Seals snapshots via `trg_prevent_snapshot_mutation` to block tampering. |
-
-> [!TIP]
-> Digital student certificates embed **HMAC-SHA256 verification tokens** and QR codes linked to [`CertificateVerificationPage.tsx`](frontend/src/pages/CertificateVerificationPage.tsx).
-
----
-
-## Weekly, Biweekly & Nightly Cloud Automation
-
-| Automated Pipeline | Schedule (IST) | Execution Scope |
-|:---|:---|:---|
-| **LeetCode Weekly Contest** | Every Sunday, 08:00 AM – 09:30 AM IST | T-15m Warmup · Live Observation · T+90m Forensic Audit · T+135m Dispatch |
-| **Post-9:30 AM Virtual Solver Audit** | After Sunday 09:30 AM IST Lock | Flags genuine post-window virtual practice separate from official participation (`/api/contests/post-930-solvers`) |
-| **LeetCode Biweekly Contest** | Alternate Saturdays, 08:00 PM – 09:30 PM IST | Dynamically resolved timestamps & standings via GraphQL + REST artifact reconciliation |
-| **Daily Full Roster & Contest Sync** | Daily 02:00 AM IST (`20:30 UTC`) | GitHub Actions Cloud Cron + `POST /api/cron/daily-full-sync` refreshes all student stats, badges, and contest standings |
-
----
-
-## Live Production Showcase
+## Product Showcase
 
 <table>
   <tr>
     <td width="50%" align="center">
       <b>Weekly Contest Intelligence Tracker</b><br/>
-      <sub>Real-time Weekly Contest 533 KPIs, department attendance &amp; forensic audit</sub><br/><br/>
+      <sub>Live contest KPIs, branch attendance &amp; forensic audit matrix</sub><br/><br/>
       <img src="docs/assets/screenshots/snap_01_weekly_tracker.png" alt="Weekly Contest Intelligence Tracker" width="100%" />
     </td>
     <td width="50%" align="center">
-      <b>360° DSA Competency &amp; Forensic Profile</b><br/>
-      <sub>Topic skill radar, live contest arena &amp; competency breakdown</sub><br/><br/>
+      <b>360° Student Competency Profile</b><br/>
+      <sub>Verified DSA topic radar, contest arena &amp; submission history</sub><br/><br/>
       <img src="docs/assets/screenshots/snap_02_radar_profile.png" alt="360 Student Forensic Profile" width="100%" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <b>Head-to-Head Compare Arena</b><br/>
-      <sub>Direct student-to-student &amp; cohort benchmarking</sub><br/><br/>
+      <sub>Peer-to-peer &amp; cohort benchmarking across topics and ranks</sub><br/><br/>
       <img src="docs/assets/screenshots/snap_03_compare_arena.png" alt="Head-to-Head Compare Arena" width="100%" />
     </td>
     <td width="50%" align="center">
       <b>Placement &amp; HR Candidate Finder</b><br/>
-      <sub>Filter by rating, global rank, difficulty mastery &amp; cutoff</sub><br/><br/>
+      <sub>Multi-criteria shortlisting by rating, rank, solved tiers &amp; cutoff</sub><br/><br/>
       <img src="docs/assets/screenshots/snap_04_hr_candidate_finder.png" alt="Placement HR Candidate Finder" width="100%" />
     </td>
   </tr>
@@ -138,94 +92,77 @@ Serving **1,500+ active students** across 8+ engineering departments, it replace
 
 ---
 
-## Core Platform Capabilities
+## Architecture
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-
-### Governance & Departmental Command
-* **Management Oversight Hub**: Multi-college governance across Nandha Engineering College (NEC) and Nandha College of Technology (NCT).
-* **HOD Command Center**: Cohort isolation across core departments (CSE, IT, ECE, EEE, AIDS, AIML, CSE-CS, CSE-IoT), 1:20 mentee balancing, and allocation controls.
-* **Role Access Control Matrix**: Per-role page visibility across 10 institutional roles with instant WebSocket cache sync.
-* **Staff Directory & Recycle Bin**: Lifecycle management, temp password email dispatch, session revocation, and soft-delete restore.
-
-    </td>
-    <td width="50%" valign="top">
-
-### Analytics, Forensics & Placement
-* **Head-to-Head Compare Arena**: Student-to-student and cohort-to-cohort benchmarking with unified mobile cards, matte graphite comparison bars, global rank, and DSA topic proficiency.
-* **HR Candidate Finder**: 5-tab placement filter studio by rating, global rank, Easy/Medium/Hard mastery, 12th cutoff, compact aligned table, and Excel export.
-* **Growth Intelligence & Time Machine**: Custom-window solve velocity deltas (`Today`, `7d`, `30d`, `All-Time`) and historical snapshot explorer.
-* **Contest Integrity & Code Similarity**: Timestamp boundary auditing, post-9:30 AM solver detection, Q1–Q4 cluster similarity inspection, and zero-fallback verification.
-
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-
-### Mentoring, Messaging & Reporting
-* **Faculty Action Center**: 4-tier intervention workflow with WhatsApp nudges and automated daily/weekly briefings.
-* **Real-Time Institutional Messaging**: Direct role-aware chat with WebSocket `DELIVERED` / `READ` receipts and Firebase FCM push alerts.
-* **15-Sheet Excel & PDF Suite**: SHA-256 sealed weekly contest workbooks, management summary PDFs, and `?openApproval=1` dispatch approval links.
-* **Accreditation Studio**: Automated quantitative evidence for **NAAC Criteria 2 & 5** and **NBA CIE** audits.
-
-    </td>
-    <td width="50%" valign="top">
-
-### Security, Telemetry & Clients
-* **Google Password Manager & Passkeys**: Native Android Credential Manager (`androidx.credentials`), Digital Asset Links (`/.well-known/assetlinks.json`), Keystore Biometrics, WebAuthn Passkeys, and TOTP 2FA.
-* **Emergency Watchdog & Self-Healing**: Real-time `QueuePool` recovery, automated email/1-click incident remediation (`13.53.231.6`), offline-DNS false-positive suppression, and zero-null session audit logs (`AuditLogPage.tsx`).
-* **Matte Graphite UI & Performance**: Sub-300ms RAM-cached gateway responses, route prefetching, *What's New* spotlight tour, and mobile-first legal compliance (`LegalDocumentLayout.tsx`).
-* **Multi-Platform Clients**: Configured for direct HTTPS (`https://nandha-leetcode.duckdns.org`) across React 18 Web PWA, Capacitor 7 Signed Android APK (`v4.9.5`, Build `139`, Target SDK 36), and Electron Windows Desktop app.
-
-    </td>
-  </tr>
-</table>
+<div align="center">
+  <img src="docs/assets/arch_3d_pro_v6.svg" alt="Nandha LeetCode Tracker — Telemetry & Deployment Architecture" width="100%" />
+</div>
 
 ---
 
-## Evidence-First Integrity Protocol
+## Verification & Data Integrity
 
-External API failures and private profiles are classified deterministically so missing data is never misreported as zero:
+Every student submission is audited through four progressive checks and never zeroed out on transient network errors:
 
-| Platform State | Semantic Meaning | System Handling |
+| Stage | Check | Outcome |
+|:---:|:---|:---|
+| **Level 1** | Profile Reachability | Confirms registered LeetCode username exists and is public. |
+| **Level 2** | Contest Registration | Queries `userContestRankingHistory` for official contest attendance. |
+| **Level 3** | Problem Acceptance | Verifies `Accepted` status across contest problems Q1–Q4. |
+| **Level 4A** | Timestamp Window Audit | Accepts only submissions within live contest bounds (`Sun 08:00–09:30` / `Sat 20:00–21:30` IST). |
+| **Level 4B** | Virtual Solver Separation | Routes post-window submissions to virtual practice telemetry (`/api/contests/post-930-solvers`). |
+| **Level 4C** | Snapshot Sealing | Seals records with SHA-256 hashes and PostgreSQL/SQLite immutability triggers. |
+
+<details>
+<summary><b>Status Classification &amp; Cloud Automation Schedule (IST)</b></summary>
+
+#### Evidence-First Failure Classification
+| State | Meaning | Handling |
 |:---|:---|:---|
-| `UNKNOWN` | $\neq 0$ | Flagged as pending verification rather than zeroed out. |
-| `PRIVATE_PROFILE` | $\neq 0$ | Flagged for mentor follow-up to restore public LeetCode visibility. |
-| `FETCH_FAILED` | $\neq \text{ABSENT}$ | Isolated as transient network fault and queued for exponential backoff retry. |
-| `UNAVAILABLE` | $\neq \text{NOT ATTENDED}$ | Awaits official LeetCode contest ranking finalization. |
+| `UNKNOWN` | ≠ 0 | Pending verification rather than overwritten with zero. |
+| `PRIVATE_PROFILE` | ≠ 0 | Flagged for mentor follow-up to make profile public. |
+| `FETCH_FAILED` | ≠ Absent | Queued for exponential backoff retry. |
+| `UNAVAILABLE` | ≠ Not Attended | Awaits official LeetCode ranking finalization. |
+
+#### Scheduled Pipelines
+| Pipeline | Schedule (IST) | Scope |
+|:---|:---|:---|
+| **Weekly Contest Autopilot** | Sundays, 08:00–09:30 | Warmup, live tracking, T+90m audit, and T+135m report dispatch |
+| **Post-9:30 AM Audit** | Sundays after 09:30 | Separates late virtual practice from official attendance |
+| **Biweekly Contest Autopilot** | Alternate Saturdays, 20:00–21:30 | Dynamic GraphQL contest discovery &amp; code sync |
+| **Daily Roster Sync** | Daily, 02:00 (`20:30 UTC`) | GitHub Actions Cron (`POST /api/cron/daily-full-sync`) |
+
+</details>
 
 ---
 
-## Production Technology Stack
+## Tech Stack
 
 | Layer | Technologies |
 |:---|:---|
-| **Frontend & Clients** | React 18, TypeScript 5, Vite 5, Tailwind CSS, Recharts, Framer Motion, Capacitor 7 (Android), Electron 44 (Desktop) |
-| **Backend Core** | FastAPI (Pure ASGI Gateway), Python 3.12+, SQLAlchemy 2.0 ORM, APScheduler, Pydantic v2, `orjson` |
-| **Storage & Cache** | PostgreSQL 16 (Production) / SQLite WAL (Local Dev), Pre-Gzipped RAM Response Cache, WebSocket Sync |
-| **Notifications & Auth** | Google Apps Script Email Relay + SMTP/Brevo Failover, Firebase FCM & Firestore, WebAuthn Passkeys & Android Keystore |
-| **Exports & Infrastructure** | OpenPyXL (15-Sheet Workbooks), ReportLab (HMAC PDFs), Docker Compose, Nginx SSL, GitHub Actions |
+| **Frontend & Mobile** | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, Recharts, Framer Motion, Capacitor 7 (Android), Electron |
+| **Backend** | FastAPI, Python 3.12+, SQLAlchemy 2.0, APScheduler, Pydantic v2, `orjson` |
+| **Database & Realtime** | PostgreSQL 16 (Production) / SQLite WAL (Local Dev), RAM Response Cache, WebSockets |
+| **Auth & Notifications** | JWT + WebAuthn Passkeys + TOTP 2FA, Android Credential Manager, Firebase FCM &amp; Firestore, Email Relay |
+| **Exports & Infra** | OpenPyXL (15-Sheet XLSX), ReportLab (HMAC PDF), Docker Compose, Nginx, GitHub Actions |
 
-> Dependencies are pinned in [`requirements.txt`](requirements.txt) and [`frontend/package.json`](frontend/package.json).
+Dependencies are pinned in [`requirements.txt`](requirements.txt) and [`frontend/package.json`](frontend/package.json).
 
 ---
 
-## Quick Start & Local Development
+## Quick Start
 
 ### Prerequisites
-* **Python** 3.10+ · **Node.js** 18+ · **Git**
+Python 3.10+ · Node.js 18+ · Git
 
-### 1. Clone & Configure
 ```bash
 git clone https://github.com/nanthishvaran17/Leetcodeurl-s.git
 cd Leetcodeurl-s
 cp .env.example .env
 ```
-*(Uses `DATABASE_URL=sqlite:///./data/leetcode_tracker.db` out of the box. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`.)*
 
-### 2. Start Backend & Frontend
+Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` (uses local SQLite `./data/leetcode_tracker.db` by default).
+
 ```bash
 # Terminal 1 — Backend API (http://127.0.0.1:8000/docs)
 python -m venv venv
@@ -239,89 +176,56 @@ npm install
 npm run dev
 ```
 
-*(Optional)* Deploy or update on production (`13.53.231.6`) or launch the Docker stack:
-```bash
-# Production EC2 / Ubuntu auto-update
-cd /var/www/leetcode-tracker && git pull origin main && bash scripts/deploy_update.sh
-
-# Or Docker Compose stack
-docker compose up --build -d
-```
-
----
-
-## Testing & Build Verification
+<details>
+<summary><b>Testing, Android APK Build &amp; Production Deployment Commands</b></summary>
 
 ```bash
-# Backend test suites (DB pool resilience, watchdog DNS, badge sync, imports, parity)
+# Run backend test suite
 python -m pytest backend/tests/ tests/ -v
 
-# Frontend production bundle, signed Android APK & Play Store AAB (Capacitor 7)
+# Build production web bundle & signed Android APK (Capacitor 7)
 cd frontend
 npm run build
 npm run build:apk
-cd android && .\gradlew.bat bundleRelease   # Generates app-release.aab for Google Play Console
+
+# Build Play Store App Bundle (AAB)
+cd android && .\gradlew.bat bundleRelease
+
+# Production server update or Docker Compose
+bash scripts/deploy_update.sh
+docker compose up --build -d
 ```
 
----
-
-## Data Privacy, Security & Ethics
-
-* **Public Telemetry Only**: Queries only public LeetCode GraphQL endpoints — student LeetCode credentials or session cookies are never collected.
-* **Bounded Request Pacing**: Outbound requests use `asyncio.Semaphore(8)` with exponential backoff to avoid upstream strain.
-* **Strict RBAC & Auditability**: Student contact data and WhatsApp alerts are scoped to assigned Faculty Mentors and HODs, aligned with **DPDP Act 2023** principles.
+</details>
 
 ---
 
-## Institutional Governance, Documentation & Credits
+## Releases & Documentation
 
-### Engineering & Academic Leadership
-* **Mr. S. Nanthish** ([@nanthishvaran17](https://github.com/nanthishvaran17)) — *Chief Systems Architect & Lead Full-Stack / Mobile Release Engineer*
-* **IVision-creator & Student Engineering Cell** — *Contributors, QA & UI verification*
-* **Nandha Engineering College (Autonomous)**, Erode, Tamil Nadu — *Dr. S. Prabhu (HOD — CSE CS & IoT), M. Santhosh Kumar (Asst. Prof. / Placement Coordinator), and CIE Cell*
-
-### Repository Documents
-
-| Document | Purpose | Link |
+| Resource | Details | Link |
 |:---|:---|:---|
-| **Changelog** | Release Notes (`v4.9.5` / Build `139`) & Version History | [CHANGELOG.md](CHANGELOG.md) |
-| **Android Archive** | Signed APK (`Build 139`) & Play Store AAB Checksums & Notes | [releases/android/README.md](releases/android/README.md) |
-| **Security Policy** | Zero-Trust SLAs & Vulnerability Reporting | [SECURITY.md](SECURITY.md) |
-| **Contributing** | Development Setup & Pull Request Guidelines | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| **Code of Conduct** | Community Covenant v2.1 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
-| **Support** | Help Desk & Contact Channels | [SUPPORT.md](SUPPORT.md) |
-| **Citation** | Academic Citation Metadata | [CITATION.cff](CITATION.cff) |
-| **License** | MIT Open-Source License | [LICENSE](LICENSE) |
+| **Live Web Portal** | Production HTTPS portal | [nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org) |
+| **Android APK (`v4.9.5`)** | Signed `Build 139` (`16.05 MB`, SDK 36) | [releases/android/](releases/android/) · [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) |
+| **Changelog** | Version history &amp; Build 139 notes | [CHANGELOG.md](CHANGELOG.md) |
+| **Security & Privacy** | Zero-trust SLAs, Privacy Policy &amp; Terms | [SECURITY.md](SECURITY.md) · [Privacy](https://nandha-leetcode.duckdns.org/privacy) · [Terms](https://nandha-leetcode.duckdns.org/terms) |
+| **Governance & License** | Contributing, Code of Conduct, Support, Citation | [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SUPPORT.md](SUPPORT.md) · [LICENSE](LICENSE) |
 
 ---
 
-## Frequently Asked Questions
+## Credits & Privacy
+
+* **Architecture & Lead Engineering:** **Mr. S. Nanthish** ([@nanthishvaran17](https://github.com/nanthishvaran17)) with **IVision-creator &amp; Student Engineering Cell**
+* **Institution:** **Nandha Engineering College (Autonomous)**, Erode — Dept. of CSE (Cyber Security &amp; IoT), Placement Cell &amp; CIE Cell
+* **Privacy:** Collects only public LeetCode telemetry (`asyncio.Semaphore(8)` paced); student LeetCode credentials are never stored.
 
 <details>
-<summary><b>How does the Sunday & Biweekly Contest Engine prevent attendance fraud?</b></summary>
+<summary><b>FAQ — Frequently Asked Questions</b></summary>
 
-Every submission timestamp is validated against the dynamically resolved official contest window (`Level 4A`) and matched to live submission IDs (`Level 4B`), filtering out post-contest virtual attempts before sealing weekly snapshots with SHA-256 hashes and PostgreSQL immutability triggers (`Level 4C`).
+* **How does contest verification prevent fake attendance?**  
+  Submissions are checked against the live contest time window (`Level 4A`) and matched to live submission IDs (`Level 4B`) before sealing snapshots with SHA-256 hashes and DB immutability triggers (`Level 4C`).
+* **Can other institutions self-host this?**  
+  Yes — licensed under [MIT](LICENSE) with zero-config SQLite for local/small deployments and PostgreSQL 16 + Docker Compose for production.
+* **Where are desktop and older mobile binaries?**  
+  Check [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases) for Windows installers (`v4.7.3`) and signed Android APKs/AABs (`v4.9.5`).
+
 </details>
-
-<details>
-<summary><b>Can other institutions deploy this platform?</b></summary>
-
-Yes. Under the MIT License, any institution can configure departments, roles, and campuses using SQLite for single-node setups or PostgreSQL 16 + Docker Compose in production.
-</details>
-
-<details>
-<summary><b>Where can I download the Android APK, Windows Installer, or open the Live Portal?</b></summary>
-
-* **Live HTTPS Portal**: [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org) &nbsp;|&nbsp; **Server Node**: `13.53.231.6`
-* **Android APK & Play Store AAB (`v4.9.5`, Build `139`)**: [releases/android/](releases/android/) · [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) · [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-* **Privacy Policy & Account Deletion**: [https://nandha-leetcode.duckdns.org/privacy](https://nandha-leetcode.duckdns.org/privacy) · [Terms of Service](https://nandha-leetcode.duckdns.org/terms)
-* **Windows Installer (`v4.7.3`)**: [Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
-</details>
-
----
-
-<div align="center">
-
-If this platform helps your college, coding club, or engineering team, consider giving the repository a **Star** — and share your campus setup in [GitHub Discussions](https://github.com/nanthishvaran17/Leetcodeurl-s/discussions).
-
-</div>
