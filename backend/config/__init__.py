@@ -110,6 +110,7 @@ class Settings(BaseSettings):
 
     # Report recipients — comma-separated email list
     REPORT_RECIPIENT_EMAILS: str = os.environ.get("REPORT_RECIPIENT_EMAILS", "").strip()
+    ALERT_EMAIL_RECIPIENT: str = os.environ.get("ALERT_EMAIL_RECIPIENT", "").strip()
     
     # Telegram / WhatsApp
     TELEGRAM_BOT_TOKEN: str = os.environ.get("TELEGRAM_BOT_TOKEN", "")

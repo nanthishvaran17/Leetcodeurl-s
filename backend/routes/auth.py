@@ -957,9 +957,17 @@ MAX_FAILED_LOGIN_ATTEMPTS = 5
 LOGIN_LOCKOUT_DURATION = 900  # 15 minutes lockout in seconds
 LOGIN_ATTEMPT_WINDOW = 600    # 10 minutes sliding window
 
+def _is_test_lockout_bypassed(client_ip: str) -> bool:
+    if client_ip in ("testclient", "testserver"):
+        return os.environ.get("ENABLE_TEST_IP_LOCKOUT") != "1"
+    if os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("ENABLE_TEST_IP_LOCKOUT") != "1":
+        return True
+    return False
+
+
 def check_ip_login_lockout(client_ip: str):
     """Enforces strict IP-level lockout after 5 failed login attempts."""
-    if client_ip in ("testclient", "testserver") or bool(os.environ.get("PYTEST_CURRENT_TEST")):
+    if _is_test_lockout_bypassed(client_ip):
         return
     now = time.time()
     lockout_time = _IP_LOCKOUT_UNTIL.get(client_ip, 0)
@@ -975,9 +983,14 @@ def check_ip_login_lockout(client_ip: str):
         _IP_LOCKOUT_UNTIL.pop(client_ip, None)
         _IP_FAILED_ATTEMPTS.pop(client_ip, None)
 
-def record_failed_login_attempt(client_ip: str, username: str = ""):
-    """Records a failed login attempt and locks the IP for 15 minutes after 5 failures."""
-    if client_ip in ("testclient", "testserver") or bool(os.environ.get("PYTEST_CURRENT_TEST")):
+def record_failed_login_attempt(
+    client_ip: str,
+    username: str = "",
+    user_agent: str = "",
+    endpoint: str = "/api/auth/login",
+):
+    """Records a failed login attempt, locks the IP for 15 minutes after 5 failures, and alerts Admins via email + audit log."""
+    if _is_test_lockout_bypassed(client_ip):
         return
     now = time.time()
     attempts = _IP_FAILED_ATTEMPTS.setdefault(client_ip, [])
@@ -991,10 +1004,47 @@ def record_failed_login_attempt(client_ip: str, username: str = ""):
     if count >= MAX_FAILED_LOGIN_ATTEMPTS:
         _IP_LOCKOUT_UNTIL[client_ip] = now + LOGIN_LOCKOUT_DURATION
         logger.error(f"[IP_LOCKED] IP {client_ip} has been LOCKED OUT for 15 minutes due to {count} failed attempts.")
+        try:
+            from backend.security import send_ip_lockout_admin_alert
+            send_ip_lockout_admin_alert(
+                client_ip=client_ip,
+                username=username,
+                attempt_count=count,
+                lockout_minutes=max(1, LOGIN_LOCKOUT_DURATION // 60),
+                user_agent=user_agent,
+                endpoint=endpoint,
+            )
+        except Exception as alert_exc:
+            logger.warning(f"[IP_LOCKED_ALERT_NOTE] Failed to trigger admin alert: {alert_exc}")
         raise HTTPException(
             status_code=429,
             detail="Security Alert: Too many failed login attempts. Your IP has been temporarily blocked for 15 minutes. Please try again later."
         )
+
+def get_active_login_lockouts() -> List[Dict[str, Any]]:
+    """Returns active IP login lockouts for the admin firewall panel."""
+    now = time.time()
+    active = []
+    for ip, until_ts in list(_IP_LOCKOUT_UNTIL.items()):
+        if until_ts <= now:
+            _IP_LOCKOUT_UNTIL.pop(ip, None)
+            continue
+        active.append({
+            "ip": ip,
+            "remaining_seconds": int(until_ts - now),
+            "failed_attempts": len(_IP_FAILED_ATTEMPTS.get(ip, [])),
+        })
+    return active
+
+def unblock_login_ip(ip_addr: str) -> bool:
+    """Clears login lockout and attempt counters for an IP address (Admin unban)."""
+    clean_ip = (ip_addr or "").strip()
+    existed = (clean_ip in _IP_LOCKOUT_UNTIL) or (clean_ip in _IP_FAILED_ATTEMPTS)
+    _IP_LOCKOUT_UNTIL.pop(clean_ip, None)
+    _IP_FAILED_ATTEMPTS.pop(clean_ip, None)
+    for k in [k for k in _login_attempts if k.startswith((f"{clean_ip}:", f"admin_{clean_ip}:"))]:
+        _login_attempts.pop(k, None)
+    return existed
 
 def record_successful_login(client_ip: str):
     """Clears failed IP & per-user rate-limit attempts on successful authentication."""
@@ -1700,12 +1750,22 @@ def login(login_data: UserLogin, request: Request, response: Response, backgroun
                 db.rollback()
                 logger.warning(f"[ADMIN_AUTH_SYNC_NOTE] Non-fatal admin record update note: {_adm_commit_err}")
         else:
-            record_failed_login_attempt(client_ip, clean_username)
+            record_failed_login_attempt(
+                client_ip,
+                clean_username,
+                user_agent=request.headers.get("user-agent", ""),
+                endpoint=request.url.path,
+            )
             logger.warning(f"[LOGIN_FAILURE] Invalid credentials for username: {clean_username}")
             raise HTTPException(status_code=401, detail="Invalid username or password.")
 
     if not user.is_active:
-        record_failed_login_attempt(client_ip, clean_username)
+        record_failed_login_attempt(
+            client_ip,
+            clean_username,
+            user_agent=request.headers.get("user-agent", ""),
+            endpoint=request.url.path,
+        )
         logger.warning(f"[LOGIN_FAILURE] Account deactivated for username: {clean_username}")
         raise HTTPException(status_code=403, detail="Account is currently deactivated.")
 
@@ -3343,7 +3403,12 @@ def admin_login_init(login_data: UserLogin, request: Request, response: Response
                 db.commit()
                 db.refresh(user)
         else:
-            record_failed_login_attempt(client_ip, clean_username)
+            record_failed_login_attempt(
+                client_ip,
+                clean_username,
+                user_agent=request.headers.get("user-agent", ""),
+                endpoint=request.url.path,
+            )
             raise HTTPException(status_code=401, detail="Invalid admin username or password.")
 
     if not user.is_active:

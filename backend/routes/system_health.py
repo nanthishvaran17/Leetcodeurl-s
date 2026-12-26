@@ -1399,5 +1399,73 @@ def resolve_emergency_incident_endpoint(
     return {"success": True, "incident": updated}
 
 
+from pydantic import BaseModel as _FwBaseModel
+
+
+class _FirewallIpRequest(_FwBaseModel):
+    ip: str
+    minutes: int = 60
+    reason: str = "MANUAL_ADMIN_BAN"
+
+
+@router.get("/firewall/status")
+def get_firewall_status_endpoint(
+    current_user=Depends(require_security_access(resource_name="Firewall Status", required_roles=["admin", "super admin"])),
+):
+    """Returns live Edge WAF + Authentication IP Lockout status and blocked bot telemetry."""
+    from backend.middleware.edge_waf import get_waf_status
+    from backend.routes.auth import get_active_login_lockouts
+    from backend.security import get_security_alert_recipients
+
+    waf_info = get_waf_status()
+    return {
+        **waf_info,
+        "active_login_lockouts": get_active_login_lockouts(),
+        "alert_recipients": get_security_alert_recipients(),
+    }
+
+
+@router.post("/firewall/unban")
+def firewall_unban_ip_endpoint(
+    payload: _FirewallIpRequest,
+    current_user=Depends(require_security_access(resource_name="Firewall Unban IP", required_roles=["admin", "super admin"])),
+):
+    """Unbans an IP address from both Edge WAF and 5-attempt Login Lockout immediately."""
+    from backend.middleware.edge_waf import unban_ip_manual
+    from backend.routes.auth import unblock_login_ip
+
+    clean_ip = (payload.ip or "").strip()
+    waf_removed = unban_ip_manual(clean_ip)
+    login_removed = unblock_login_ip(clean_ip)
+    actor = getattr(current_user, "username", None) or "Admin"
+    logger.info(f"[FIREWALL_UNBAN] actor={actor} ip={clean_ip} waf={waf_removed} login={login_removed}")
+    return {
+        "success": True,
+        "ip": clean_ip,
+        "waf_unbanned": waf_removed,
+        "login_lockout_cleared": login_removed,
+    }
+
+
+@router.post("/firewall/ban")
+def firewall_ban_ip_endpoint(
+    payload: _FirewallIpRequest,
+    current_user=Depends(require_security_access(resource_name="Firewall Ban IP", required_roles=["admin", "super admin"])),
+):
+    """Manually blocks a public IP address at the Edge WAF for the requested duration."""
+    from backend.middleware.edge_waf import ban_ip_manual
+
+    clean_ip = (payload.ip or "").strip()
+    ok = ban_ip_manual(clean_ip, minutes=payload.minutes, reason=payload.reason)
+    actor = getattr(current_user, "username", None) or "Admin"
+    logger.warning(f"[FIREWALL_MANUAL_BAN] actor={actor} ip={clean_ip} minutes={payload.minutes} ok={ok}")
+    return {
+        "success": ok,
+        "ip": clean_ip,
+        "minutes": payload.minutes,
+    }
+
+
+
 
 

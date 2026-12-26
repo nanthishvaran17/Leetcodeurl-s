@@ -187,6 +187,17 @@ systemctl enable leetcode-tracker.service
 systemctl restart leetcode-tracker.service
 
 echo "[6/7] Configuring Nginx HTTP reverse proxy ($BASE_URL)..."
+cat > /etc/nginx/conf.d/00-leetcode-waf-zones.conf << 'WAFEOF'
+limit_req_zone $binary_remote_addr zone=leetcode_auth_rl:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=leetcode_api_rl:20m rate=120r/s;
+limit_req_status 429;
+
+map $http_user_agent $is_bad_bot {
+    default 0;
+    ~*(sqlmap|nikto|nuclei|masscan|zgrab|nmap|acunetix|nessus|openvas|gobuster|dirbuster|feroxbuster|ffuf|wpscan|w3af|havij|skipfish|httrack|netsparker|appscan|webinspect|jaeles|subfinder|amass|censysinspect|shodan|libwww-perl|python-urllib|zmeu|morfeus|whatweb|hydra|medusa|patator|commix|xsstrike|arachni|scrapy|bytespider|gptbot|ccbot|claudebot|anthropic-ai|oai-searchbot|google-extended|perplexitybot|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|dataforseobot|blexbot|sogou|yandexbot) 1;
+}
+WAFEOF
+
 cat > /etc/nginx/sites-available/leetcode-tracker << EOF
 upstream leetcode_backend {
     server 127.0.0.1:8000;
@@ -201,6 +212,27 @@ server {
     root ${APP_DIR}/frontend/dist;
     index index.html;
     client_max_body_size 30M;
+    server_tokens off;
+
+    if (\$is_bad_bot) {
+        access_log /var/log/nginx/waf_blocked.log;
+        return 403;
+    }
+
+    location ~ /\.(?!well-known) {
+        access_log /var/log/nginx/waf_blocked.log;
+        return 403;
+    }
+
+    location ~* ^/(?:wp-admin|wp-login|wp-content|wp-includes|wordpress|phpmyadmin|pma|adminer|cgi-bin|xmlrpc\.php|actuator|vendor/phpunit|eval-stdin\.php|_profiler|telescope|shell|cmd|solr|hudson|jenkins|server-status|server-info|backend|data|logs|scripts|nginx|deploy)(?:/|$) {
+        access_log /var/log/nginx/waf_blocked.log;
+        return 403;
+    }
+
+    location ~* \.(?:env|sql|sqlite|sqlite3|db|db-wal|db-shm|bak|old|orig|swp|swo|log|py|pyc|pyo|sh|bat|ps1|pem|key|crt|jks|keystore|pfx|p12|php|phtml|asp|aspx|jsp|cgi|pl|ya?ml|toml|ini|conf)$ {
+        access_log /var/log/nginx/waf_blocked.log;
+        return 403;
+    }
 
     gzip on;
     gzip_static on;

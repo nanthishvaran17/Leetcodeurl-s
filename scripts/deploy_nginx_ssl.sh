@@ -7,17 +7,17 @@ echo "=== Nandha LeetCode Tracker - Nginx, SSL & Edge WAF Auto-Deployer ==="
 sudo rm -f /etc/nginx/conf.d/*.conf
 
 sudo tee /etc/nginx/conf.d/00-leetcode-waf.conf > /dev/null << 'EOF'
-# Per-IP Rate & Connection Limits (DDoS / Brute-Force / Bot Flood Guard)
-limit_req_zone $binary_remote_addr zone=leetcode_api_rl:10m rate=40r/s;
-limit_req_zone $binary_remote_addr zone=leetcode_auth_rl:10m rate=12r/m;
+# Per-IP Rate & Connection Limits (DDoS / Brute-Force / Bot Flood Guard + Campus NAT Safe)
+limit_req_zone $binary_remote_addr zone=leetcode_api_rl:20m rate=120r/s;
+limit_req_zone $binary_remote_addr zone=leetcode_auth_rl:10m rate=10r/s;
 limit_conn_zone $binary_remote_addr zone=leetcode_ip_conn:10m;
 limit_req_status 429;
 limit_conn_status 429;
 
-# Malicious vulnerability scanner & exploit bot detection
+# Malicious vulnerability scanner, exploit bot & aggressive scraper detection
 map $http_user_agent $is_malicious_bot {
     default 0;
-    ~*(?:sqlmap|nikto|nuclei|masscan|zgrab|nmap|acunetix|nessus|openvas|gobuster|dirbuster|feroxbuster|ffuf|wpscan|w3af|havij|skipfish|httrack|netsparker|appscan|webinspect|jaeles|subfinder|amass|censysinspect|shodan|libwww-perl|zmeu|morfeus|whatweb) 1;
+    ~*(?:sqlmap|nikto|nuclei|masscan|zgrab|nmap|acunetix|nessus|openvas|gobuster|dirbuster|feroxbuster|ffuf|wpscan|w3af|havij|skipfish|httrack|netsparker|appscan|webinspect|jaeles|subfinder|amass|censysinspect|shodan|libwww-perl|python-urllib|zmeu|morfeus|whatweb|hydra|medusa|patator|commix|xsstrike|arachni|scrapy|bytespider|gptbot|ccbot|claudebot|anthropic-ai|oai-searchbot|google-extended|perplexitybot|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|dataforseobot|blexbot|sogou|yandexbot) 1;
 }
 EOF
 
@@ -35,6 +35,7 @@ server {
     server_name nandha-leetcode.duckdns.org _;
 
     if ($is_malicious_bot) {
+        access_log /var/log/nginx/waf_blocked.log;
         return 403;
     }
 
@@ -88,6 +89,7 @@ server {
 
     # Drop scanner/exploit bots & forbidden HTTP methods at Nginx edge
     if ($is_malicious_bot) {
+        access_log /var/log/nginx/waf_blocked.log;
         return 403;
     }
     if ($request_method !~ ^(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)$) {
@@ -157,7 +159,7 @@ server {
 
     # Strict Brute-Force Rate Limiting on Login / OTP endpoints
     location ~ ^/api/auth/(?:login|send-otp|resend-otp|request-otp|verify-otp|admin/) {
-        limit_req zone=leetcode_auth_rl burst=12 nodelay;
+        limit_req zone=leetcode_auth_rl burst=30 nodelay;
         proxy_pass http://leetcode_backend;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
@@ -172,7 +174,7 @@ server {
 
     # Backend API Reverse Proxy (persistent keepalive pool + per-IP rate cap)
     location /api/ {
-        limit_req zone=leetcode_api_rl burst=80 nodelay;
+        limit_req zone=leetcode_api_rl burst=120 nodelay;
         proxy_pass http://leetcode_backend;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
