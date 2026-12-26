@@ -93,8 +93,8 @@ if "postgresql" in db_url or "postgres" in db_url:
 else:
     engine_kwargs.update({
         "poolclass": QueuePool,
-        "pool_size": 30,
-        "max_overflow": 30,
+        "pool_size": 60,
+        "max_overflow": 140,
         "pool_timeout": 30,
         "pool_pre_ping": True,
         "pool_use_lifo": True,

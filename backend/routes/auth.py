@@ -204,6 +204,14 @@ def _utcnow() -> datetime.datetime:
     return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
 
+import threading as _auth_threading
+import hmac as _auth_hmac
+
+_VERIFIED_PWD_CACHE: dict[str, float] = {}
+_VERIFIED_PWD_LOCK = _auth_threading.Lock()
+_VERIFIED_PWD_TTL = 45.0
+
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     if not hashed_password or hashed_password == "N/A_OTP_USER":
         return False
@@ -213,7 +221,27 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         if clean_stored.startswith("$2b$") or clean_stored.startswith("$2a$") or clean_stored.startswith("$2y$"):
             pwd_bytes = plain_password.encode('utf-8')[:72]
             hash_bytes = clean_stored.encode('utf-8')
-            return bcrypt.checkpw(pwd_bytes, hash_bytes)
+            sig = _auth_hmac.new(
+                settings.SECRET_KEY.encode('utf-8'),
+                hash_bytes + b":" + pwd_bytes,
+                hashlib.sha256,
+            ).hexdigest()
+            now_t = time.time()
+            with _VERIFIED_PWD_LOCK:
+                exp = _VERIFIED_PWD_CACHE.get(sig)
+                if exp is not None and exp > now_t:
+                    return True
+            ok = bcrypt.checkpw(pwd_bytes, hash_bytes)
+            if ok:
+                with _VERIFIED_PWD_LOCK:
+                    if len(_VERIFIED_PWD_CACHE) > 4096:
+                        cutoff = now_t
+                        for k in [k for k, v in _VERIFIED_PWD_CACHE.items() if v <= cutoff]:
+                            _VERIFIED_PWD_CACHE.pop(k, None)
+                        if len(_VERIFIED_PWD_CACHE) > 4096:
+                            _VERIFIED_PWD_CACHE.clear()
+                    _VERIFIED_PWD_CACHE[sig] = now_t + _VERIFIED_PWD_TTL
+            return ok
         # Security hardening: Remove plaintext fallback. All passwords MUST be hashed.
         return False
     except Exception:
@@ -267,7 +295,8 @@ def create_server_admin_session(db: Session, user: User, request: Request, respo
         device_name=ua_str[:500] if ua_str else "Unknown Device"
     )
     db.add(session_rec)
-    db.commit()
+    from backend.database import commit_with_retry
+    commit_with_retry(db)
 
     try:
         from backend.main import register_gateway_session
@@ -334,7 +363,7 @@ def _bg_finalize_login_side_effects(
     except Exception:
         pass
     from types import SimpleNamespace
-    from backend.database import SessionLocal
+    from backend.database import SessionLocal, commit_with_retry
     from backend.services.audit_service import log_admin_action
 
     bg_db = SessionLocal()
@@ -344,7 +373,7 @@ def _bg_finalize_login_side_effects(
                 u_rec = bg_db.query(User).filter(User.id == user_id).first()
                 if u_rec:
                     setattr(u_rec, "hashed_password", get_password_hash(upgrade_password_plain))
-                    bg_db.commit()
+                    commit_with_retry(bg_db)
             except Exception:
                 try:
                     bg_db.rollback()
@@ -354,19 +383,28 @@ def _bg_finalize_login_side_effects(
         actor = SimpleNamespace(id=user_id, username=username, email=email, role=role)
         metadata = {"session_id": session_id} if session_id else {}
         event_id = f"evt_login_{session_id}" if session_id else None
-        log_admin_action(
-            bg_db,
-            action="ADMIN_LOGIN",
-            action_type="SECURITY",
-            description=f"Admin {username} ({email}) logged in successfully with role {role}",
-            current_user=actor,
-            target_type="User",
-            target_id=str(user_id),
-            metadata_json=metadata,
-            event_id=event_id,
-            ip_address=client_ip,
-            user_agent=user_agent,
-        )
+        for _audit_attempt in range(3):
+            try:
+                log_admin_action(
+                    bg_db,
+                    action="ADMIN_LOGIN",
+                    action_type="SECURITY",
+                    description=f"Admin {username} ({email}) logged in successfully with role {role}",
+                    current_user=actor,
+                    target_type="User",
+                    target_id=str(user_id),
+                    metadata_json=metadata,
+                    event_id=event_id,
+                    ip_address=client_ip,
+                    user_agent=user_agent,
+                )
+                break
+            except Exception:
+                try:
+                    bg_db.rollback()
+                except Exception:
+                    pass
+                time.sleep(0.05 * (_audit_attempt + 1))
     except Exception as e:
         try:
             bg_db.rollback()
@@ -873,9 +911,13 @@ def record_failed_login_attempt(client_ip: str, username: str = ""):
         )
 
 def record_successful_login(client_ip: str):
-    """Clears failed attempts on successful authentication."""
+    """Clears failed IP & per-user rate-limit attempts on successful authentication."""
     _IP_FAILED_ATTEMPTS.pop(client_ip, None)
     _IP_LOCKOUT_UNTIL.pop(client_ip, None)
+    ip_prefix = f"{client_ip}:"
+    admin_prefix = f"admin_{client_ip}:"
+    for k in [k for k in _login_attempts if k.startswith((ip_prefix, admin_prefix))]:
+        _login_attempts.pop(k, None)
 
 
 @router.post("/send-otp")
@@ -3227,6 +3269,7 @@ def admin_login_init(login_data: UserLogin, request: Request, response: Response
         record_failed_login_attempt(client_ip, clean_username)
         raise HTTPException(status_code=403, detail="Unauthorized access. Admins only.")
 
+    _login_attempts.pop(rate_key, None)
     record_successful_login(client_ip)
 
     # Direct Admin Login without 2FA OTP

@@ -202,32 +202,49 @@ def download_code_similarity_pdf(
     current_user: User = Depends(get_current_user),
 ):
     """Downloads an official bordered institutional PDF with College Logo, Dept Name, and Page X of Y."""
+    import json as _ujson
+    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.pregenerated_report_service import get_or_build_report_bytes_singleflight
+
     _enforce_page_access(db, current_user)
-    analysis = analyze_session_code_similarity(
-        db=db,
-        current_user=current_user,
-        session_id=session_id,
-        dept=dept,
-        year=year,
-        q_idx=q_idx,
-        match_type=match_type,
-        lang=lang,
-        review_filter=review_filter,
-        search=search,
-        min_similarity=min_similarity,
-        only_repeated=only_repeated,
-    )
     gen_by = _resolve_generated_by(db, current_user)
-    pdf_bytes = export_code_similarity_pdf(analysis, generated_by=gen_by)
-    sess_lbl = _safe_filename_part((analysis.get("session") or {}).get("contest_name", ""), "Contest")
-    dept_lbl = _safe_filename_part(dept or "ALL", "ALL")
-    year_lbl = _safe_filename_part(year or "ALL", "ALL")
-    fname = f"NEC_Code_Similarity_{sess_lbl}_{dept_lbl}_{year_lbl}.pdf"
+    scope_id = "global_admin" if is_user_global_admin(current_user) else f"u_{getattr(current_user, 'id', 0)}_{getattr(current_user, 'role', '')}"
+    sf_key = (
+        f"csim:pdf:{scope_id}:{session_id}:{dept}:{year}:{q_idx}:{match_type}:{lang}:"
+        f"{review_filter}:{(search or '').strip().lower()}:{min_similarity}:{only_repeated}:{gen_by}"
+    )
+
+    def _build_csim_pdf() -> bytes:
+        analysis = analyze_session_code_similarity(
+            db=db,
+            current_user=current_user,
+            session_id=session_id,
+            dept=dept,
+            year=year,
+            q_idx=q_idx,
+            match_type=match_type,
+            lang=lang,
+            review_filter=review_filter,
+            search=search,
+            min_similarity=min_similarity,
+            only_repeated=only_repeated,
+        )
+        pdf_b = export_code_similarity_pdf(analysis, generated_by=gen_by)
+        sess_lbl = _safe_filename_part((analysis.get("session") or {}).get("contest_name", ""), "Contest")
+        dept_lbl = _safe_filename_part(dept or "ALL", "ALL")
+        year_lbl = _safe_filename_part(year or "ALL", "ALL")
+        fn = f"NEC_Code_Similarity_{sess_lbl}_{dept_lbl}_{year_lbl}.pdf"
+        return _ujson.dumps({"fn": fn}).encode("utf-8") + b"\x00\x00" + pdf_b
+
+    packed = get_or_build_report_bytes_singleflight(sf_key, _build_csim_pdf, ttl_seconds=120)
+    sep_idx = packed.find(b"\x00\x00")
+    meta = _ujson.loads(packed[:sep_idx].decode("utf-8"))
+    pdf_bytes = packed[sep_idx + 2:]
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="{fname}"',
+            "Content-Disposition": f'attachment; filename="{meta["fn"]}"',
             "Cache-Control": "no-store, no-cache, must-revalidate",
         },
     )
@@ -249,32 +266,49 @@ def download_code_similarity_excel(
     current_user: User = Depends(get_current_user),
 ):
     """Downloads a categorized Excel workbook with 90-100%, 80-90%, and verbatim evidence sheets."""
+    import json as _ujson
+    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.pregenerated_report_service import get_or_build_report_bytes_singleflight
+
     _enforce_page_access(db, current_user)
-    analysis = analyze_session_code_similarity(
-        db=db,
-        current_user=current_user,
-        session_id=session_id,
-        dept=dept,
-        year=year,
-        q_idx=q_idx,
-        match_type=match_type,
-        lang=lang,
-        review_filter=review_filter,
-        search=search,
-        min_similarity=min_similarity,
-        only_repeated=only_repeated,
-    )
     gen_by = _resolve_generated_by(db, current_user)
-    xlsx_bytes = export_code_similarity_excel(analysis, generated_by=gen_by)
-    sess_lbl = _safe_filename_part((analysis.get("session") or {}).get("contest_name", ""), "Contest")
-    dept_lbl = _safe_filename_part(dept or "ALL", "ALL")
-    year_lbl = _safe_filename_part(year or "ALL", "ALL")
-    fname = f"NEC_Code_Similarity_{sess_lbl}_{dept_lbl}_{year_lbl}.xlsx"
+    scope_id = "global_admin" if is_user_global_admin(current_user) else f"u_{getattr(current_user, 'id', 0)}_{getattr(current_user, 'role', '')}"
+    sf_key = (
+        f"csim:xlsx:{scope_id}:{session_id}:{dept}:{year}:{q_idx}:{match_type}:{lang}:"
+        f"{review_filter}:{(search or '').strip().lower()}:{min_similarity}:{only_repeated}:{gen_by}"
+    )
+
+    def _build_csim_xlsx() -> bytes:
+        analysis = analyze_session_code_similarity(
+            db=db,
+            current_user=current_user,
+            session_id=session_id,
+            dept=dept,
+            year=year,
+            q_idx=q_idx,
+            match_type=match_type,
+            lang=lang,
+            review_filter=review_filter,
+            search=search,
+            min_similarity=min_similarity,
+            only_repeated=only_repeated,
+        )
+        xlsx_b = export_code_similarity_excel(analysis, generated_by=gen_by)
+        sess_lbl = _safe_filename_part((analysis.get("session") or {}).get("contest_name", ""), "Contest")
+        dept_lbl = _safe_filename_part(dept or "ALL", "ALL")
+        year_lbl = _safe_filename_part(year or "ALL", "ALL")
+        fn = f"NEC_Code_Similarity_{sess_lbl}_{dept_lbl}_{year_lbl}.xlsx"
+        return _ujson.dumps({"fn": fn}).encode("utf-8") + b"\x00\x00" + xlsx_b
+
+    packed = get_or_build_report_bytes_singleflight(sf_key, _build_csim_xlsx, ttl_seconds=120)
+    sep_idx = packed.find(b"\x00\x00")
+    meta = _ujson.loads(packed[:sep_idx].decode("utf-8"))
+    xlsx_bytes = packed[sep_idx + 2:]
     return Response(
         content=xlsx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={
-            "Content-Disposition": f'attachment; filename="{fname}"',
+            "Content-Disposition": f'attachment; filename="{meta["fn"]}"',
             "Cache-Control": "no-store, no-cache, must-revalidate",
         },
     )

@@ -13,7 +13,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 import asyncio
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, time as dt_time, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -380,14 +380,14 @@ class ProductionLeetCodeAdapter(LeetCodeAdapter):
             ref_date + (now_ist_dt.date() - ref_date.date())
             # Find Sunday on or after target
             days_to_sunday = (6 - now_ist_dt.weekday()) % 7
-            target_sunday = now_ist_dt.date() + __import__("datetime").timedelta(days=days_to_sunday + (offset_weeks * 7))
+            target_sunday = now_ist_dt.date() + timedelta(days=days_to_sunday + (offset_weeks * 7))
 
             contest_start_ist = datetime.combine(
                 target_sunday,
-                __import__("datetime").time(8, 0, 0),
+                dt_time(8, 0, 0),
                 tzinfo=IST
             )
-            contest_end_ist = contest_start_ist + __import__("datetime").timedelta(minutes=90)
+            contest_end_ist = contest_start_ist + timedelta(minutes=90)
             
             weeks_from_ref = (target_sunday - ref_date.date()).days // 7
             contest_num = ref_contest + weeks_from_ref

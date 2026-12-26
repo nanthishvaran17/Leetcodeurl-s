@@ -217,17 +217,27 @@ def download_cached_report_file(
     media_type = getattr(cache_record, "mime_type", None) or ext_media_types.get(ext, "application/octet-stream")
     filename = getattr(cache_record, "filename", None) or os.path.basename(storage_path)
 
+    from backend.services.pregenerated_report_service import read_cached_file_bytes_fast
+    ram_bytes = read_cached_file_bytes_fast(str(storage_path))
+    resp_headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "private, no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache",
+        "Expires": "0",
+        "X-Report-Cache-Hit": "true"
+    }
+    if ram_bytes is not None:
+        return Response(
+            content=ram_bytes,
+            media_type=str(media_type),
+            headers=resp_headers,
+        )
+
     return FileResponse(
         path=storage_path,
         media_type=str(media_type),
         filename=str(filename),
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Cache-Control": "private, no-cache, no-store, must-revalidate",
-            "Pragma": "no-cache",
-            "Expires": "0",
-            "X-Report-Cache-Hit": "true"
-        }
+        headers=resp_headers,
     )
 
 @router.post("/trigger-public-contest-workflow")
@@ -250,8 +260,9 @@ def trigger_virtual_contest_workflow_endpoint(
     result = run_sunday_2200_virtual_contest_workflow(db)
     return result
 
-def _serve_cached_report(res: dict, db: Session, fallback_filename: str, default_mime: str) -> FileResponse:
+def _serve_cached_report(res: dict, db: Session, fallback_filename: str, default_mime: str) -> Response:
     from backend.models import ReportCache
+    from backend.services.pregenerated_report_service import read_cached_file_bytes_fast
 
     cache_id = res.get("cache_id") if res else None
     cache_record = None
@@ -269,16 +280,25 @@ def _serve_cached_report(res: dict, db: Session, fallback_filename: str, default
     filename = str(res.get("filename") or c_filename or fallback_filename)
     mime_type = str(res.get("mime_type") or c_mime or default_mime)
 
+    resp_headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "private, no-cache, no-store, must-revalidate",
+        "X-Report-Cache-Hit": str(res.get("cache_hit", False)),
+        "X-Report-Lookup-Ms": str(res.get("lookup_ms", 0))
+    }
+    ram_bytes = read_cached_file_bytes_fast(str(storage_path))
+    if ram_bytes is not None:
+        return Response(
+            content=ram_bytes,
+            media_type=mime_type,
+            headers=resp_headers,
+        )
+
     return FileResponse(
         path=storage_path,
         media_type=mime_type,
         filename=filename,
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Cache-Control": "private, no-cache, no-store, must-revalidate",
-            "X-Report-Cache-Hit": str(res.get("cache_hit", False)),
-            "X-Report-Lookup-Ms": str(res.get("lookup_ms", 0))
-        }
+        headers=resp_headers,
     )
 
 @router.get("/export-student-performance-detail")
@@ -763,148 +783,167 @@ def download_pdf_report(
         eff_report_type = (report_type or "").upper()
         eff_title = (title or "").lower()
 
-        is_top_performers = (
-            "TOP" in eff_report_type or "PERFORMER" in eff_report_type or "STUDENT_PERFORMANCE" in eff_report_type or "top" in eff_title
+        from backend.services.pregenerated_report_service import get_or_build_report_bytes_singleflight
+        import json as _ujson
+        sf_key = _resolve_universal_download_cache_key(
+            "export_pdf",
+            f"{session_id or 'latest'}:{eff_report_type}:{language or 'ALL'}:{eff_title}",
+            eff_dept or "ALL",
+            eff_year or "ALL",
+            attendance if attendance != "ALL" else (status if status != "ALL" else "ALL"),
+            search or "",
+            status,
+            batch or "ALL",
+            eff_report_type or "SINGLE_SHEET",
+            db,
+            current_user,
         )
 
-        if is_top_performers:
-            from backend.exporters.dynamic_pdf_exporter import export_dynamic_pdf
-            from backend.models import Student, Department, LeetCodeProfileStats, LeetCodeLanguageStats as LanguageStats
-            from sqlalchemy.orm import joinedload
-            from sqlalchemy import desc, func
+        def _build_export_pdf_packed() -> bytes:
+            is_top_performers = (
+                "TOP" in eff_report_type or "PERFORMER" in eff_report_type or "STUDENT_PERFORMANCE" in eff_report_type or "top" in eff_title
+            )
 
-            export_rows = []
-            scope_dept = eff_dept if eff_dept != "ALL" else "Institutional"
-            scope_year = f"{eff_year} Year" if eff_year != "ALL" else "All Years"
-            
-            eff_lang = (language or "").strip()
-            
-            if eff_lang and eff_lang.upper() != "ALL":
-                lang_stats = (
-                    db.query(LanguageStats, Student, LeetCodeProfileStats)
-                    .join(Student, LanguageStats.student_id == Student.id)
-                    .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)
-                    .filter((Student.is_active == True) | (Student.is_active.is_(None)))
-                    .filter(func.lower(LanguageStats.language_name) == eff_lang.lower())
-                )
-                if current_user is not None:
-                    lang_stats = apply_role_based_student_filter(lang_stats, current_user, db)
-                if eff_dept and eff_dept != "ALL":
-                    res_dept_id = resolve_department_alias_to_id(db, eff_dept) if current_user is not None else None
-                    if res_dept_id is None:
+            if is_top_performers:
+                from backend.exporters.dynamic_pdf_exporter import export_dynamic_pdf
+                from backend.models import Student, Department, LeetCodeProfileStats, LeetCodeLanguageStats as LanguageStats
+                from sqlalchemy import desc, func
+
+                export_rows = []
+                scope_dept = eff_dept if eff_dept != "ALL" else "Institutional"
+                scope_year = f"{eff_year} Year" if eff_year != "ALL" else "All Years"
+
+                eff_lang = (language or "").strip()
+
+                if eff_lang and eff_lang.upper() != "ALL":
+                    lang_stats = (
+                        db.query(LanguageStats, Student, LeetCodeProfileStats)
+                        .join(Student, LanguageStats.student_id == Student.id)
+                        .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)
+                        .filter((Student.is_active == True) | (Student.is_active.is_(None)))
+                        .filter(func.lower(LanguageStats.language_name) == eff_lang.lower())
+                    )
+                    if current_user is not None:
+                        lang_stats = apply_role_based_student_filter(lang_stats, current_user, db)
+                    if eff_dept and eff_dept != "ALL":
                         from backend.services.authorization_service import resolve_department_alias_to_id as _res_d
                         res_dept_id = _res_d(db, eff_dept)
-                    lang_stats = lang_stats.join(Department, Student.department_id == Department.id)
-                    if res_dept_id:
-                        lang_stats = lang_stats.filter(Department.id == res_dept_id)
-                    else:
-                        lang_stats = lang_stats.filter(Department.code.ilike(f"%{eff_dept}%"))
-                if eff_year and eff_year != "ALL":
-                    lang_stats = lang_stats.filter(Student.year_level.ilike(f"%{eff_year}%"))
-                
-                top_students = (
-                    lang_stats.order_by(desc(func.coalesce(LanguageStats.problems_solved, 0)))
-                    .limit(50)
-                    .all()
-                )
-                
-                for idx, (l_stat, s, p_stat) in enumerate(top_students):
-                    export_rows.append({
-                        "Rank": f"#{idx + 1}",
-                        "Register Number": s.reg_no or "",
-                        "Student Name": s.name or "",
-                        "Department": (s.department.code if s.department else "") or "",
-                        "Year": s.year_level or "",
-                        f"{eff_lang} Solved": l_stat.problems_solved or 0,
-                        "Total Solved": p_stat.total_solved if p_stat else 0,
-                        "Contest Rating": round(float(p_stat.contest_rating or 0), 1) if p_stat and p_stat.contest_rating else "Unrated"
-                    })
-                pdf_dataset = {
-                    "reportTitle": f"Top Performers Leaderboard in {eff_lang} ({scope_dept} • {scope_year})",
-                    "rows": export_rows,
-                    "reportType": "TOP_PERFORMERS"
-                }
+                        lang_stats = lang_stats.join(Department, Student.department_id == Department.id)
+                        if res_dept_id:
+                            lang_stats = lang_stats.filter(Department.id == res_dept_id)
+                        else:
+                            lang_stats = lang_stats.filter(Department.code.ilike(f"%{eff_dept}%"))
+                    if eff_year and eff_year != "ALL":
+                        lang_stats = lang_stats.filter(Student.year_level.ilike(f"%{eff_year}%"))
+
+                    top_students = (
+                        lang_stats.order_by(desc(func.coalesce(LanguageStats.problems_solved, 0)))
+                        .limit(50)
+                        .all()
+                    )
+
+                    for idx, (l_stat, s, p_stat) in enumerate(top_students):
+                        export_rows.append({
+                            "Rank": f"#{idx + 1}",
+                            "Register Number": s.reg_no or "",
+                            "Student Name": s.name or "",
+                            "Department": (s.department.code if s.department else "") or "",
+                            "Year": s.year_level or "",
+                            f"{eff_lang} Solved": l_stat.problems_solved or 0,
+                            "Total Solved": p_stat.total_solved if p_stat else 0,
+                            "Contest Rating": round(float(p_stat.contest_rating or 0), 1) if p_stat and p_stat.contest_rating else "Unrated"
+                        })
+                    pdf_dataset = {
+                        "reportTitle": f"Top Performers Leaderboard in {eff_lang} ({scope_dept} • {scope_year})",
+                        "rows": export_rows,
+                        "reportType": "TOP_PERFORMERS"
+                    }
+                else:
+                    top_stats = (
+                        db.query(LeetCodeProfileStats, Student)
+                        .join(Student, LeetCodeProfileStats.student_id == Student.id)
+                        .filter((Student.is_active == True) | (Student.is_active.is_(None)))
+                    )
+                    if current_user is not None:
+                        top_stats = apply_role_based_student_filter(top_stats, current_user, db)
+                    if eff_dept and eff_dept != "ALL":
+                        from backend.services.authorization_service import resolve_department_alias_to_id
+                        res_dept_id = resolve_department_alias_to_id(db, eff_dept)
+                        top_stats = top_stats.join(Department, Student.department_id == Department.id)
+                        if res_dept_id:
+                            top_stats = top_stats.filter(Department.id == res_dept_id)
+                        else:
+                            top_stats = top_stats.filter(Department.code.ilike(f"%{eff_dept}%"))
+                    if eff_year and eff_year != "ALL":
+                        top_stats = top_stats.filter(Student.year_level.ilike(f"%{eff_year}%"))
+
+                    top_students = (
+                        top_stats.order_by(desc(func.coalesce(LeetCodeProfileStats.total_solved, 0)))
+                        .limit(50)
+                        .all()
+                    )
+
+                    for idx, (p_stat, s) in enumerate(top_students):
+                        export_rows.append({
+                            "Rank": f"#{idx + 1}",
+                            "Register Number": s.reg_no or "",
+                            "Student Name": s.name or "",
+                            "Department": (s.department.code if s.department else "") or "",
+                            "Year": s.year_level or "",
+                            "Easy Solved": p_stat.easy_solved if p_stat else 0,
+                            "Medium Solved": p_stat.medium_solved if p_stat else 0,
+                            "Hard Solved": p_stat.hard_solved if p_stat else 0,
+                            "Total Solved": p_stat.total_solved if p_stat else 0,
+                            "Contest Rating": round(float(p_stat.contest_rating or 0), 1) if p_stat and p_stat.contest_rating else "Unrated"
+                        })
+                    pdf_dataset = {
+                        "reportTitle": f"Top Performers Leaderboard ({scope_dept} • {scope_year})",
+                        "rows": export_rows,
+                        "reportType": "TOP_PERFORMERS"
+                    }
+                pdf_b = export_dynamic_pdf(pdf_dataset)
             else:
-                top_stats = (
-                    db.query(LeetCodeProfileStats, Student)
-                    .join(Student, LeetCodeProfileStats.student_id == Student.id)
-                    .filter((Student.is_active == True) | (Student.is_active.is_(None)))
+                from backend.exporters.dynamic_pdf_exporter import export_dynamic_pdf
+                dataset, _ = _get_dataset_for_id(
+                    report_id=session_id or "latest",
+                    db=db,
+                    dept=eff_dept,
+                    year=eff_year,
+                    attendance=attendance if attendance != "ALL" else (status if status != "ALL" else "ALL"),
+                    search=search or "",
+                    batch=batch or "ALL",
+                    report_type=eff_report_type or "SINGLE_SHEET",
+                    current_user=current_user
                 )
-                if current_user is not None:
-                    top_stats = apply_role_based_student_filter(top_stats, current_user, db)
-                if eff_dept and eff_dept != "ALL":
-                    from backend.services.authorization_service import resolve_department_alias_to_id
-                    res_dept_id = resolve_department_alias_to_id(db, eff_dept)
-                    top_stats = top_stats.join(Department, Student.department_id == Department.id)
-                    if res_dept_id:
-                        top_stats = top_stats.filter(Department.id == res_dept_id)
-                    else:
-                        top_stats = top_stats.filter(Department.code.ilike(f"%{eff_dept}%"))
-                if eff_year and eff_year != "ALL":
-                    top_stats = top_stats.filter(Student.year_level.ilike(f"%{eff_year}%"))
-                
-                top_students = (
-                    top_stats.order_by(desc(func.coalesce(LeetCodeProfileStats.total_solved, 0)))
-                    .limit(50)
-                    .all()
-                )
+                pdf_b = export_dynamic_pdf(dataset)
 
-                for idx, (p_stat, s) in enumerate(top_students):
-                    export_rows.append({
-                        "Rank": f"#{idx + 1}",
-                        "Register Number": s.reg_no or "",
-                        "Student Name": s.name or "",
-                        "Department": (s.department.code if s.department else "") or "",
-                        "Year": s.year_level or "",
-                        "Easy Solved": p_stat.easy_solved if p_stat else 0,
-                        "Medium Solved": p_stat.medium_solved if p_stat else 0,
-                        "Hard Solved": p_stat.hard_solved if p_stat else 0,
-                        "Total Solved": p_stat.total_solved if p_stat else 0,
-                        "Contest Rating": round(float(p_stat.contest_rating or 0), 1) if p_stat and p_stat.contest_rating else "Unrated"
-                    })
-                pdf_dataset = {
-                    "reportTitle": f"Top Performers Leaderboard ({scope_dept} • {scope_year})",
-                    "rows": export_rows,
-                    "reportType": "TOP_PERFORMERS"
-                }
-            pdf_bytes = export_dynamic_pdf(pdf_dataset)
-        else:
-            from backend.exporters.dynamic_pdf_exporter import export_dynamic_pdf
-            dataset, _ = _get_dataset_for_id(
-                report_id=session_id or "latest",
-                db=db,
-                dept=eff_dept,
-                year=eff_year,
+            resolved_c_name = ""
+            resolved_s_date = None
+            try:
+                from backend.services.weekly_session_resolver import resolve_target_weekly_session
+                ws_obj = resolve_target_weekly_session(db, session_id) if (session_id and str(session_id).lower() not in ("latest", "all", "none", "")) else _get_latest_completed_session(db)
+                if ws_obj:
+                    resolved_c_name = str(ws_obj.contest_name or "")
+                    resolved_s_date = str(ws_obj.session_date or "") if ws_obj.session_date else None
+            except Exception:
+                pass
+
+            fn_base = get_contest_filename_base(
+                contest_name=resolved_c_name or (title or "LeetCode Intelligence"),
+                session_date=resolved_s_date,
+                dept=eff_dept or "ALL",
+                year=eff_year or "ALL",
                 attendance=attendance if attendance != "ALL" else (status if status != "ALL" else "ALL"),
-                search=search or "",
-                batch=batch or "ALL",
-                report_type=eff_report_type or "SINGLE_SHEET",
-                current_user=current_user
+                db=db,
+                report_type=eff_report_type or "STUDENT_PERFORMANCE"
             )
-            pdf_bytes = export_dynamic_pdf(dataset)
+            return _ujson.dumps({"fn": f"{fn_base}.pdf"}).encode("utf-8") + b"\x00\x00" + pdf_b
 
-        # Dynamic filename: always include report format name, department, year, and date
-        resolved_c_name = ""
-        resolved_s_date = None
-        try:
-            from backend.services.weekly_session_resolver import resolve_target_weekly_session
-            ws_obj = resolve_target_weekly_session(db, session_id) if (session_id and str(session_id).lower() not in ("latest", "all", "none", "")) else _get_latest_completed_session(db)
-            if ws_obj:
-                resolved_c_name = str(ws_obj.contest_name or "")
-                resolved_s_date = str(ws_obj.session_date or "") if ws_obj.session_date else None
-        except Exception:
-            pass
-
-        fn_base = get_contest_filename_base(
-            contest_name=resolved_c_name or (title or "LeetCode Intelligence"),
-            session_date=resolved_s_date,
-            dept=eff_dept or "ALL",
-            year=eff_year or "ALL",
-            attendance=attendance if attendance != "ALL" else (status if status != "ALL" else "ALL"),
-            db=db,
-            report_type=eff_report_type or "STUDENT_PERFORMANCE"
-        )
-        fn = f"{fn_base}.pdf"
+        packed = get_or_build_report_bytes_singleflight(sf_key, _build_export_pdf_packed, ttl_seconds=180)
+        sep_idx = packed.find(b"\x00\x00")
+        meta = _ujson.loads(packed[:sep_idx].decode("utf-8"))
+        pdf_bytes = packed[sep_idx + 2:]
+        fn = meta["fn"]
 
         return Response(
             content=pdf_bytes,
@@ -2722,6 +2761,35 @@ def _get_dataset_for_id(
     return _enrich_dataset_ranks_and_ratings(dataset, db), r_filename
 
 
+def _resolve_universal_download_cache_key(
+    fmt: str,
+    report_id: str,
+    eff_dept: str,
+    eff_year: str,
+    eff_att: str,
+    eff_search: str,
+    status: Optional[str],
+    batch: str,
+    report_type: Optional[str],
+    db: Session,
+    current_user: Any,
+) -> str:
+    from backend.services.authorization_service import is_user_global_admin
+    from backend.services.data_version_service import get_current_data_version
+    bind_id = id(db.get_bind()) if hasattr(db, "get_bind") else 0
+    if not current_user:
+        scope_part = "public"
+    elif is_user_global_admin(current_user):
+        scope_part = "global_admin"
+    else:
+        scope_part = f"u_{getattr(current_user, 'id', 0)}_{getattr(current_user, 'role', '')}"
+    dv = get_current_data_version(db)
+    return (
+        f"univ:{fmt}:{bind_id}:{scope_part}:{dv}:{report_id}:{eff_dept}:{eff_year}:"
+        f"{eff_att}:{eff_search.strip().lower()}:{status or 'ALL'}:{batch}:{report_type or ''}"
+    )
+
+
 @router.get("/{report_id}/excel")
 def download_universal_excel(
     report_id: str, 
@@ -2738,134 +2806,124 @@ def download_universal_excel(
     db: Session = Depends(get_db),
     current_user = Depends(require_security_access(resource_name="Download Report Excel", dept_scoped=True))
 ):
+    from backend.services.pregenerated_report_service import get_or_build_report_bytes_singleflight
+    import json as _ujson
+
     try:
         eff_dept = department if (department and department != "ALL") else dept
         eff_year = year_level if (year_level and year_level != "ALL") else year
         eff_att = status if (status and status != "ALL") else attendance
         eff_search = searchQuery if (searchQuery and searchQuery.strip()) else search
 
-        if report_id == "WEEKLY_STUDENT_PERFORMANCE":
-            from backend.services.weekly_performance_report_service import generate_weekly_performance_excel
-            excel_bytes = generate_weekly_performance_excel(db, eff_dept)
-            if not excel_bytes or len(excel_bytes) < 100:
-                raise ValueError("Generated Excel file is empty or corrupted.")
-            r_filename = f"Weekly_Performance_{eff_dept}.xlsx"
-            return Response(
-                content=excel_bytes,
-                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                headers={"Content-Disposition": f'attachment; filename="{r_filename}"'}
-            )
-
-        dataset, r_filename = _get_dataset_for_id(
-            report_id, db, 
-            dept=eff_dept, 
-            year=eff_year, 
-            attendance=eff_att,
-            search=eff_search,
-            status=status or "ALL",
-            batch=batch,
-            report_type=report_type,
-            current_user=current_user
+        sf_key = _resolve_universal_download_cache_key(
+            "xlsx", report_id, eff_dept, eff_year, eff_att, eff_search, status, batch, report_type, db, current_user
         )
-        rpt_t = str(dataset.get("report_type") or dataset.get("reportType") or "").upper()
-        
-        if report_id.startswith("RPT-TREND-") or "TREND" in report_id.upper() or rpt_t in ("FIVE_WEEK_PERFORMANCE_TREND", "FIVE_WEEK_TREND"):
-            from backend.exporters.dynamic_excel_exporter import export_dynamic_excel
-            excel_bytes = export_dynamic_excel(dataset)
-            if not excel_bytes or len(excel_bytes) < 100:
-                raise ValueError("Generated Excel file is empty or corrupted.")
-            return Response(
-                content=excel_bytes,
-                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                headers={
-                    "Content-Disposition": f'attachment; filename="{r_filename}.xlsx"',
-                    "Access-Control-Expose-Headers": "Content-Disposition",
-                    "Cache-Control": "no-cache, no-store, must-revalidate"
+
+        def _build_excel_payload() -> bytes:
+            if report_id == "WEEKLY_STUDENT_PERFORMANCE":
+                from backend.services.weekly_performance_report_service import generate_weekly_performance_excel
+                b_out = generate_weekly_performance_excel(db, eff_dept)
+                if not b_out or len(b_out) < 100:
+                    raise ValueError("Generated Excel file is empty or corrupted.")
+                return _ujson.dumps({"fn": f"Weekly_Performance_{eff_dept}.xlsx"}).encode("utf-8") + b"\x00\x00" + b_out
+
+            dataset, r_filename = _get_dataset_for_id(
+                report_id, db,
+                dept=eff_dept,
+                year=eff_year,
+                attendance=eff_att,
+                search=eff_search,
+                status=status or "ALL",
+                batch=batch,
+                report_type=report_type,
+                current_user=current_user
+            )
+            rpt_t = str(dataset.get("report_type") or dataset.get("reportType") or "").upper()
+
+            if report_id.startswith("RPT-TREND-") or "TREND" in report_id.upper() or rpt_t in ("FIVE_WEEK_PERFORMANCE_TREND", "FIVE_WEEK_TREND"):
+                from backend.exporters.dynamic_excel_exporter import export_dynamic_excel
+                b_out = export_dynamic_excel(dataset)
+                if not b_out or len(b_out) < 100:
+                    raise ValueError("Generated Excel file is empty or corrupted.")
+                return _ujson.dumps({"fn": f"{r_filename}.xlsx"}).encode("utf-8") + b"\x00\x00" + b_out
+
+            is_coord = (
+                rpt_t not in SPECIALIZED_REPORTS
+                and (
+                    rpt_t in ("WEEKLY_COORDINATOR", "COORDINATOR", "COORDINATOR_WEEKLY_PERFORMANCE")
+                    or (rpt_t in ("WEEKLY_PERFORMANCE", "WEEKLY_STUDENT_PERFORMANCE") and ("COORDINATOR" in str(dataset.get("title") or "").upper() or report_id.upper().startswith("REP-") or "COORD" in report_id.upper()))
+                )
+            )
+            if is_coord:
+                from backend.exporters.excel_exporter import export_weekly_performance_excel
+                b_out = export_weekly_performance_excel(dataset, include_extra_sheets=False)
+                if not b_out or len(b_out) < 100:
+                    raise ValueError("Generated Excel file is empty or corrupted.")
+                if not r_filename or "WC" in r_filename or "Student" in r_filename or "Coordinator" not in r_filename:
+                    raw_d = str(dataset.get("session_date") or dataset.get("contest_date") or dataset.get("report_date") or "").strip()
+                    MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+                    parts = re.split(r'[.\-/]', raw_d)
+                    fmt_date = raw_d
+                    try:
+                        if len(parts) == 3:
+                            if len(parts[0]) == 4:
+                                dd, mm, yyyy = int(parts[2]), int(parts[1]), parts[0]
+                            else:
+                                dd, mm, yyyy = int(parts[0]), int(parts[1]), parts[2]
+                            if 1 <= mm <= 12:
+                                fmt_date = f"{dd:02d}{MONTHS[mm-1]}{yyyy}"
+                    except Exception:
+                        pass
+                    c_d_clean = "CSE-CS" if (eff_dept in ("1", "CSE(CS)") or "CS" in eff_dept.upper()) else ("CSE-IOT" if (eff_dept in ("2", "CSE(IOT)") or "IOT" in eff_dept.upper()) else eff_dept.replace(" ", "-"))
+                    yr_s = eff_year.strip()
+                    yr_map = {"1": "I-Yr", "2": "II-Yr", "3": "III-Yr", "4": "IV-Yr"}
+                    yr_clean = yr_map.get(yr_s, f"{yr_s}-Yr" if yr_s and yr_s != "ALL" else "III-Yr")
+                    r_filename = f"NEC_Coordinator_Weekly_Performance_{c_d_clean}_{yr_clean}_{fmt_date}"
+                return _ujson.dumps({"fn": f"{r_filename}.xlsx"}).encode("utf-8") + b"\x00\x00" + b_out
+
+            if rpt_t in ("HISTORICAL_CONTEST_INTELLIGENCE", "HISTORICAL_CONTEST_INTEL") or dataset.get("histSummary"):
+                from backend.exporters.dynamic_excel_exporter import export_dynamic_excel
+                b_out = export_dynamic_excel(dataset)
+            elif rpt_t in ("MASTER_10_SHEET", "10_SHEET", "MASTER_WORKBOOK", "WEEKLY_CONTEST_MATRIX"):
+                from backend.services.pregenerated_report_service import generate_report_bytes
+                filters = {
+                    "department": eff_dept,
+                    "year": eff_year,
+                    "attendance": eff_att,
+                    "status": status,
+                    "search": eff_search,
+                    "batch": batch,
+                    "session_id": dataset.get("session_id") or dataset.get("contest_id") or "latest"
                 }
-            )
-
-        is_coord = (
-            rpt_t not in SPECIALIZED_REPORTS
-            and (
-                rpt_t in ("WEEKLY_COORDINATOR", "COORDINATOR", "COORDINATOR_WEEKLY_PERFORMANCE")
-                or (rpt_t in ("WEEKLY_PERFORMANCE", "WEEKLY_STUDENT_PERFORMANCE") and ("COORDINATOR" in str(dataset.get("title") or "").upper() or report_id.upper().startswith("REP-") or "COORD" in report_id.upper()))
-            )
-        )
-        if is_coord:
-            from backend.exporters.excel_exporter import export_weekly_performance_excel
-            excel_bytes = export_weekly_performance_excel(dataset, include_extra_sheets=False)
-            
-            if not excel_bytes or len(excel_bytes) < 100:
-                raise ValueError("Generated Excel file is empty or corrupted.")
-
-            if not r_filename or "WC" in r_filename or "Student" in r_filename or "Coordinator" not in r_filename:
-                raw_d = str(dataset.get("session_date") or dataset.get("contest_date") or dataset.get("report_date") or "").strip()
-                MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-                parts = re.split(r'[.\-/]', raw_d)
-                fmt_date = raw_d
                 try:
-                    if len(parts) == 3:
-                        if len(parts[0]) == 4:
-                            dd, mm, yyyy = int(parts[2]), int(parts[1]), parts[0]
-                        else:
-                            dd, mm, yyyy = int(parts[0]), int(parts[1]), parts[2]
-                        if 1 <= mm <= 12:
-                            fmt_date = f"{dd:02d}{MONTHS[mm-1]}{yyyy}"
-                except Exception:
-                    pass
-                c_d_clean = "CSE-CS" if (eff_dept in ("1", "CSE(CS)") or "CS" in eff_dept.upper()) else ("CSE-IOT" if (eff_dept in ("2", "CSE(IOT)") or "IOT" in eff_dept.upper()) else eff_dept.replace(" ", "-"))
-                yr_s = eff_year.strip()
-                yr_map = {"1": "I-Yr", "2": "II-Yr", "3": "III-Yr", "4": "IV-Yr"}
-                yr_clean = yr_map.get(yr_s, f"{yr_s}-Yr" if yr_s and yr_s != "ALL" else "III-Yr")
-                r_filename = f"NEC_Coordinator_Weekly_Performance_{c_d_clean}_{yr_clean}_{fmt_date}"
+                    b_out = generate_report_bytes(db, report_type=rpt_t, format="xlsx", filters=filters, current_user=current_user)
+                except Exception as e:
+                    logger.warning(f"[MASTER WORKBOOK FALLBACK] {e}")
+                    from backend.exporters.dynamic_excel_exporter import export_dynamic_excel
+                    b_out = export_dynamic_excel(dataset)
+            else:
+                try:
+                    from backend.exporters.dynamic_excel_exporter import export_dynamic_excel
+                    b_out = export_dynamic_excel(dataset)
+                except Exception as ex_exp:
+                    logger.warning(f"[UNIVERSAL EXCEL FALLBACK] Dynamic exporter failed: {ex_exp}, falling back to standard")
+                    from backend.exporters.excel_exporter import export_excel_from_dataset
+                    b_out = export_excel_from_dataset(dataset)
 
-            return Response(
-                content=excel_bytes,
-                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                headers={
-                    "Content-Disposition": f'attachment; filename="{r_filename}.xlsx"',
-                    "Access-Control-Expose-Headers": "Content-Disposition",
-                    "Cache-Control": "no-cache, no-store, must-revalidate"
-                }
-            )
+            if not b_out or len(b_out) < 100:
+                raise ValueError("Generated Excel file is empty or corrupted.")
+            return _ujson.dumps({"fn": f"{r_filename}.xlsx"}).encode("utf-8") + b"\x00\x00" + b_out
 
-        if rpt_t in ("HISTORICAL_CONTEST_INTELLIGENCE", "HISTORICAL_CONTEST_INTEL") or dataset.get("histSummary"):
-            from backend.exporters.dynamic_excel_exporter import export_dynamic_excel
-            excel_bytes = export_dynamic_excel(dataset)
-        elif rpt_t in ("MASTER_10_SHEET", "10_SHEET", "MASTER_WORKBOOK", "WEEKLY_CONTEST_MATRIX"):
-            from backend.services.pregenerated_report_service import generate_report_bytes
-            filters = {
-                "department": eff_dept,
-                "year": eff_year,
-                "attendance": eff_att,
-                "status": status,
-                "search": eff_search,
-                "batch": batch,
-                "session_id": dataset.get("session_id") or dataset.get("contest_id") or "latest"
-            }
-            try:
-                excel_bytes = generate_report_bytes(db, report_type=rpt_t, format="xlsx", filters=filters, current_user=current_user)
-            except Exception as e:
-                logger.warning(f"[MASTER WORKBOOK FALLBACK] {e}")
-                from backend.exporters.dynamic_excel_exporter import export_dynamic_excel
-                excel_bytes = export_dynamic_excel(dataset)
-        else:
-            try:
-                from backend.exporters.dynamic_excel_exporter import export_dynamic_excel
-                excel_bytes = export_dynamic_excel(dataset)
-            except Exception as ex_exp:
-                logger.warning(f"[UNIVERSAL EXCEL FALLBACK] Dynamic exporter failed: {ex_exp}, falling back to standard")
-                from backend.exporters.excel_exporter import export_excel_from_dataset
-                excel_bytes = export_excel_from_dataset(dataset)
-
-        if not excel_bytes or len(excel_bytes) < 100:
-            raise ValueError("Generated Excel file is empty or corrupted.")
+        packed = get_or_build_report_bytes_singleflight(sf_key, _build_excel_payload, ttl_seconds=180)
+        sep_idx = packed.find(b"\x00\x00")
+        meta = _ujson.loads(packed[:sep_idx].decode("utf-8"))
+        excel_bytes = packed[sep_idx + 2:]
 
         return Response(
             content=excel_bytes,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={
-                "Content-Disposition": f'attachment; filename="{r_filename}.xlsx"',
+                "Content-Disposition": f'attachment; filename="{meta["fn"]}"',
                 "Access-Control-Expose-Headers": "Content-Disposition",
                 "Cache-Control": "no-cache, no-store, must-revalidate"
             }
@@ -2891,46 +2949,58 @@ def download_universal_pdf(
     db: Session = Depends(get_db),
     current_user = Depends(require_security_access(resource_name="Download Report PDF", dept_scoped=True))
 ):
+    from backend.services.pregenerated_report_service import get_or_build_report_bytes_singleflight
+    import json as _ujson
+
     try:
         eff_dept = department if (department and department != "ALL") else dept
         eff_year = year_level if (year_level and year_level != "ALL") else year
         eff_att = status if (status and status != "ALL") else attendance
         eff_search = searchQuery if (searchQuery and searchQuery.strip()) else search
 
-        dataset, r_filename = _get_dataset_for_id(
-            report_id, db, 
-            dept=eff_dept, 
-            year=eff_year, 
-            attendance=eff_att,
-            search=eff_search,
-            status=status or "ALL",
-            batch=batch,
-            current_user=current_user
+        sf_key = _resolve_universal_download_cache_key(
+            "pdf", report_id, eff_dept, eff_year, eff_att, eff_search, status, batch, None, db, current_user
         )
-        rpt_t = str(dataset.get("report_type") or dataset.get("reportType") or "").upper()
-        is_coord = (
-            rpt_t not in SPECIALIZED_REPORTS
-            and (
-                rpt_t in ("WEEKLY_COORDINATOR", "COORDINATOR", "COORDINATOR_WEEKLY_PERFORMANCE")
-                or (rpt_t in ("WEEKLY_PERFORMANCE", "WEEKLY_STUDENT_PERFORMANCE") and ("COORDINATOR" in str(dataset.get("title") or "").upper() or report_id.upper().startswith("REP-") or "COORD" in report_id.upper()))
-            )
-        )
-        if is_coord:
-            from backend.exporters.weekly_performance_pdf_exporter import export_weekly_performance_pdf
-            pdf_bytes = export_weekly_performance_pdf(dataset)
-            return Response(
-                content=pdf_bytes,
-                media_type="application/pdf",
-                headers={"Content-Disposition": f'attachment; filename="{r_filename}.pdf"'}
-            )
 
-        from backend.exporters.dynamic_pdf_exporter import export_dynamic_pdf
-        pdf_bytes = export_dynamic_pdf(dataset)
+        def _build_pdf_payload() -> bytes:
+            dataset, r_filename = _get_dataset_for_id(
+                report_id, db,
+                dept=eff_dept,
+                year=eff_year,
+                attendance=eff_att,
+                search=eff_search,
+                status=status or "ALL",
+                batch=batch,
+                current_user=current_user
+            )
+            rpt_t = str(dataset.get("report_type") or dataset.get("reportType") or "").upper()
+            is_coord = (
+                rpt_t not in SPECIALIZED_REPORTS
+                and (
+                    rpt_t in ("WEEKLY_COORDINATOR", "COORDINATOR", "COORDINATOR_WEEKLY_PERFORMANCE")
+                    or (rpt_t in ("WEEKLY_PERFORMANCE", "WEEKLY_STUDENT_PERFORMANCE") and ("COORDINATOR" in str(dataset.get("title") or "").upper() or report_id.upper().startswith("REP-") or "COORD" in report_id.upper()))
+                )
+            )
+            if is_coord:
+                from backend.exporters.weekly_performance_pdf_exporter import export_weekly_performance_pdf
+                b_out = export_weekly_performance_pdf(dataset)
+            else:
+                from backend.exporters.dynamic_pdf_exporter import export_dynamic_pdf
+                b_out = export_dynamic_pdf(dataset)
+            return _ujson.dumps({"fn": f"{r_filename}.pdf"}).encode("utf-8") + b"\x00\x00" + b_out
+
+        packed = get_or_build_report_bytes_singleflight(sf_key, _build_pdf_payload, ttl_seconds=180)
+        sep_idx = packed.find(b"\x00\x00")
+        meta = _ujson.loads(packed[:sep_idx].decode("utf-8"))
+        pdf_bytes = packed[sep_idx + 2:]
+
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="{r_filename}.pdf"'}
+            headers={"Content-Disposition": f'attachment; filename="{meta["fn"]}"'}
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error generating PDF report: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to generate PDF report: {str(e)}")

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, text
 import datetime
 import os
 import uuid
@@ -35,7 +35,7 @@ def get_database_health_endpoint(db: Session = Depends(get_db)):
     """
     try:
         t0 = datetime.datetime.now(datetime.timezone.utc)
-        db.execute(__import__('sqlalchemy').text("SELECT 1")).first()
+        db.execute(text("SELECT 1")).first()
         latency_ms = round((datetime.datetime.now(datetime.timezone.utc) - t0).total_seconds() * 1000, 1)
 
         from sqlalchemy import or_
@@ -123,7 +123,7 @@ def get_system_health(db: Session = Depends(get_db)):
     db_error = None
     try:
         t0 = datetime.datetime.now()
-        db.execute(__import__('sqlalchemy').text("SELECT 1")).first()
+        db.execute(text("SELECT 1")).first()
         db_latency_ms = round((datetime.datetime.now() - t0).total_seconds() * 1000, 1)
         db_ok = True
     except Exception as e:
@@ -426,7 +426,7 @@ def get_admin_control_center_data(db: Session = Depends(get_db)):
     db_latency_ms = 0
     try:
         t0 = datetime.datetime.now()
-        db.execute(__import__('sqlalchemy').text("SELECT 1")).first()
+        db.execute(text("SELECT 1")).first()
         db_latency_ms = round((datetime.datetime.now() - t0).total_seconds() * 1000, 1)
         db_ok = True
     except Exception:
@@ -700,7 +700,7 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
     db_error = None
     try:
         t0 = datetime.datetime.now(datetime.timezone.utc)
-        db.execute(__import__('sqlalchemy').text("SELECT 1")).first()
+        db.execute(text("SELECT 1")).first()
         db_latency_ms = round((datetime.datetime.now(datetime.timezone.utc) - t0).total_seconds() * 1000, 2)
         db_ok = True
     except Exception as e:

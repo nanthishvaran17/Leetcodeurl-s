@@ -173,7 +173,7 @@ WorkingDirectory=$APP_DIR
 EnvironmentFile=$APP_DIR/.env
 Environment=PYTHONUNBUFFERED=1
 Environment=TZ=Asia/Kolkata
-ExecStart=$APP_DIR/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips='*' --timeout-keep-alive 30
+ExecStart=$APP_DIR/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 --backlog 4096 --proxy-headers --forwarded-allow-ips='*' --timeout-keep-alive 30
 Restart=always
 RestartSec=5
 LimitNOFILE=65535

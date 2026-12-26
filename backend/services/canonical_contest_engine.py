@@ -619,6 +619,11 @@ def _build_canonical_contest_dataset_internal(
         "IV": {"label": "IV Year", "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "pending": 0, "errors": 0, "q4": 0, "q3": 0, "q2": 0, "q1": 0}
     }
 
+    from backend.routes.weekly_contests import _build_q_timing
+
+    class _TimingProxy:
+        pass
+
     q4_all = q3_all = q2_all = q1_all = 0
 
     for idx, student in enumerate(all_master_students, start=1):
@@ -1018,9 +1023,7 @@ def _build_canonical_contest_dataset_internal(
         q4_sub = ev_data.get("q4_sub_id") if ev_data else None
         solve_timeline = getattr(p_res, "solve_timeline", None) or (ev_data.get("solve_timeline") if ev_data else None)
 
-        # Temporary timing object wrapper to pass actual observed seconds to _build_q_timing
-        class _TimingProxy:
-            pass
+        # Reuse lightweight timing proxy wrapper to pass actual observed seconds to _build_q_timing
         t_proxy = _TimingProxy()
         t_proxy.q1 = q1_val
         t_proxy.q2 = q2_val
@@ -1089,7 +1092,7 @@ def _build_canonical_contest_dataset_internal(
             "q3_lang": q3_lang,
             "q4_lang": q4_lang,
             "solve_timeline": solve_timeline,
-            "q_timing": __import__("backend.routes.weekly_contests", fromlist=["_build_q_timing"])._build_q_timing(t_proxy) if (is_participant and canon_status == "PUBLIC") else None,
+            "q_timing": _build_q_timing(t_proxy) if (is_participant and canon_status == "PUBLIC") else None,
             "total_solved": solved_val,
             "solved": f"{solved_val}/4" if (is_participant and solved_val is not None) else ("0/4" if canon_status == "NOT_ATTENDED" else "—"),
             "total_contest_solved": solved_val,

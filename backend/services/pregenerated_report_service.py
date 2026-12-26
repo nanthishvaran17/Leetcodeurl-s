@@ -27,6 +27,84 @@ from backend.logger import logger
 _GENERATION_LOCKS: Dict[str, threading.Lock] = {}
 _GLOBAL_LOCK = threading.Lock()
 
+# Ultra-fast in-memory RAM cache for generated report bytes & small files (eliminates 100x duplicate PDF/Excel CPU)
+_REPORT_BYTES_CACHE: Dict[str, Tuple[float, bytes]] = {}
+_REPORT_BYTES_LOCKS: Dict[str, threading.Lock] = {}
+_REPORT_BYTES_MASTER_LOCK = threading.Lock()
+_MAX_REPORT_BYTES_ENTRIES = 64
+_MAX_REPORT_BYTES_ITEM_SIZE = 8 * 1024 * 1024  # 8 MB max per RAM-cached file
+
+
+def get_or_build_report_bytes_singleflight(
+    cache_key: str,
+    builder_fn,
+    ttl_seconds: int = 180,
+) -> bytes:
+    """
+    Executes `builder_fn()` at most once per concurrent burst on the same `cache_key`
+    and serves subsequent/simultaneous downloads straight from RAM (< 1ms).
+    """
+    now_t = time.time()
+    with _REPORT_BYTES_MASTER_LOCK:
+        entry = _REPORT_BYTES_CACHE.get(cache_key)
+        if entry is not None and entry[0] > now_t:
+            return entry[1]
+        key_lock = _REPORT_BYTES_LOCKS.get(cache_key)
+        if key_lock is None:
+            key_lock = threading.Lock()
+            _REPORT_BYTES_LOCKS[cache_key] = key_lock
+
+    with key_lock:
+        now_t = time.time()
+        with _REPORT_BYTES_MASTER_LOCK:
+            entry = _REPORT_BYTES_CACHE.get(cache_key)
+            if entry is not None and entry[0] > now_t:
+                return entry[1]
+
+        built_bytes = builder_fn()
+        if built_bytes and len(built_bytes) <= _MAX_REPORT_BYTES_ITEM_SIZE:
+            with _REPORT_BYTES_MASTER_LOCK:
+                if len(_REPORT_BYTES_CACHE) >= _MAX_REPORT_BYTES_ENTRIES:
+                    # Evict expired first, then oldest expiry
+                    expired = [k for k, v in _REPORT_BYTES_CACHE.items() if v[0] <= now_t]
+                    for k in expired:
+                        _REPORT_BYTES_CACHE.pop(k, None)
+                    if len(_REPORT_BYTES_CACHE) >= _MAX_REPORT_BYTES_ENTRIES:
+                        oldest_k = min(_REPORT_BYTES_CACHE.keys(), key=lambda k: _REPORT_BYTES_CACHE[k][0])
+                        _REPORT_BYTES_CACHE.pop(oldest_k, None)
+                _REPORT_BYTES_CACHE[cache_key] = (now_t + ttl_seconds, built_bytes)
+        return built_bytes
+
+
+def read_cached_file_bytes_fast(storage_path: str) -> Optional[bytes]:
+    """Reads cached report files <= 8MB from RAM by (path, mtime_ns, size) for zero-disk-I/O concurrency."""
+    try:
+        st = os.stat(storage_path)
+        if st.st_size <= 0 or st.st_size > _MAX_REPORT_BYTES_ITEM_SIZE:
+            return None
+        f_key = f"file:{storage_path}:{st.st_mtime_ns}:{st.st_size}"
+        now_t = time.time()
+        with _REPORT_BYTES_MASTER_LOCK:
+            entry = _REPORT_BYTES_CACHE.get(f_key)
+            if entry is not None and entry[0] > now_t:
+                return entry[1]
+        with open(storage_path, "rb") as fh:
+            data = fh.read()
+        if data and len(data) <= _MAX_REPORT_BYTES_ITEM_SIZE:
+            with _REPORT_BYTES_MASTER_LOCK:
+                if len(_REPORT_BYTES_CACHE) >= _MAX_REPORT_BYTES_ENTRIES:
+                    oldest_k = min(_REPORT_BYTES_CACHE.keys(), key=lambda k: _REPORT_BYTES_CACHE[k][0])
+                    _REPORT_BYTES_CACHE.pop(oldest_k, None)
+                _REPORT_BYTES_CACHE[f_key] = (now_t + 300.0, data)
+        return data
+    except Exception:
+        return None
+
+
+def purge_report_bytes_cache() -> None:
+    with _REPORT_BYTES_MASTER_LOCK:
+        _REPORT_BYTES_CACHE.clear()
+
 BASE_STORAGE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "storage", "reports")
 os.makedirs(BASE_STORAGE_DIR, exist_ok=True)
 
@@ -262,19 +340,48 @@ def get_or_create_report(
             "lookup_ms": lookup_ms
         }
     else:
-        # Synchronous execution with single-flight locking
-        return _build_and_store_report_sync(
-            db=db,
-            report_type=report_type,
-            format=format,
-            filters=clean_filters,
-            user_scope=user_scope,
-            institution_id=institution_id,
-            data_version=curr_version,
-            filter_hash=filter_hash,
-            current_user=current_user,
-            lookup_ms=lookup_ms
-        )
+        # Synchronous execution with per-hash single-flight lock + double-check so
+        # 100+ simultaneous download bursts generate the report file ONCE cleanly.
+        with _GLOBAL_LOCK:
+            sf_lock = _GENERATION_LOCKS.get(filter_hash)
+            if sf_lock is None:
+                sf_lock = threading.Lock()
+                _GENERATION_LOCKS[filter_hash] = sf_lock
+
+        with sf_lock:
+            if not force_refresh:
+                cached_after_wait = db.query(ReportCache).filter(
+                    ReportCache.filter_hash == filter_hash,
+                    ReportCache.status == "READY",
+                    ReportCache.data_version == curr_version
+                ).order_by(ReportCache.id.desc()).first()
+                if cached_after_wait and cached_after_wait.storage_path and os.path.exists(cached_after_wait.storage_path) and os.path.getsize(cached_after_wait.storage_path) > 0:  # type: ignore
+                    return {
+                        "status": "READY",
+                        "cache_hit": True,
+                        "cache_id": cached_after_wait.id,
+                        "filter_hash": filter_hash,
+                        "filename": cached_after_wait.filename or os.path.basename(cached_after_wait.storage_path),  # type: ignore
+                        "download_url": f"/api/reports/cached-download/{cached_after_wait.id}",
+                        "data_version": curr_version,
+                        "generated_at": cached_after_wait.generated_at.isoformat() if cached_after_wait.generated_at else None,
+                        "file_size_bytes": cached_after_wait.file_size_bytes,
+                        "mime_type": cached_after_wait.mime_type or mime_type,
+                        "lookup_ms": round((time.time() - start_ts) * 1000, 2)
+                    }
+
+            return _build_and_store_report_sync(
+                db=db,
+                report_type=report_type,
+                format=format,
+                filters=clean_filters,
+                user_scope=user_scope,
+                institution_id=institution_id,
+                data_version=curr_version,
+                filter_hash=filter_hash,
+                current_user=current_user,
+                lookup_ms=lookup_ms
+            )
 
   # type: ignore
 def trigger_background_report_generation(  # type: ignore
@@ -448,8 +555,9 @@ def _build_and_store_report_sync(
         cache_entry.file_size_bytes = file_size  # type: ignore
         cache_entry.error_message = None  # type: ignore
 
+    from backend.database import commit_with_retry
     try:
-        db.commit()
+        commit_with_retry(db)
         db.refresh(cache_entry)
     except Exception as e:
         db.rollback()
@@ -460,7 +568,7 @@ def _build_and_store_report_sync(
             cache_entry.storage_path = storage_path  # type: ignore
             cache_entry.file_size_bytes = file_size  # type: ignore
             try:
-                db.commit()
+                commit_with_retry(db)
                 db.refresh(cache_entry)
             except Exception:
                 db.rollback()
@@ -469,7 +577,7 @@ def _build_and_store_report_sync(
     if cache_entry:
         cache_entry.download_url = download_url  # type: ignore
         try:
-            db.commit()
+            commit_with_retry(db)
         except Exception:
             pass
 

@@ -356,6 +356,13 @@ _background_tasks: set[asyncio.Task] = set()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """FastAPI modern lifespan handler replacing deprecated on_event handlers."""
+    # Expand AnyIO worker threadpool above default 40 so 100+ concurrent logins/reports never stall waiting for threads
+    try:
+        import anyio
+        limiter = anyio.to_thread.current_default_thread_limiter()
+        limiter.total_tokens = int(os.environ.get("ANYIO_THREAD_POOL_SIZE", "250"))
+    except Exception:
+        pass
     logger.info("[STARTUP] FastAPI process alive. Port binding established immediately.")
     startup_task = asyncio.create_task(_deferred_startup_tasks())
     _background_tasks.add(startup_task)
@@ -1170,8 +1177,8 @@ import re as _re
 
 _API_MEMORY_CACHE: dict = {}
 _ACTIVE_GATEWAY_SIDS: dict = {}
-_MAX_CACHE_ENTRIES = 600
-_GATEWAY_SID_PROOF_TTL = 30.0
+_MAX_CACHE_ENTRIES = 4000
+_GATEWAY_SID_PROOF_TTL = 45.0
 _SHARED_NON_AUTH_PATHS = frozenset({
     "/api/public/stats",
     "/api/public/leaderboard",
@@ -1432,11 +1439,11 @@ def register_gateway_session(
     role: str,
     session_token_hash: Optional[str] = None,
 ) -> None:
-    """Records a DB-verified non-revoked session ID in RAM for 30s so verified JWT reads share cache safely."""
+    """Records a DB-verified non-revoked session ID in RAM for 45s so verified JWT reads share cache safely."""
     if not sid:
         return
     now = time.time()
-    if len(_ACTIVE_GATEWAY_SIDS) > 2000:
+    if len(_ACTIVE_GATEWAY_SIDS) > 15000:
         stale = [k for k, v in _ACTIVE_GATEWAY_SIDS.items() if now >= v[2]]
         for k in stale:
             _ACTIVE_GATEWAY_SIDS.pop(k, None)
@@ -1660,11 +1667,26 @@ async def global_exception_handler(request: Request, exc: Exception):
 from backend.csrf_middleware import check_csrf_violation
 from backend.middleware.performance_profiler import record_cache_hit, record_cache_miss
 
-# In-memory sliding-window request rate limiter per client IP
+# In-memory sliding-window request rate limiter per client IP (campus NAT & 10k-burst safe)
+from collections import deque as _rl_deque
 _IP_REQUEST_TIMESTAMPS: dict = {}
 _LAST_RATE_CLEANUP = 0.0
 _PAYLOAD_TOO_LARGE_BYTES = b'{"detail":"Payload too large. Maximum allowed size is 10MB."}'
 _RATE_LIMIT_BYTES = b'{"detail":"Rate limit exceeded (HTTP 429). Too many requests from your IP. Please try again in 1 minute."}'
+
+
+def _is_campus_or_local_ip(ip_addr: str) -> bool:
+    if not ip_addr:
+        return False
+    if ip_addr in ("127.0.0.1", "::1", "localhost", "testclient", "testserver"):
+        return True
+    if ip_addr.startswith(("10.", "192.168.")):
+        return True
+    if ip_addr.startswith("172."):
+        parts = ip_addr.split(".")
+        if len(parts) >= 2 and parts[1].isdigit() and 16 <= int(parts[1]) <= 31:
+            return True
+    return False
 
 
 class UnifiedFastAPIGateway:
@@ -1712,21 +1734,34 @@ class UnifiedFastAPIGateway:
             )
 
             now_rl = time.time()
+            one_min_ago = now_rl - 60
             if now_rl - _LAST_RATE_CLEANUP > 60:
                 _LAST_RATE_CLEANUP = now_rl
-                stale_cutoff = now_rl - 60
-                stale_ips = [ip for ip, ts_list in _IP_REQUEST_TIMESTAMPS.items() if not ts_list or ts_list[-1] < stale_cutoff]
+                stale_ips = [ip for ip, dq in _IP_REQUEST_TIMESTAMPS.items() if not dq or dq[-1] < one_min_ago]
                 for ip in stale_ips:
                     _IP_REQUEST_TIMESTAMPS.pop(ip, None)
 
-            one_min_ago = now_rl - 60
-            timestamps = [t for t in _IP_REQUEST_TIMESTAMPS.get(client_ip, ()) if t > one_min_ago]
-            if len(timestamps) >= 200:
-                _IP_REQUEST_TIMESTAMPS[client_ip] = timestamps
+            dq = _IP_REQUEST_TIMESTAMPS.get(client_ip)
+            if dq is None:
+                dq = _rl_deque()
+                _IP_REQUEST_TIMESTAMPS[client_ip] = dq
+            while dq and dq[0] <= one_min_ago:
+                dq.popleft()
+
+            is_auth_req = ("authorization" in hdrs) or ("admin_session_token" in hdrs.get("cookie", ""))
+            if _is_campus_or_local_ip(client_ip):
+                max_rpm = 30000
+            elif is_auth_req and method == "GET":
+                max_rpm = 15000
+            elif is_auth_req:
+                max_rpm = 6000
+            else:
+                max_rpm = 1500
+
+            if len(dq) >= max_rpm:
                 await _send_json_asgi(send, 429, _RATE_LIMIT_BYTES, path, hdrs, extra_headers=[(b"retry-after", b"60")])
                 return
-            timestamps.append(now_rl)
-            _IP_REQUEST_TIMESTAMPS[client_ip] = timestamps
+            dq.append(now_rl)
 
         # 3. CSRF validation on mutating /api/ routes
         csrf_error = check_csrf_violation(method, path, hdrs)

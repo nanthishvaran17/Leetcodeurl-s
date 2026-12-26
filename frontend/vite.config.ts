@@ -214,7 +214,6 @@ export default defineConfig({
             !dep.includes('vendor-markdown') &&
             !dep.includes('vendor-emoji-picker') &&
             !dep.includes('vendor-authn') &&
-            !dep.includes('canonical-roster-data') &&
             !dep.includes('app-firebase-services') &&
             !dep.includes('app-components-reports') &&
             !dep.includes('app-components-settings') &&
@@ -267,7 +266,7 @@ export default defineConfig({
           if (id.includes('/src/components/reports/') || id.includes('/src/components/ReportPreview') || id.includes('/src/components/WeeklyIntelligenceReport') || id.includes('/src/components/TneaCutoffReport')) {
             return 'app-components-reports';
           }
-          if (id.includes('/src/components/AccountProfileSettings') || id.includes('/src/components/StaffVerificationSection') || id.includes('/src/components/SecurityActivitySection') || id.includes('/src/components/NotificationPreferencesSection')) {
+          if (id.includes('/src/components/AccountProfileSettings') || id.includes('/src/components/SecurityActivitySection') || id.includes('/src/components/NotificationPreferencesSection')) {
             return 'app-components-settings';
           }
           if (id.includes('/src/components/AIAssistantWidget')) {
@@ -304,10 +303,6 @@ export default defineConfig({
             id.includes('/src/types/')
           ) {
             return 'app-core-services';
-          }
-          // Large static roster dataset — isolated so initial bundle doesn't load 1MB JSON
-          if (id.includes('/src/data/canonicalRosterData')) {
-            return 'canonical-roster-data';
           }
           // Shared static data / templates
           if (id.includes('/src/data/')) {
