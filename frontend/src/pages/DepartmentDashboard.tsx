@@ -333,7 +333,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
           <div className="space-y-2 min-w-0">
-            <h1 className="text-[clamp(0.95rem,4.1vw,1.875rem)] font-bold tracking-tight leading-tight text-white whitespace-nowrap truncate">
+            <h1 className="text-[clamp(0.95rem,4.1vw,1.875rem)] font-bold tracking-tight leading-tight text-white sm:whitespace-nowrap break-words">
               Department &amp; Academic <span className="text-brand-400">Year Dashboard</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">

@@ -70,7 +70,7 @@ Leetcodeurl-s/
 │   └── electron/                  # Electron 44 Desktop Application runtime
 ├── tests/                         # Integration, RBAC, FCM, biometric & emergency alert pytest suites
 ├── releases/
-│   ├── android/                   # Production signed release APKs (v4.9.5, VC 138)
+│   ├── android/                   # Production signed release APKs (v4.9.5, VC 139)
 │   └── windows/                   # Production Windows Desktop installers (v4.7.3)
 └── .github/workflows/             # Autonomous CI/CD and Sunday contest pipelines
 ```

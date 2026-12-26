@@ -522,7 +522,7 @@ const CustomSelectPopover: React.FC<CustomSelectProps> = ({
             transformOrigin: coords.transformOrigin || 'top',
             zIndex: 9999999
           }}
-          className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 shadow-2xl rounded-2xl p-1.5 space-y-1 overflow-y-auto font-sans min-w-[320px] custom-scrollbar animate-fade-in"
+          className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 shadow-2xl rounded-2xl p-1.5 space-y-1 overflow-y-auto font-sans min-w-[min(320px,calc(100vw-24px))] custom-scrollbar animate-fade-in"
         >
           {options.map((opt) => {
             const isSelected = String(opt.value) === String(value);

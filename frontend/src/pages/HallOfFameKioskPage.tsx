@@ -485,7 +485,7 @@ export const HallOfFameKioskPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 whitespace-nowrap text-slate-300 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300 text-xs min-w-0">
           <span>Nandha Engineering College</span>
           <span>Autonomous - ISO 9001:2015</span>
         </div>

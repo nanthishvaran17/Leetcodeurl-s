@@ -1521,7 +1521,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                     value={String(settings.CONTEST_POLL_INTERVAL || '5')}
                     onChange={(val) => setSettings({ ...settings, CONTEST_POLL_INTERVAL: val })}
                     icon={<Clock className="w-3.5 h-3.5" />}
-                    dropdownWidth="min-w-[340px]"
+                    dropdownWidth="min-w-[min(340px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)]"
                     showSearch={false}
                   />
                 </div>
@@ -3163,7 +3163,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
       {/* FLOATING ACTION BAR FOR UNSAVED CHANGES */}
       {changedKeys.length > 0 && typeof document !== 'undefined' && createPortal(
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[99999] w-[95%] max-w-2xl bg-slate-900/95 dark:bg-navy-950/95 text-white p-3.5 sm:p-4 rounded-2xl border-2 border-amber-500/60 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-sm animate-fade-in flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-[99999] w-[95%] max-w-2xl bg-slate-900/95 dark:bg-navy-950/95 text-white p-3.5 sm:p-4 rounded-2xl border-2 border-amber-500/60 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-sm animate-fade-in flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
               <AlertTriangle className="w-5 h-5 animate-pulse" />

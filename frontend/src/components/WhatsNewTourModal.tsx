@@ -17,7 +17,7 @@ const FALLBACK_META: AppReleaseMeta =
       };
 
 export const APP_RELEASE_VERSION = FALLBACK_META.version;
-export const APP_RELEASE_BUILD = 134;
+export const APP_RELEASE_BUILD = 139;
 const WHATS_NEW_SEEN_KEY = 'nec_whats_new_seen_version';
 const WHATS_NEW_REVISION_KEY = 'nec_whats_new_seen_revision';
 
@@ -101,7 +101,9 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [targetRect, setTargetRect] = useState<RectBox | null>(null);
-  const [viewport, setViewport] = useState({ w: 1280, h: 720 });
+  const [viewport, setViewport] = useState(() =>
+    typeof window !== 'undefined' ? { w: window.innerWidth, h: window.innerHeight } : { w: 360, h: 720 }
+  );
   const [popHeight, setPopHeight] = useState(180);
   const [liveRelease, setLiveRelease] = useState<{
     version: string;
@@ -124,6 +126,14 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
     let active = true;
     let openTimer: number | null = null;
 
+    const openModalWithViewport = () => {
+      if (typeof window !== 'undefined') {
+        setViewport({ w: window.innerWidth, h: window.innerHeight });
+      }
+      setStepIdx(0);
+      setIsOpen(true);
+    };
+
     const scheduleIfUnseen = (revisionId: string) => {
       try {
         const seenRev = localStorage.getItem(WHATS_NEW_REVISION_KEY);
@@ -131,8 +141,7 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
           if (openTimer !== null) window.clearTimeout(openTimer);
           openTimer = window.setTimeout(() => {
             if (!active) return;
-            setStepIdx(0);
-            setIsOpen(true);
+            openModalWithViewport();
           }, 420);
         }
       } catch {
@@ -177,6 +186,9 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
   // Allow manual replay anytime from Account Settings / Command Palette
   useEffect(() => {
     const handleOpenManual = () => {
+      if (typeof window !== 'undefined') {
+        setViewport({ w: window.innerWidth, h: window.innerHeight });
+      }
       setStepIdx(0);
       setIsOpen(true);
     };
@@ -320,8 +332,9 @@ export const WhatsNewTourModal: React.FC<WhatsNewTourModalProps> = ({
           top: popTop,
           left: popLeft,
           width: popWidth,
+          maxWidth: 'calc(100vw - 24px)',
         }}
-        className="fixed z-10 rounded-2xl bg-white dark:bg-[#1A1D24] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_50px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.7)] p-4 transition-all duration-200 ease-out"
+        className="fixed z-10 rounded-2xl bg-white dark:bg-[#1A1D24] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_50px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.7)] p-4 transition-opacity duration-200 ease-out"
       >
         {currentStep.badge && (
           <div className="mb-1.5 inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-[#0066D6] dark:text-blue-300 text-[11px] font-semibold border border-blue-200/80 dark:border-blue-500/25">

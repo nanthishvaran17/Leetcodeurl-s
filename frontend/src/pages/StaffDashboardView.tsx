@@ -955,7 +955,7 @@ NEC LeetCode Intelligence Portal`;
             </p>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap w-full sm:w-auto">
+          <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 sm:gap-3 sm:flex-wrap w-full sm:w-auto">
 
             {/* Premium Student Dropdown Filter */}
             {(() => {
@@ -978,7 +978,7 @@ NEC LeetCode Intelligence Portal`;
 
               return (
                 <div
-                  className="relative flex-1 min-w-full sm:min-w-[220px] sm:w-72"
+                  className="relative w-full sm:w-72 sm:flex-none"
                   onBlur={(e) => {
                     if (!isMobile && !e.currentTarget.contains(e.relatedTarget as Node)) {
                       setIsStudentSelectOpen(false);
@@ -1324,23 +1324,25 @@ NEC LeetCode Intelligence Portal`;
               ];
               const sel = filterOpts.find(o => o.value === filterStatus) || filterOpts[0];
               return (
-                <div className="relative flex-1 min-w-full sm:min-w-0 sm:shrink-0" onBlur={(e) => { if (!isMobile && !e.currentTarget.contains(e.relatedTarget as Node)) setIsFilterOpen(false); }}>
+                <div className="relative w-full sm:w-auto sm:shrink-0" onBlur={(e) => { if (!isMobile && !e.currentTarget.contains(e.relatedTarget as Node)) setIsFilterOpen(false); }}>
                   <button
                     type="button"
                     onClick={() => setIsFilterOpen(p => !p)}
-                    className={`h-10 flex items-center gap-2 bg-white dark:bg-[#16191F] px-3.5 rounded-2xl border shadow-xs text-left transition-all hover:border-brand-500/60 focus:outline-none cursor-pointer ${isFilterOpen ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-300 dark:border-white/[0.1] hover:border-slate-400 dark:hover:border-white/[0.2]'
+                    className={`w-full sm:w-auto h-10 flex items-center justify-between sm:justify-start gap-2 bg-white dark:bg-[#16191F] px-3.5 rounded-2xl border shadow-xs text-left transition-all hover:border-brand-500/60 focus:outline-none cursor-pointer ${isFilterOpen ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-300 dark:border-white/[0.1] hover:border-slate-400 dark:hover:border-white/[0.2]'
                       }`}
                   >
-                    <Filter className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-navy-300">
-                      Status:
-                    </span>
-                    <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md shrink-0 ${sel.color}`}>
-                      {sel.code}
-                    </span>
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[130px]">
-                      {sel.label}
-                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Filter className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-navy-300 shrink-0">
+                        Status:
+                      </span>
+                      <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md shrink-0 ${sel.color}`}>
+                        {sel.code}
+                      </span>
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[130px]">
+                        {sel.label}
+                      </span>
+                    </div>
                     <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ml-0.5 ${isFilterOpen ? 'rotate-180' : ''}`} />
                   </button>
 

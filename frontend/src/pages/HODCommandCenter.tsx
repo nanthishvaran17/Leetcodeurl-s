@@ -1127,7 +1127,7 @@ const ReportHubModal: React.FC<{
                 <GlobalFilter
                   value={selectedYear}
                   onChange={val => setSelectedYear(val)}
-                  dropdownWidth="min-w-[320px]"
+                  dropdownWidth="min-w-[min(320px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)]"
                   searchPlaceholder="Search academic year..."
                   options={[
                     { value: "ALL", label: "All Academic Years", pillText: "ALL" },
@@ -2249,7 +2249,7 @@ export const HODCommandCenter: React.FC = () => {
                         setSelectedDept(val);
                         setSelectedStaff('ALL');
                       }}
-                      dropdownWidth="min-w-[280px] sm:min-w-[320px]"
+                      dropdownWidth="min-w-[min(280px,calc(100vw-2rem))] sm:min-w-[320px] max-w-[calc(100vw-2rem)]"
                       searchPlaceholder="Search department..."
                       options={deptOptions}
                       icon={<Building2 className="w-4 h-4 text-brand-500" />}
@@ -2264,7 +2264,7 @@ export const HODCommandCenter: React.FC = () => {
                     <GlobalFilter
                       value={selectedStaff}
                       onChange={val => setSelectedStaff(val)}
-                      dropdownWidth="min-w-[280px] sm:min-w-[320px]"
+                      dropdownWidth="min-w-[min(280px,calc(100vw-2rem))] sm:min-w-[320px] max-w-[calc(100vw-2rem)]"
                       searchPlaceholder="Search staff mentor..."
                       options={staffOptions}
                       icon={<User className="w-4 h-4 text-indigo-500" />}
