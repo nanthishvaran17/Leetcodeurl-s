@@ -37,7 +37,10 @@ def get_or_create_current_weekly_session(db: Session) -> WeeklySession:
     session_code = f"WEEK-{target_date.strftime('%Y-%m-%d')}"
     dynamic_status = calculate_contest_status(target_date)
 
-    latest_session: Any = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+    # Match the target Sunday session by session_code first (avoid picking a future pre-created session by highest ID)
+    latest_session: Any = db.query(WeeklySession).filter(WeeklySession.session_code == session_code).first()
+    if not latest_session:
+        latest_session = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
 
     if latest_session and latest_session.session_code == session_code:
         # 100/10 Self-Healing: Repair missing contest metadata that was created prematurely
@@ -2017,7 +2020,7 @@ class SundayLiveContestEngine:
         self.is_paused: bool = False
         self.worker_state: str = "IDLE"  # IDLE, RUNNING, PAUSED, FINALIZING, FINALIZED
         self.last_sync_dt: Optional[datetime.datetime] = None
-        self.next_poll_interval_sec: int = 120
+        self.next_poll_interval_sec: int = 20
         self.processed_count: int = 0
         self.successful_count: int = 0
         self.failed_count: int = 0
@@ -2330,6 +2333,24 @@ class SundayLiveContestEngine:
                         invalidate_canonical_cache(session_id)
                         logger.info(f"[SUNDAY_LIVE_ENGINE] Pushed {updates_count} live student updates for {contest_slug}")
 
+                    # Compute live aggregate question counts so Auditorium TV top cards update instantly over WS
+                    live_rows = db.query(WeeklyPublicResult).filter(
+                        WeeklyPublicResult.session_id == session_id
+                    ).all()
+                    q1_cnt = sum(1 for r in live_rows if (r.q1 or 0) > 0)
+                    q2_cnt = sum(1 for r in live_rows if (r.q2 or 0) > 0)
+                    q3_cnt = sum(1 for r in live_rows if (r.q3 or 0) > 0)
+                    q4_cnt = sum(1 for r in live_rows if (r.q4 or 0) > 0)
+                    solvers_cnt = sum(1 for r in live_rows if (r.total_contest_solved or 0) > 0)
+                    total_q_solved = q1_cnt + q2_cnt + q3_cnt + q4_cnt
+                    now_sync_ist = get_current_ist_datetime()
+                    end_window_dt = datetime.datetime.combine(
+                        parse_session_date(str(session.session_date or "")) or now_sync_ist.date(),
+                        datetime.time(9, 30, 0),
+                        tzinfo=IST_TZ,
+                    )
+                    rem_sec = max(0, int((end_window_dt - now_sync_ist).total_seconds())) if now_sync_ist < end_window_dt else 0
+
                     # Broadcast telemetry & summary update
                     asyncio.create_task(manager.broadcast_contest_summary(
                         session_id=session_id,
@@ -2337,9 +2358,29 @@ class SundayLiveContestEngine:
                         metrics={
                             "total_solvers": len(scanned_solvers),
                             "active_roster": len(students_map),
-                            "last_sync": get_current_ist_datetime().isoformat()
+                            "last_sync": now_sync_ist.isoformat(),
+                            "lastUpdatedIst": now_sync_ist.strftime("%I:%M:%S %p IST"),
+                            "timeRemainingSec": rem_sec,
+                            "nextUpdateSec": self.next_poll_interval_sec,
+                            "questionProgress": {
+                                "q1": q1_cnt,
+                                "q2": q2_cnt,
+                                "q3": q3_cnt,
+                                "q4": q4_cnt,
+                                "totalSolved": total_q_solved,
+                                "avgSolved": round(total_q_solved / max(1, solvers_cnt), 2) if solvers_cnt > 0 else 0.0,
+                            },
+                            "liveEvents": self.get_live_events(15),
                         }
                     ))
+
+                    if updates_count > 0:
+                        asyncio.create_task(manager.broadcast({
+                            "type": "SYNC_COMPLETED",
+                            "sessionId": session_id,
+                            "updatesCount": updates_count,
+                            "status": "success",
+                        }))
 
                     self.last_sync_dt = get_current_ist_datetime()
                     self.worker_state = "WAITING_FOR_EVENTS"

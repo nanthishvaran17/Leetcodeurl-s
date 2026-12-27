@@ -64,6 +64,7 @@ export interface UseContestWebSocketOptions {
   sessionId?: number | string | null;
   contestId?: string | null;
   onBatchUpdate?: (events: any[]) => void;
+  onSummaryUpdate?: (event: any) => void;
   onSyncCompleted?: (event: any) => void;
 }
 
@@ -73,10 +74,14 @@ export function useContestWebSocket(options: string | UseContestWebSocketOptions
     : String(options?.contestId || options?.sessionId || '518');
 
   const onBatchUpdate = typeof options === 'object' ? options?.onBatchUpdate : undefined;
+  const onSummaryUpdate = typeof options === 'object' ? options?.onSummaryUpdate : undefined;
   const onSyncCompleted = typeof options === 'object' ? options?.onSyncCompleted : undefined;
 
   const onBatchUpdateRef = useRef(onBatchUpdate);
   onBatchUpdateRef.current = onBatchUpdate;
+
+  const onSummaryUpdateRef = useRef(onSummaryUpdate);
+  onSummaryUpdateRef.current = onSummaryUpdate;
 
   const onSyncCompletedRef = useRef(onSyncCompleted);
   onSyncCompletedRef.current = onSyncCompleted;
@@ -159,7 +164,23 @@ export function useContestWebSocket(options: string | UseContestWebSocketOptions
           if (!data) return;
 
           if (data.type === 'BATCH_UPDATES' && Array.isArray(data.events)) {
-            if (onBatchUpdateRef.current) onBatchUpdateRef.current(data.events);
+            const studentEvts: any[] = [];
+            for (const item of data.events) {
+              if (item?.type === 'CONTEST_SUMMARY_UPDATED') {
+                if (onSummaryUpdateRef.current) onSummaryUpdateRef.current(item);
+              } else {
+                studentEvts.push(item);
+              }
+            }
+            if (studentEvts.length > 0 && onBatchUpdateRef.current) {
+              onBatchUpdateRef.current(studentEvts);
+            }
+            setLastSyncAt(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }));
+            return;
+          }
+
+          if (data.type === 'CONTEST_SUMMARY_UPDATED') {
+            if (onSummaryUpdateRef.current) onSummaryUpdateRef.current(data);
             setLastSyncAt(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }));
             return;
           }

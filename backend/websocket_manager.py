@@ -407,7 +407,7 @@ class ConnectionManager:
                 "BATCH_UPDATES", "CONTEST_RESULT_UPDATED", "CONTEST_SUMMARY_UPDATED",
                 "TELEMETRY_UPDATE", "LIVE_ACTIVITY", "LIVE_EVENT", "CONTEST_LEADERBOARD_UPDATED",
                 "STUDENT_ACTIVITY_UPDATED", "STUDENT_LEETCODE_UPDATE", "LIVE_STUDENT_UPDATE",
-                "QUESTION_SOLVED"
+                "QUESTION_SOLVED", "SYNC_COMPLETED"
             )
         except Exception:
             pass

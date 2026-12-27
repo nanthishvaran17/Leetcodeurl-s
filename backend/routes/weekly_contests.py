@@ -774,25 +774,37 @@ def get_contest_deep_analytics_endpoint(
 # 
 
 @router.get("/sessions/{session_id}/live-status")
-def get_session_live_telemetry(
+async def get_session_live_telemetry(
     request: Request,
     session_id: int, 
     db: Session = Depends(get_db)
 ):
     """
     Returns real-time live telemetry, countdown, question progress, and verified events.
-    Auto-spawns continuous live sweep worker if contest is LIVE.
+    Auto-spawns continuous live sweep worker if contest is LIVE (safe on main asyncio event loop).
     """
     from backend.routes.auth import get_current_user_from_request
     current_user = get_current_user_from_request(request, db)
 
     session = db.query(WeeklySession).filter(WeeklySession.id == session_id).first()
+    now_ist = get_current_ist_datetime()
+    is_sunday_window = (
+        now_ist.weekday() == 6
+        and datetime.time(8, 0, 0) <= now_ist.time() < datetime.time(9, 30, 0)
+    )
+    if session and is_sunday_window and session.status == "SCHEDULED":
+        sess_dt = parse_session_date(str(session.session_date or ""))
+        if sess_dt == now_ist.date():
+            session.status = "LIVE"
+            session.pipeline_state = "LIVE"
+            db.commit()
+
     if session and session.status == "LIVE" and not sunday_live_engine.is_running and not sunday_live_engine.is_paused:
         try:
             from backend.database import SessionLocal
             asyncio.create_task(sunday_live_engine.run_live_sync_cycle(session_id, SessionLocal))
-        except Exception:
-            pass
+        except Exception as _spawn_err:
+            logger.warning(f"[LIVE_TELEMETRY] Auto-spawn live worker note: {_spawn_err}")
     
     # Scoped telemetry
     telemetry = sunday_live_engine.get_telemetry(session_id, db)
@@ -1003,7 +1015,7 @@ def get_historical_completeness_report(
     return historical_resync_engine.generate_completeness_report(db, contest_slug=contest_slug)
 
 @router.get("/current-session")
-def get_current_session_info(db: Session = Depends(get_db)):
+async def get_current_session_info(db: Session = Depends(get_db)):
     """
     Returns active or latest completed weekly contest session details (RAM-cached for fast UI boot).
     """
@@ -1018,15 +1030,6 @@ def get_current_session_info(db: Session = Depends(get_db)):
         # Calculate time remaining if live (until 09:30 AM IST)
         end_dt = now_ist.replace(hour=9, minute=30, second=0, microsecond=0)
         time_remaining_sec = max(0, int((end_dt - now_ist).total_seconds())) if (now_ist < end_dt and session.status == "LIVE") else 0
-
-        if session.status == "LIVE":
-            try:
-                from backend.services.weekly_session_manager import sunday_live_engine
-                from backend.database import SessionLocal
-                if not sunday_live_engine.is_running:
-                    asyncio.create_task(sunday_live_engine.run_live_sync_cycle(session.id, SessionLocal))
-            except Exception as _live_err:
-                pass
 
         is_sched = session.status == "SCHEDULED"
         return {
@@ -1045,7 +1048,16 @@ def get_current_session_info(db: Session = Depends(get_db)):
             "finalizedAt": None if is_sched else (session.finalized_at.isoformat() if session.finalized_at else None)
         }
 
-    return cache.get_or_compute(cache_key, _compute, ttl_seconds=12, tags=["contests", "sessions"])
+    payload = cache.get_or_compute(cache_key, _compute, ttl_seconds=12, tags=["contests", "sessions"])
+    if isinstance(payload, dict) and payload.get("status") == "LIVE" and payload.get("sessionId"):
+        try:
+            from backend.services.weekly_session_manager import sunday_live_engine
+            from backend.database import SessionLocal
+            if not sunday_live_engine.is_running and not sunday_live_engine.is_paused:
+                asyncio.create_task(sunday_live_engine.run_live_sync_cycle(int(payload["sessionId"]), SessionLocal))
+        except Exception as _live_err:
+            logger.warning(f"[CURRENT_SESSION] Live engine spawn note: {_live_err}")
+    return payload
 
 @router.get("/calendar-sessions")
 def get_calendar_recent_session(db: Session = Depends(get_db)):

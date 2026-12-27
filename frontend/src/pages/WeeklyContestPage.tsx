@@ -297,10 +297,10 @@ const DeleteSessionControl: React.FC<DeleteSessionControlProps> = memo(({
 
 // Isolated Next-Update Ticker (ticks down without page re-render) 
 const NextUpdateTicker = memo(({ initialSec }: { initialSec: number }) => {
-  const [sec, setSec] = useState(initialSec > 0 ? initialSec : 120);
-  useEffect(() => { setSec(initialSec > 0 ? initialSec : 120); }, [initialSec]);
+  const [sec, setSec] = useState(initialSec > 0 ? initialSec : 20);
+  useEffect(() => { setSec(initialSec > 0 ? initialSec : 20); }, [initialSec]);
   useEffect(() => {
-    const t = setInterval(() => setSec(s => (s <= 1 ? 120 : s - 1)), 1000);
+    const t = setInterval(() => setSec(s => (s <= 1 ? 20 : s - 1)), 1000);
     return () => clearInterval(t);
   }, []);
   const mins = Math.floor(sec / 60);
@@ -1151,10 +1151,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     const isSessionLive = currentSession?.status === 'LIVE' || activeObj?.status === 'LIVE' || isSundayActiveWindow;
 
     if (isSessionLive || autoRefresh) {
-      // Poll telemetry every 20s when LIVE or during Sunday window for TV responsiveness
+      // Poll telemetry every 20s when LIVE or during Sunday window for instant Auditorium TV updates
       interval = setInterval(() => {
         if (isMounted) pollTelemetry();
-      }, 120000);
+      }, 20000);
     }
 
     return () => {
@@ -1164,7 +1164,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pollTelemetry, autoRefresh, currentSession?.status, sessionsList, selectedSessionId, isSundayLiveWindowActive]);
 
-  // Live Matrix Rows Auto-Poll: refresh contest results every 25s when LIVE or during Sunday window
+  // Live Matrix Rows Auto-Poll: refresh contest results every 20s when LIVE or during Sunday window
   useEffect(() => {
     if (!selectedSessionId) return;
     const isSundayActiveWindow = isSundayLiveWindowActive();
@@ -1176,7 +1176,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       if (!isMounted || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
       // Silent refresh — keep existing rows, just update values
       fetchSessionDetails(selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, true);
-    }, 120000); // Every 25s during LIVE / Sunday contest window for instant TV updates
+    }, 20000); // Every 20s during LIVE / Sunday contest window for instant Auditorium TV updates
 
     return () => {
       isMounted = false;
@@ -1184,6 +1184,21 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSessionId, currentSession?.status, autoRefresh, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, isSundayLiveWindowActive]);
+
+  // Instant Sunday 08:00-09:30 AM IST countdown fallback so TV never flashes 00:00:00 on first paint
+  useEffect(() => {
+    const isSessionLive = currentSession?.status === 'LIVE' || isSundayLiveWindowActive();
+    if (!isSessionLive || timeRemainingSec > 0) return;
+    try {
+      const now = new Date();
+      const utcMs = now.getTime() + (now.getTimezoneOffset() * 60 * 1000);
+      const istNow = new Date(utcMs + (5.5 * 60 * 60 * 1000));
+      const endIst = new Date(istNow);
+      endIst.setHours(9, 30, 0, 0);
+      const rem = Math.max(0, Math.floor((endIst.getTime() - istNow.getTime()) / 1000));
+      if (rem > 0) setTimeRemainingSec(rem);
+    } catch (_e) { }
+  }, [currentSession?.status, isSundayLiveWindowActive, timeRemainingSec]);
 
   // Post-9:30 AM Activity Fix: Automatic Final Fetch 
   useEffect(() => {
@@ -1243,9 +1258,56 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
         };
       }
 
+      if (changed) {
+        const q1 = updated.filter(r => Number(r.q1 ?? r.q1_score ?? 0) > 0).length;
+        const q2 = updated.filter(r => Number(r.q2 ?? r.q2_score ?? 0) > 0).length;
+        const q3 = updated.filter(r => Number(r.q3 ?? r.q3_score ?? 0) > 0).length;
+        const q4 = updated.filter(r => Number(r.q4 ?? r.q4_score ?? 0) > 0).length;
+        const totalSolved = q1 + q2 + q3 + q4;
+        const solvers = updated.filter(r => Number(r.total_solved ?? r.total_contest_solved ?? 0) > 0).length;
+        const avgSolved = solvers > 0 ? Number((totalSolved / solvers).toFixed(2)) : 0;
+        const tsLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) + ' IST';
+        queueMicrotask(() => {
+          setLiveTelemetry((prevT: any) => ({
+            ...(prevT || {}),
+            lastUpdatedIst: tsLabel,
+            questionProgress: { q1, q2, q3, q4, totalSolved, avgSolved },
+          }));
+        });
+      }
+
       return changed ? updated : prev;
     });
   }, []);
+
+  const handleWebSocketSummaryUpdate = useCallback((evt: any) => {
+    const m = evt?.metrics;
+    if (!m) return;
+    if (evt?.sessionId && selectedSessionId && Number(evt.sessionId) !== Number(selectedSessionId)) return;
+    setLiveTelemetry((prevT: any) => ({
+      ...(prevT || {}),
+      ...(m.questionProgress ? { questionProgress: m.questionProgress } : {}),
+      ...(Array.isArray(m.liveEvents) ? { liveEvents: m.liveEvents } : {}),
+      ...(m.lastUpdatedIst ? { lastUpdatedIst: m.lastUpdatedIst } : {}),
+    }));
+    if (typeof m.timeRemainingSec === 'number' && m.timeRemainingSec > 0) {
+      setTimeRemainingSec(m.timeRemainingSec);
+    }
+    if (typeof m.nextUpdateSec === 'number' && m.nextUpdateSec > 0) {
+      setNextUpdateTicker(m.nextUpdateSec);
+    }
+  }, [selectedSessionId]);
+
+  const fetchSessionDetailsRef = useRef<any>(null);
+
+  const handleWebSocketSyncCompleted = useCallback((evt: any) => {
+    if (!selectedSessionId) return;
+    if (evt?.sessionId && Number(evt.sessionId) !== Number(selectedSessionId)) return;
+    pollTelemetry();
+    if (typeof fetchSessionDetailsRef.current === 'function') {
+      fetchSessionDetailsRef.current(selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, true);
+    }
+  }, [selectedSessionId, pollTelemetry, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter]);
 
   const activeContestIdStr = selectedSessionId ? String(selectedSessionId) : '518';
   const {
@@ -1260,7 +1322,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   } = useContestWebSocket({
     contestId: activeContestIdStr,
     sessionId: selectedSessionId,
-    onBatchUpdate: handleWebSocketBatch
+    onBatchUpdate: handleWebSocketBatch,
+    onSummaryUpdate: handleWebSocketSummaryUpdate,
+    onSyncCompleted: handleWebSocketSyncCompleted
   });
 
   // Send SUBSCRIBE when user switches contest sessions, UNSUBSCRIBE on cleanup
@@ -1766,6 +1830,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       }
     }
   };
+  fetchSessionDetailsRef.current = fetchSessionDetails;
 
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncStatusStage, setSyncStatusStage] = useState<string>('');
@@ -3896,7 +3961,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     ? 'bg-slate-900 text-emerald-400 border-emerald-500/50 shadow-emerald-950/40 ring-1 ring-emerald-500/30'
                     : 'bg-slate-900/90 text-slate-300 hover:text-white border-slate-800 hover:bg-slate-900 hover:border-slate-700'
                     }`}
-                  title={autoRefresh ? 'Auto-refresh active (every 2 mins)' : 'Click to enable auto-refresh'}
+                  title={autoRefresh ? 'Auto-refresh active (every 20s)' : 'Auto-refresh activates automatically during Live Contest (every 20s)'}
                 >
                   <div className="relative flex items-center justify-center">
                     {autoRefresh ? (
