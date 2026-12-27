@@ -5,8 +5,9 @@ import sys
 import json
 import time
 import re
+import inspect
 import datetime
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Dict, Any, Optional, List, Tuple, Callable
 from sqlalchemy.orm import Session
 
 from backend.database import SessionLocal
@@ -18,6 +19,42 @@ from backend.logger import logger
 # In-memory cache of official LeetCode contest metadata & 4 question slugs per contest_slug
 # Format: { contest_slug: (cached_at_ts, start_ts, end_ts, q_slugs, q_keys) }
 _LIVE_CONTEST_META_CACHE: Dict[str, Tuple[float, int, int, List[str], List[str]]] = {}
+
+
+def get_egress_proxy_pool() -> List[Optional[str]]:
+    """
+    Returns configured Multi-IP egress proxy URLs from LEETCODE_EGRESS_PROXIES / LEETCODE_PROXY_URLS.
+    Falls back to [None] (direct EC2 IP) when no external egress proxies are configured.
+    """
+    raw = (
+        os.environ.get("LEETCODE_EGRESS_PROXIES")
+        or os.environ.get("LEETCODE_PROXY_URLS")
+        or ""
+    ).strip()
+    if not raw:
+        return [None]
+    proxies = [p.strip() for p in re.split(r"[\s,;]+", raw) if p.strip()]
+    return proxies if proxies else [None]
+
+
+def partition_students_shard(
+    students: List[Any],
+    shard_index: Optional[int] = None,
+    shard_count: Optional[int] = None,
+) -> List[Any]:
+    """
+    Deterministically splits a large roster (e.g. 5,000+ students) across horizontal workers.
+    Reads explicit args or LEETCODE_WORKER_INDEX / LEETCODE_WORKER_COUNT env vars.
+    """
+    if shard_count is None:
+        raw_cnt = os.environ.get("LEETCODE_WORKER_COUNT", "").strip()
+        shard_count = int(raw_cnt) if raw_cnt.isdigit() else 1
+    if shard_index is None:
+        raw_idx = os.environ.get("LEETCODE_WORKER_INDEX", "").strip()
+        shard_index = int(raw_idx) if raw_idx.isdigit() else 0
+    if shard_count <= 1 or shard_index < 0 or shard_index >= shard_count:
+        return students
+    return [s for i, s in enumerate(students) if (i % shard_count) == shard_index]
 
 def resolve_contest_slug(session: WeeklySession) -> str:
     """
@@ -403,7 +440,11 @@ class OfficialContestRankingService:
         db: Session,
         concurrency: int = 20,
         target_dept: Optional[str] = None,
-        target_year: Optional[str] = None
+        target_year: Optional[str] = None,
+        on_batch_scanned: Optional[Callable[[Dict[str, Any]], Any]] = None,
+        shard_index: Optional[int] = None,
+        shard_count: Optional[int] = None,
+        priority_reg_nos: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """
         100% Cloudflare-Proof Universal Contest Solver Engine.
@@ -535,7 +576,16 @@ class OfficialContestRankingService:
         if target_dept or target_year:
             students = filter_students_by_dept_and_year(students, target_dept, target_year)
         valid_students = [s for s in students if s.username and s.username.strip()]
-        logger.info(f"[GRAPHQL_SCAN] Scanning {len(valid_students)} students via 100% Cloudflare-Proof GraphQL for {contest_slug}...")
+        valid_students = partition_students_shard(valid_students, shard_index=shard_index, shard_count=shard_count)
+        if priority_reg_nos:
+            prio_set = {str(r).strip().upper() for r in priority_reg_nos if r}
+            valid_students.sort(key=lambda s: 0 if str(s.reg_no or "").strip().upper() in prio_set else 1)
+
+        egress_pool = get_egress_proxy_pool()
+        logger.info(
+            f"[GRAPHQL_SCAN] Scanning {len(valid_students)} students via GraphQL for {contest_slug} "
+            f"(egress_ips={len(egress_pool)}, per_ip_concurrency={concurrency})..."
+        )
 
         student_query = """
         query userContestAndSubs($username: String!) {
@@ -561,14 +611,28 @@ class OfficialContestRankingService:
         }
         """
 
-        sem = asyncio.Semaphore(concurrency)
         limits = httpx.Limits(max_connections=concurrency * 2, max_keepalive_connections=concurrency)
         matched_results: Dict[str, Any] = {}
         throttled_students: List[Student] = []
+        supports_proxy_kw = "proxy" in inspect.signature(httpx.AsyncClient.__init__).parameters
 
-        async with httpx.AsyncClient(headers=headers, limits=limits, timeout=12.0) as client:
-            async def scan_single_student(student: Student, max_attempts: int = 3, record_throttle: bool = True):
+        egress_clients: List[Tuple[httpx.AsyncClient, asyncio.Semaphore]] = []
+        for proxy_url in egress_pool:
+            client_kw: Dict[str, Any] = {"headers": headers, "limits": limits, "timeout": 12.0}
+            if proxy_url:
+                client_kw["proxy" if supports_proxy_kw else "proxies"] = proxy_url
+            egress_clients.append((httpx.AsyncClient(**client_kw), asyncio.Semaphore(concurrency)))
+
+        try:
+            async def scan_single_student(
+                student: Student,
+                slot_idx: int = 0,
+                max_attempts: int = 3,
+                record_throttle: bool = True,
+                batch_collector: Optional[Dict[str, Any]] = None,
+            ):
                 uname = student.username.strip()
+                client, sem = egress_clients[slot_idx % len(egress_clients)]
                 last_status = None
                 for attempt in range(max_attempts):
                     async with sem:
@@ -639,7 +703,7 @@ class OfficialContestRankingService:
                                         finish_str = f"{hrs}h {mins}m {secs}s" if hrs > 0 else f"{mins}m {secs}s"
 
                                     score = (q_solves[0] * 3) + (q_solves[1] * 4) + (q_solves[2] * 5) + (q_solves[3] * 6)
-                                    matched_results[student.reg_no] = {
+                                    row_payload = {
                                         "student_id": student.id,
                                         "reg_no": student.reg_no,
                                         "name": student.name,
@@ -687,6 +751,9 @@ class OfficialContestRankingService:
                                             for i in range(4) if q_solves[i] == 1
                                         ]
                                     }
+                                    matched_results[student.reg_no] = row_payload
+                                    if batch_collector is not None:
+                                        batch_collector[student.reg_no] = row_payload
                                 return
                             elif resp.status_code in (429, 403):
                                 await asyncio.sleep(1.2 * (attempt + 1))
@@ -695,12 +762,23 @@ class OfficialContestRankingService:
                 if record_throttle and last_status in (429, 403, None):
                     throttled_students.append(student)
 
-            # Pass 1: Bounded batch scanning with gentle pacing to avoid AWS IP 429 throttles
-            batch_size = 20
+            async def _flush_batch_callback(batch_dict: Dict[str, Any]):
+                if on_batch_scanned and batch_dict:
+                    cb_res = on_batch_scanned(batch_dict)
+                    if inspect.isawaitable(cb_res):
+                        await cb_res
+
+            # Pass 1: Bounded multi-IP batch scanning with per-batch streaming callbacks
+            batch_size = min(100, max(20, 20 * len(egress_clients)))
             for i in range(0, len(valid_students), batch_size):
                 chunk = valid_students[i:i + batch_size]
-                tasks = [scan_single_student(s, max_attempts=3, record_throttle=True) for s in chunk]
+                batch_solvers: Dict[str, Any] = {}
+                tasks = [
+                    scan_single_student(s, slot_idx=i + j, max_attempts=3, record_throttle=True, batch_collector=batch_solvers)
+                    for j, s in enumerate(chunk)
+                ]
                 await asyncio.gather(*tasks)
+                await _flush_batch_callback(batch_solvers)
                 if i + batch_size < len(valid_students):
                     await asyncio.sleep(0.08)
 
@@ -708,10 +786,18 @@ class OfficialContestRankingService:
             if throttled_students:
                 logger.info(f"[GRAPHQL_SCAN] Running Pass-2 cooldown recovery for {len(throttled_students)} students...")
                 await asyncio.sleep(2.0)
-                for i in range(0, len(throttled_students), 10):
-                    chunk = throttled_students[i:i + 10]
-                    await asyncio.gather(*[scan_single_student(s, max_attempts=2, record_throttle=False) for s in chunk])
+                recovery_batch_size = max(10, 10 * len(egress_clients))
+                for i in range(0, len(throttled_students), recovery_batch_size):
+                    chunk = throttled_students[i:i + recovery_batch_size]
+                    rec_solvers: Dict[str, Any] = {}
+                    await asyncio.gather(*[
+                        scan_single_student(s, slot_idx=i + j + 1, max_attempts=2, record_throttle=False, batch_collector=rec_solvers)
+                        for j, s in enumerate(chunk)
+                    ])
+                    await _flush_batch_callback(rec_solvers)
                     await asyncio.sleep(0.2)
+        finally:
+            await asyncio.gather(*(c.aclose() for c, _ in egress_clients), return_exceptions=True)
 
         # Compute internal ranking for participants who don't have global rank yet
         participants = list(matched_results.values())

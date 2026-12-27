@@ -2179,209 +2179,225 @@ class SundayLiveContestEngine:
                     contest_slug = resolve_contest_slug(session)
                     logger.info(f"[SUNDAY_LIVE_ENGINE] Scanning official ranking API for {contest_slug}...")
 
-                    # Scan Official LeetCode Live Ranking API via 100% Cloudflare-Proof GraphQL (bounded concurrency against 429s)
-                    scanned_solvers = await OfficialContestRankingService.scan_via_graphql_contest_engine(
-                        contest_slug=contest_slug,
-                        db=db,
-                        concurrency=12
-                    )
-
-                    # Get existing public results for this session
+                    # Load active roster & current results up front so streaming batch callbacks update TV immediately
                     existing_results = {
                         r.reg_no: r for r in db.query(WeeklyPublicResult).filter(
                             WeeklyPublicResult.session_id == session_id
                         ).all()
                     }
-
                     students_map = {
                         s.reg_no: s for s in db.query(Student).filter(Student.is_active == True).all()
                     }
-
                     self.processed_count = len(students_map)
-                    updates_count = 0
 
-                    for reg_no, solver in scanned_solvers.items():
-                        st = students_map.get(reg_no)
-                        if not st:
-                            continue
+                    priority_regs = [
+                        reg for reg, r in existing_results.items()
+                        if (r.total_contest_solved or 0) > 0 or r.participation_status in ("PUBLIC", "PUBLIC_ATTENDED")
+                    ]
+                    sweep_updates_total = 0
+                    applied_batch_keys: set = set()
 
-                        wpr = existing_results.get(reg_no)
-                        is_new = False
-                        if not wpr:
-                            wpr = WeeklyPublicResult(
-                                session_id=session_id,
-                                student_id=st.id,
-                                reg_no=st.reg_no,
-                                name=st.name,
-                                dept=st.department.code if st.department else "CSE",
-                                year=st.year_level or "III"
-                            )
-                            db.add(wpr)
-                            existing_results[reg_no] = wpr
-                            is_new = True
-
-                        old_total = wpr.total_contest_solved or 0
-                        old_q1 = wpr.q1 or 0
-                        old_q2 = wpr.q2 or 0
-                        old_q3 = wpr.q3 or 0
-                        old_q4 = wpr.q4 or 0
-                        old_rank = wpr.contest_rank
-
-                        # Monotonic preservation during live window: once a Q1..Q4 solve is verified, never regress to 0
-                        new_q1 = max(old_q1, int(solver.get("q1", 0) or 0))
-                        new_q2 = max(old_q2, int(solver.get("q2", 0) or 0))
-                        new_q3 = max(old_q3, int(solver.get("q3", 0) or 0))
-                        new_q4 = max(old_q4, int(solver.get("q4", 0) or 0))
-                        new_total = max(old_total, new_q1 + new_q2 + new_q3 + new_q4)
-                        new_rank = solver.get("rank") or old_rank
-                        new_score = max(int(wpr.contest_score or 0), (new_q1 * 3) + (new_q2 * 4) + (new_q3 * 5) + (new_q4 * 6))
-                        finish_time = solver.get("finish_time") or wpr.finish_time
-
-                        has_change = (
-                            is_new or
-                            new_total != old_total or
-                            new_q1 != old_q1 or
-                            new_q2 != old_q2 or
-                            new_q3 != old_q3 or
-                            new_q4 != old_q4 or
-                            new_rank != old_rank
+                    def _emit_summary_snapshot(solvers_seen_count: int):
+                        live_rows = db.query(WeeklyPublicResult).filter(
+                            WeeklyPublicResult.session_id == session_id
+                        ).all()
+                        q1_cnt = sum(1 for r in live_rows if (r.q1 or 0) > 0)
+                        q2_cnt = sum(1 for r in live_rows if (r.q2 or 0) > 0)
+                        q3_cnt = sum(1 for r in live_rows if (r.q3 or 0) > 0)
+                        q4_cnt = sum(1 for r in live_rows if (r.q4 or 0) > 0)
+                        solvers_cnt = sum(1 for r in live_rows if (r.total_contest_solved or 0) > 0)
+                        total_q_solved = q1_cnt + q2_cnt + q3_cnt + q4_cnt
+                        now_sync_ist = get_current_ist_datetime()
+                        end_window_dt = datetime.datetime.combine(
+                            parse_session_date(str(session.session_date or "")) or now_sync_ist.date(),
+                            datetime.time(9, 30, 0),
+                            tzinfo=IST_TZ,
                         )
+                        rem_sec = max(0, int((end_window_dt - now_sync_ist).total_seconds())) if now_sync_ist < end_window_dt else 0
 
-                        if has_change:
-                            wpr.participation_status = "PUBLIC"
-                            wpr.fetch_status = "SUCCESS"
-                            wpr.confidence = "VERIFIED"
-                            wpr.q1 = new_q1
-                            wpr.q2 = new_q2
-                            wpr.q3 = new_q3
-                            wpr.q4 = new_q4
-                            wpr.total_contest_solved = new_total
-                            wpr.contest_score = new_score
-                            wpr.contest_rank = new_rank
-                            wpr.finish_time = finish_time
-                            q1_s = solver.get("q1_secs") or solver.get("q1_observed_seconds")
-                            q2_s = solver.get("q2_secs") or solver.get("q2_observed_seconds")
-                            q3_s = solver.get("q3_secs") or solver.get("q3_observed_seconds")
-                            q4_s = solver.get("q4_secs") or solver.get("q4_observed_seconds")
-                            if q1_s is not None:
-                                wpr.q1_observed_seconds = q1_s
-                                wpr.q1_time_source = "OBSERVED_TELEMETRY"
-                            if q2_s is not None:
-                                wpr.q2_observed_seconds = q2_s
-                                wpr.q2_time_source = "OBSERVED_TELEMETRY"
-                            if q3_s is not None:
-                                wpr.q3_observed_seconds = q3_s
-                                wpr.q3_time_source = "OBSERVED_TELEMETRY"
-                            if q4_s is not None:
-                                wpr.q4_observed_seconds = q4_s
-                                wpr.q4_time_source = "OBSERVED_TELEMETRY"
+                        asyncio.create_task(manager.broadcast_contest_summary(
+                            session_id=session_id,
+                            contest_id=session.contest_name or "",
+                            metrics={
+                                "total_solvers": solvers_seen_count,
+                                "active_roster": len(students_map),
+                                "last_sync": now_sync_ist.isoformat(),
+                                "lastUpdatedIst": now_sync_ist.strftime("%I:%M:%S %p IST"),
+                                "timeRemainingSec": rem_sec,
+                                "nextUpdateSec": self.next_poll_interval_sec,
+                                "questionProgress": {
+                                    "q1": q1_cnt,
+                                    "q2": q2_cnt,
+                                    "q3": q3_cnt,
+                                    "q4": q4_cnt,
+                                    "totalSolved": total_q_solved,
+                                    "avgSolved": round(total_q_solved / max(1, solvers_cnt), 2) if solvers_cnt > 0 else 0.0,
+                                },
+                                "liveEvents": self.get_live_events(15),
+                            }
+                        ))
 
-                            updates_count += 1
-                            self.successful_count += 1
+                    async def _stream_batch_to_db_and_tv(batch_solvers: Dict[str, Any]):
+                        nonlocal sweep_updates_total
+                        batch_updates = 0
+                        for reg_no, solver in batch_solvers.items():
+                            applied_batch_keys.add(reg_no)
+                            st = students_map.get(reg_no)
+                            if not st:
+                                continue
 
-                            # Record new question solves in live activity stream
-                            for q_num, (old_val, new_val) in enumerate([(old_q1, new_q1), (old_q2, new_q2), (old_q3, new_q3), (old_q4, new_q4)], 1):
-                                if new_val > old_val:
-                                    detail = f"Solved Q{q_num} on LeetCode ({st.name} • Rank #{new_rank})"
-                                    self.record_live_event(
-                                        event_type=f"SOLVE_Q{q_num}",
-                                        student_name=st.name,
-                                        reg_no=st.reg_no,
-                                        dept=wpr.dept,
-                                        year=wpr.year,
-                                        detail=detail,
-                                        score=new_score,
-                                        rank=new_rank,
-                                        rank_change=(old_rank - new_rank) if (old_rank and new_rank) else None
-                                    )
-                                    db_event = WeeklyContestLiveEvent(
-                                        session_id=session_id,
-                                        student_id=st.id,
-                                        reg_no=st.reg_no,
-                                        student_name=st.name,
-                                        question_id=q_num,
-                                        title_slug=f"problem-q{q_num}",
-                                        submission_id=None,
-                                        event_type="SOLVE",
-                                        old_rank=old_rank,
-                                        new_rank=new_rank,
-                                        is_verified=True
-                                    )
-                                    db.add(db_event)
+                            wpr = existing_results.get(reg_no)
+                            is_new = False
+                            if not wpr:
+                                wpr = WeeklyPublicResult(
+                                    session_id=session_id,
+                                    student_id=st.id,
+                                    reg_no=st.reg_no,
+                                    name=st.name,
+                                    dept=st.department.code if st.department else "CSE",
+                                    year=st.year_level or "III"
+                                )
+                                db.add(wpr)
+                                existing_results[reg_no] = wpr
+                                is_new = True
 
-                            # Instant WebSocket broadcast to TVs and web displays
-                            asyncio.create_task(manager.broadcast_contest_result(
-                                student_id=st.id,
-                                student_name=st.name or "",
-                                reg_no=st.reg_no or "",
-                                username=st.username or "",
-                                contest_id=session.contest_name or "",
-                                session_id=session_id,
-                                q1=new_q1,
-                                q2=new_q2,
-                                q3=new_q3,
-                                q4=new_q4,
-                                solved_count=new_total,
-                                official_rank=new_rank,
-                                finish_time=str(finish_time) if finish_time else None,
-                                participation_status="PUBLIC",
-                                department_name=wpr.dept,
-                                year_level=wpr.year
-                            ))
+                            old_total = wpr.total_contest_solved or 0
+                            old_q1 = wpr.q1 or 0
+                            old_q2 = wpr.q2 or 0
+                            old_q3 = wpr.q3 or 0
+                            old_q4 = wpr.q4 or 0
+                            old_rank = wpr.contest_rank
 
-                    if updates_count > 0:
-                        db.commit()
-                        invalidate_canonical_cache(session_id)
-                        logger.info(f"[SUNDAY_LIVE_ENGINE] Pushed {updates_count} live student updates for {contest_slug}")
+                            # Monotonic preservation during live window: once a Q1..Q4 solve is verified, never regress to 0
+                            new_q1 = max(old_q1, int(solver.get("q1", 0) or 0))
+                            new_q2 = max(old_q2, int(solver.get("q2", 0) or 0))
+                            new_q3 = max(old_q3, int(solver.get("q3", 0) or 0))
+                            new_q4 = max(old_q4, int(solver.get("q4", 0) or 0))
+                            new_total = max(old_total, new_q1 + new_q2 + new_q3 + new_q4)
+                            new_rank = solver.get("rank") or old_rank
+                            new_score = max(int(wpr.contest_score or 0), (new_q1 * 3) + (new_q2 * 4) + (new_q3 * 5) + (new_q4 * 6))
+                            finish_time = solver.get("finish_time") or wpr.finish_time
 
-                    # Compute live aggregate question counts so Auditorium TV top cards update instantly over WS
-                    live_rows = db.query(WeeklyPublicResult).filter(
-                        WeeklyPublicResult.session_id == session_id
-                    ).all()
-                    q1_cnt = sum(1 for r in live_rows if (r.q1 or 0) > 0)
-                    q2_cnt = sum(1 for r in live_rows if (r.q2 or 0) > 0)
-                    q3_cnt = sum(1 for r in live_rows if (r.q3 or 0) > 0)
-                    q4_cnt = sum(1 for r in live_rows if (r.q4 or 0) > 0)
-                    solvers_cnt = sum(1 for r in live_rows if (r.total_contest_solved or 0) > 0)
-                    total_q_solved = q1_cnt + q2_cnt + q3_cnt + q4_cnt
-                    now_sync_ist = get_current_ist_datetime()
-                    end_window_dt = datetime.datetime.combine(
-                        parse_session_date(str(session.session_date or "")) or now_sync_ist.date(),
-                        datetime.time(9, 30, 0),
-                        tzinfo=IST_TZ,
+                            has_change = (
+                                is_new or
+                                new_total != old_total or
+                                new_q1 != old_q1 or
+                                new_q2 != old_q2 or
+                                new_q3 != old_q3 or
+                                new_q4 != old_q4 or
+                                new_rank != old_rank
+                            )
+
+                            if has_change:
+                                wpr.participation_status = "PUBLIC"
+                                wpr.fetch_status = "SUCCESS"
+                                wpr.confidence = "VERIFIED"
+                                wpr.q1 = new_q1
+                                wpr.q2 = new_q2
+                                wpr.q3 = new_q3
+                                wpr.q4 = new_q4
+                                wpr.total_contest_solved = new_total
+                                wpr.contest_score = new_score
+                                wpr.contest_rank = new_rank
+                                wpr.finish_time = finish_time
+                                q1_s = solver.get("q1_secs") or solver.get("q1_observed_seconds")
+                                q2_s = solver.get("q2_secs") or solver.get("q2_observed_seconds")
+                                q3_s = solver.get("q3_secs") or solver.get("q3_observed_seconds")
+                                q4_s = solver.get("q4_secs") or solver.get("q4_observed_seconds")
+                                if q1_s is not None:
+                                    wpr.q1_observed_seconds = q1_s
+                                    wpr.q1_time_source = "OBSERVED_TELEMETRY"
+                                if q2_s is not None:
+                                    wpr.q2_observed_seconds = q2_s
+                                    wpr.q2_time_source = "OBSERVED_TELEMETRY"
+                                if q3_s is not None:
+                                    wpr.q3_observed_seconds = q3_s
+                                    wpr.q3_time_source = "OBSERVED_TELEMETRY"
+                                if q4_s is not None:
+                                    wpr.q4_observed_seconds = q4_s
+                                    wpr.q4_time_source = "OBSERVED_TELEMETRY"
+
+                                batch_updates += 1
+                                sweep_updates_total += 1
+                                self.successful_count += 1
+
+                                for q_num, (old_val, new_val) in enumerate([(old_q1, new_q1), (old_q2, new_q2), (old_q3, new_q3), (old_q4, new_q4)], 1):
+                                    if new_val > old_val:
+                                        detail = f"Solved Q{q_num} on LeetCode ({st.name} • Rank #{new_rank})"
+                                        self.record_live_event(
+                                            event_type=f"SOLVE_Q{q_num}",
+                                            student_name=st.name,
+                                            reg_no=st.reg_no,
+                                            dept=wpr.dept,
+                                            year=wpr.year,
+                                            detail=detail,
+                                            score=new_score,
+                                            rank=new_rank,
+                                            rank_change=(old_rank - new_rank) if (old_rank and new_rank) else None
+                                        )
+                                        db_event = WeeklyContestLiveEvent(
+                                            session_id=session_id,
+                                            student_id=st.id,
+                                            reg_no=st.reg_no,
+                                            student_name=st.name,
+                                            question_id=q_num,
+                                            title_slug=f"problem-q{q_num}",
+                                            submission_id=None,
+                                            event_type="SOLVE",
+                                            old_rank=old_rank,
+                                            new_rank=new_rank,
+                                            is_verified=True
+                                        )
+                                        db.add(db_event)
+
+                                asyncio.create_task(manager.broadcast_contest_result(
+                                    student_id=st.id,
+                                    student_name=st.name or "",
+                                    reg_no=st.reg_no or "",
+                                    username=st.username or "",
+                                    contest_id=session.contest_name or "",
+                                    session_id=session_id,
+                                    q1=new_q1,
+                                    q2=new_q2,
+                                    q3=new_q3,
+                                    q4=new_q4,
+                                    solved_count=new_total,
+                                    official_rank=new_rank,
+                                    finish_time=str(finish_time) if finish_time else None,
+                                    participation_status="PUBLIC",
+                                    department_name=wpr.dept,
+                                    year_level=wpr.year
+                                ))
+
+                        if batch_updates > 0:
+                            db.commit()
+                            invalidate_canonical_cache(session_id)
+                            _emit_summary_snapshot(len(applied_batch_keys))
+
+                    # Scan via Multi-IP GraphQL pool with per-batch TV WebSocket streaming
+                    scanned_solvers = await OfficialContestRankingService.scan_via_graphql_contest_engine(
+                        contest_slug=contest_slug,
+                        db=db,
+                        concurrency=12,
+                        on_batch_scanned=_stream_batch_to_db_and_tv,
+                        priority_reg_nos=priority_regs,
                     )
-                    rem_sec = max(0, int((end_window_dt - now_sync_ist).total_seconds())) if now_sync_ist < end_window_dt else 0
 
-                    # Broadcast telemetry & summary update
-                    asyncio.create_task(manager.broadcast_contest_summary(
-                        session_id=session_id,
-                        contest_id=session.contest_name or "",
-                        metrics={
-                            "total_solvers": len(scanned_solvers),
-                            "active_roster": len(students_map),
-                            "last_sync": now_sync_ist.isoformat(),
-                            "lastUpdatedIst": now_sync_ist.strftime("%I:%M:%S %p IST"),
-                            "timeRemainingSec": rem_sec,
-                            "nextUpdateSec": self.next_poll_interval_sec,
-                            "questionProgress": {
-                                "q1": q1_cnt,
-                                "q2": q2_cnt,
-                                "q3": q3_cnt,
-                                "q4": q4_cnt,
-                                "totalSolved": total_q_solved,
-                                "avgSolved": round(total_q_solved / max(1, solvers_cnt), 2) if solvers_cnt > 0 else 0.0,
-                            },
-                            "liveEvents": self.get_live_events(15),
-                        }
-                    ))
+                    # Fallback catch-all if a mocked scan returned results without calling on_batch_scanned
+                    unapplied = {k: v for k, v in (scanned_solvers or {}).items() if k not in applied_batch_keys}
+                    if unapplied:
+                        await _stream_batch_to_db_and_tv(unapplied)
 
-                    if updates_count > 0:
+                    if sweep_updates_total > 0:
+                        logger.info(f"[SUNDAY_LIVE_ENGINE] Pushed {sweep_updates_total} live student updates for {contest_slug}")
                         asyncio.create_task(manager.broadcast({
                             "type": "SYNC_COMPLETED",
                             "sessionId": session_id,
-                            "updatesCount": updates_count,
+                            "updatesCount": sweep_updates_total,
                             "status": "success",
                         }))
+                    else:
+                        _emit_summary_snapshot(len(scanned_solvers or {}))
 
                     self.last_sync_dt = get_current_ist_datetime()
                     self.worker_state = "WAITING_FOR_EVENTS"

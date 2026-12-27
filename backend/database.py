@@ -55,7 +55,10 @@ if "postgresql" in db_url or "postgres" in db_url:
         "keepalives_idle": int(os.environ.get("DB_KEEPALIVES_IDLE", 30)),   # Probe after 30s idle to keep cloud proxies active
         "keepalives_interval": int(os.environ.get("DB_KEEPALIVES_INTERVAL", 10)), # Send probes every 10 seconds
         "keepalives_count": int(os.environ.get("DB_KEEPALIVES_COUNT", 5)),
-        "sslmode": "require",
+        "sslmode": os.environ.get(
+            "DB_SSLMODE",
+            "prefer" if any(h in db_url for h in ("@postgres:", "@localhost", "@127.0.0.1")) else "require",
+        ),
     }
 
     use_nullpool = (

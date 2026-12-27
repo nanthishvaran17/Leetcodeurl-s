@@ -192,3 +192,102 @@ def test_live_tv_auditorium_end_to_end_auto_start_and_sync(monkeypatch):
             db2.close()
 
     asyncio.run(run_one_sweep())
+
+
+def test_5000_student_multi_ip_sharding_and_batch_streaming(monkeypatch):
+    from types import SimpleNamespace
+    from backend.services.official_contest_ranking_service import (
+        OfficialContestRankingService,
+        _LIVE_CONTEST_META_CACHE,
+        get_egress_proxy_pool,
+        partition_students_shard,
+    )
+
+    # 1. Verify Multi-IP proxy pool parsing & fallback
+    monkeypatch.delenv("LEETCODE_EGRESS_PROXIES", raising=False)
+    monkeypatch.delenv("LEETCODE_PROXY_URLS", raising=False)
+    assert get_egress_proxy_pool() == [None]
+
+    monkeypatch.setenv("LEETCODE_EGRESS_PROXIES", "http://10.0.0.1:8080, http://10.0.0.2:8080, http://10.0.0.3:8080")
+    assert get_egress_proxy_pool() == ["http://10.0.0.1:8080", "http://10.0.0.2:8080", "http://10.0.0.3:8080"]
+
+    # 2. Verify deterministic 5,000-student horizontal sharding across 5 workers
+    roster_5k = [SimpleNamespace(id=i, reg_no=f"REG{i:04d}") for i in range(5000)]
+    shards = [partition_students_shard(roster_5k, shard_index=k, shard_count=5) for k in range(5)]
+    assert [len(sh) for sh in shards] == [1000, 1000, 1000, 1000, 1000]
+    union_ids = {s.id for sh in shards for s in sh}
+    assert len(union_ids) == 5000
+
+    # 3. Verify priority ordering + multi-IP client round-robin + streaming per-batch callbacks
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=engine)
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    with TestingSessionLocal() as db:
+        dept = Department(id=1, name="CSE", code="CSE")
+        db.add(dept)
+        students = [
+            Student(id=i + 1, reg_no=f"732224CC{i:03d}", name=f"STD_{i}", username=f"user_{i}", department_id=1, year_level="III", is_active=True)
+            for i in range(45)
+        ]
+        db.add_all(students)
+        db.commit()
+
+        _LIVE_CONTEST_META_CACHE["weekly-contest-534"] = (
+            9999999999.0, 1798338600, 1798344000, ["q1-slug", "q2-slug", "q3-slug", "q4-slug"], ["1", "2", "3", "4"]
+        )
+
+        proxy_clients_created = []
+        scanned_usernames_order = []
+
+        class FakeResp:
+            def __init__(self, uname):
+                self.status_code = 200
+                self._uname = uname
+
+            def json(self):
+                return {
+                    "data": {
+                        "userContestRankingHistory": [],
+                        "recentAcSubmissionList": [
+                            {"id": "99", "title": "Q1", "titleSlug": "q1-slug", "timestamp": 1798338900, "lang": "python3"}
+                        ],
+                    }
+                }
+
+        class FakeAsyncClient:
+            def __init__(self, **kw):
+                proxy_clients_created.append(kw.get("proxy") or kw.get("proxies") or "DIRECT")
+
+            async def post(self, url, json=None, timeout=10.0):
+                uname = (json or {}).get("variables", {}).get("username")
+                scanned_usernames_order.append(uname)
+                return FakeResp(uname)
+
+            async def aclose(self):
+                pass
+
+        streamed_batches = []
+
+        async def collect_stream(batch_dict):
+            streamed_batches.append(dict(batch_dict))
+
+        monkeypatch.setattr("backend.services.official_contest_ranking_service.httpx.AsyncClient", FakeAsyncClient)
+        monkeypatch.setenv("LEETCODE_EGRESS_PROXIES", "http://10.0.0.1:8080,http://10.0.0.2:8080")
+
+        async def run_scan():
+            return await OfficialContestRankingService.scan_via_graphql_contest_engine(
+                contest_slug="weekly-contest-534",
+                db=db,
+                concurrency=10,
+                on_batch_scanned=collect_stream,
+                priority_reg_nos=["732224CC044"],
+            )
+
+        res = asyncio.run(run_scan())
+        assert len(proxy_clients_created) == 2
+        assert len(res) == 45
+        # Batch 1 size with 2 egress IPs = 40; Batch 2 = 5 -> 2 streamed callbacks fired mid-sweep
+        assert len(streamed_batches) == 2
+        assert "732224CC044" in streamed_batches[0]  # Priority active solver scanned in Batch 1!
+
