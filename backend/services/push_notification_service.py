@@ -173,7 +173,25 @@ class PushNotificationService:
             ),
         )
 
-        # WebPush / PWA notification config
+        # WebPush / PWA notification config (FCM v1 requires an HTTPS URL for fcm_options.link)
+        raw_base = (
+            os.environ.get("BASE_SITE_URL")
+            or os.environ.get("FRONTEND_ORIGIN")
+            or "https://nandha-leetcode.duckdns.org"
+        ).strip().rstrip("/")
+        if raw_base.startswith("http://nandha-leetcode.duckdns.org"):
+            raw_base = "https://" + raw_base[len("http://"):]
+        eff_route = (route or "/").strip()
+        if eff_route.startswith("https://"):
+            webpush_link = eff_route
+        elif eff_route.startswith("http://"):
+            webpush_link = ("https://" + eff_route[len("http://"):]) if eff_route.startswith("http://nandha-leetcode.duckdns.org") else None
+        else:
+            if not eff_route.startswith("/"):
+                eff_route = f"/{eff_route}"
+            candidate_link = f"{raw_base}{eff_route}"
+            webpush_link = candidate_link if candidate_link.startswith("https://") else None
+
         webpush_config = messaging.WebpushConfig(
             headers={
                 "Urgency": "high" if priority in ("high", "critical") else "normal"
@@ -186,9 +204,7 @@ class PushNotificationService:
                 tag=notif_id,
                 require_interaction=(priority in ("high", "critical")),
             ),
-            fcm_options=messaging.WebpushFCMOptions(
-                link=route or "/"
-            ),
+            **({"fcm_options": messaging.WebpushFCMOptions(link=webpush_link)} if webpush_link else {}),
         )
 
         # APNS (iOS) notification config

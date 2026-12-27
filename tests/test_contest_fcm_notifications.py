@@ -376,3 +376,89 @@ def test_all_remaining_notification_engines_and_admin_alerts(notif_db):
             "contests", "attendance", "reports", "announcements", "system", "assignments", "messages"
         )
 
+
+def test_fcm_https_link_and_stale_token_guard(notif_db, monkeypatch):
+    from types import SimpleNamespace
+    from backend.models import FCMDevice
+    from backend.services.notification_service import _is_stale_fcm_exception, _resolve_fcm_https_link
+
+    # 1. HTTP IP origin must NOT emit an invalid http:// WebpushFCMOptions link
+    monkeypatch.delenv("BASE_SITE_URL", raising=False)
+    monkeypatch.setenv("FRONTEND_ORIGIN", "http://13.53.231.6")
+    assert _resolve_fcm_https_link("/weekly-contest") is None
+
+    # 2. HTTP DuckDNS origin auto-upgrades to HTTPS
+    monkeypatch.setenv("BASE_SITE_URL", "http://nandha-leetcode.duckdns.org")
+    assert _resolve_fcm_https_link("/weekly-contest") == "https://nandha-leetcode.duckdns.org/weekly-contest"
+
+    # 3. Generic InvalidArgumentError must NEVER wipe active device tokens; UnregisteredError must
+    class InvalidArgumentError(Exception):
+        pass
+
+    class UnregisteredError(Exception):
+        pass
+
+    assert _is_stale_fcm_exception(InvalidArgumentError("Invalid value at 'message.webpush.fcm_options.link'")) is False
+    assert _is_stale_fcm_exception(UnregisteredError("Requested entity was not found")) is True
+
+    # 4. Simulate Android FCM dispatch under legacy http://13.53.231.6 FRONTEND_ORIGIN
+    monkeypatch.delenv("BASE_SITE_URL", raising=False)
+    monkeypatch.setenv("FRONTEND_ORIGIN", "http://13.53.231.6")
+    notif_db.add(FCMDevice(user_id="admin1@nandha.edu.in", device_token="tok_valid_1", platform="android", is_active=True))
+    notif_db.commit()
+
+    captured_msgs = []
+
+    class FakeMessaging:
+        class Notification:
+            def __init__(self, **kw): self.kw = kw
+        class AndroidConfig:
+            def __init__(self, **kw): self.kw = kw
+        class AndroidNotification:
+            def __init__(self, **kw): self.kw = kw
+        class APNSConfig:
+            def __init__(self, **kw): self.kw = kw
+        class APNSPayload:
+            def __init__(self, **kw): self.kw = kw
+        class Aps:
+            def __init__(self, **kw): self.kw = kw
+        class ApsAlert:
+            def __init__(self, **kw): self.kw = kw
+        class WebpushConfig:
+            def __init__(self, **kw): self.kw = kw
+        class WebpushNotification:
+            def __init__(self, **kw): self.kw = kw
+        class WebpushFCMOptions:
+            def __init__(self, **kw): self.kw = kw
+        class Message:
+            def __init__(self, **kw): self.kw = kw
+
+        @staticmethod
+        def send_each(msgs):
+            captured_msgs.extend(msgs)
+            return SimpleNamespace(
+                success_count=len(msgs),
+                responses=[SimpleNamespace(success=True, exception=None) for _ in msgs],
+            )
+
+    monkeypatch.setattr("backend.services.notification_service.FIREBASE_ADMIN_AVAILABLE", True)
+    monkeypatch.setattr("backend.services.notification_service.messaging", FakeMessaging)
+    monkeypatch.setattr("backend.services.notification_service.firestore", None)
+    monkeypatch.setattr("backend.services.notification_service.firebase_admin", SimpleNamespace(_apps={"default": True}))
+
+    res = NotificationService.emit_event(
+        event_type="CONTEST_STARTED",
+        title="Weekly Contest LIVE",
+        body="Contest started",
+        recipient_scope="INDIVIDUAL",
+        recipient_target="admin1@nandha.edu.in",
+        route="/weekly-contest",
+        priority="critical",
+        event_id="test_contest_started_https_guard",
+    )
+    assert res["success"] is True
+    assert res["fcm_dispatched"] == 1
+    assert len(captured_msgs) == 1
+    assert "fcm_options" not in captured_msgs[0].kw["webpush"].kw
+    assert notif_db.query(FCMDevice).filter_by(device_token="tok_valid_1").first().is_active is True
+

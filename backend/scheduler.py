@@ -53,7 +53,7 @@ _IN_PROCESS_ACTIVE_JOBS: set = set()
 _IN_PROCESS_JOBS_LOCK = threading.Lock()
 
 
-def with_global_lock(job_name: str, timeout_minutes: int = 15):
+def with_global_lock(job_name: str, timeout_minutes: int = 15, wait_seconds: int = 0):
     def decorator(func):
         @functools.wraps(func)
         async def wrapper(*args, **kwargs):
@@ -73,6 +73,12 @@ def with_global_lock(job_name: str, timeout_minutes: int = 15):
 
                 try:
                     acquired = await asyncio.to_thread(_acq)
+                    if not acquired and wait_seconds > 0:
+                        import time as _time
+                        deadline = _time.monotonic() + float(wait_seconds)
+                        while not acquired and _time.monotonic() < deadline:
+                            await asyncio.sleep(2.0)
+                            acquired = await asyncio.to_thread(_acq)
                 except (asyncio.CancelledError, RuntimeError):
                     return
                 if not acquired:
@@ -196,7 +202,7 @@ def get_setting_value(db, key: str, default: str = "true") -> str:
         return default.lower()
 
 
-@with_global_lock('sunday_0745_reminder_job', timeout_minutes=15)
+@with_global_lock('sunday_0745_reminder_job', timeout_minutes=15, wait_seconds=45)
 async def sunday_0745_reminder_job():
     """
     Scheduled for Sunday 07:45 AM IST: Pre-contest 15-minute countdown push notification
@@ -212,7 +218,7 @@ async def sunday_0745_reminder_job():
     finally:
         db.close()
 
-@with_global_lock('sunday_0755_init_job', timeout_minutes=15)
+@with_global_lock('sunday_0755_init_job', timeout_minutes=15, wait_seconds=45)
 async def sunday_0755_init_job():
     """
     Scheduled for Sunday 07:55 AM IST: Pre-contest session initialization,
@@ -228,7 +234,7 @@ async def sunday_0755_init_job():
     finally:
         db.close()
 
-@with_global_lock('sunday_start_job', timeout_minutes=15)
+@with_global_lock('sunday_start_job', timeout_minutes=15, wait_seconds=60)
 async def sunday_start_job():
     """
     Scheduled for Sunday 8:00 AM IST: Baseline snapshot and live student synchronization.
@@ -263,6 +269,8 @@ async def sunday_live_monitoring_job():
     Scheduled every 1 minute during Sunday 08:00–09:30 AM IST: Live student solves tracking.
     """
     now_ist = datetime.datetime.now(tz=IST)
+    if now_ist.weekday() == 6 and now_ist.hour == 8 and now_ist.minute == 0 and now_ist.second < 15:
+        return
     if now_ist.weekday() == 6 and (datetime.time(8, 0, 0) <= now_ist.time() <= datetime.time(9, 30, 0)):
         db = SessionLocal()
         try:
@@ -274,7 +282,7 @@ async def sunday_live_monitoring_job():
         finally:
             db.close()
 
-@with_global_lock('sunday_end_job', timeout_minutes=15)
+@with_global_lock('sunday_end_job', timeout_minutes=15, wait_seconds=60)
 async def sunday_end_job():
     """
     Scheduled for Sunday 9:30 AM IST: Final snapshot, 5-state reconciliation, and immutability lock.
@@ -295,7 +303,7 @@ async def live_dashboard_stop_job():
     logger.info("[SCHEDULER] Stopping Live Dashboard Tracker...")
     await live_dashboard_tracker.stop_tracking()
 
-@with_global_lock('sunday_0935_report_job', timeout_minutes=15)
+@with_global_lock('sunday_0935_report_job', timeout_minutes=15, wait_seconds=60)
 async def sunday_0935_report_job():
     """
     Scheduled for Sunday 9:35 AM IST: Multi-Format Report Generation (Master Excel, PDF, Word, Depts).
@@ -314,7 +322,7 @@ async def sunday_0935_report_job():
     finally:
         db.close()
 
-@with_global_lock('sunday_0940_email_job', timeout_minutes=15)
+@with_global_lock('sunday_0940_email_job', timeout_minutes=15, wait_seconds=60)
 async def sunday_0940_email_job():
     """
     Scheduled for Sunday 9:50 AM IST: Role-Based Push/In-App Contest Summaries (Faculty, HOD, Principal).

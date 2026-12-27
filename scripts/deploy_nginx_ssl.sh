@@ -223,7 +223,38 @@ EOF
 # 3. Ensure symlink exists
 sudo ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default
 
-# 4. Test configuration
+# 4. Ensure .env uses HTTPS canonical domain for FCM Webpush links and emails
+if [ -f "/var/www/leetcode-tracker/.env" ] && [ -x "/var/www/leetcode-tracker/.venv/bin/python3" ]; then
+    /var/www/leetcode-tracker/.venv/bin/python3 - "/var/www/leetcode-tracker/.env" << 'PYEOF'
+import os, sys
+env_path = sys.argv[1]
+with open(env_path, "r", encoding="utf-8") as fh:
+    lines = fh.read().splitlines()
+updates = {
+    "BASE_SITE_URL": "https://nandha-leetcode.duckdns.org",
+    "FRONTEND_ORIGIN": "https://nandha-leetcode.duckdns.org",
+}
+seen = set()
+new_lines = []
+for line in lines:
+    stripped = line.strip()
+    if stripped and not stripped.startswith("#") and "=" in line:
+        key = line.split("=", 1)[0].strip()
+        if key in updates:
+            new_lines.append(f"{key}={updates[key]}")
+            seen.add(key)
+            continue
+    new_lines.append(line)
+for k, v in updates.items():
+    if k not in seen:
+        new_lines.append(f"{k}={v}")
+with open(env_path, "w", encoding="utf-8") as fh:
+    fh.write("\n".join(new_lines) + "\n")
+print("Updated .env BASE_SITE_URL and FRONTEND_ORIGIN to https://nandha-leetcode.duckdns.org")
+PYEOF
+fi
+
+# 5. Test configuration
 echo "Testing Nginx configuration..."
 sudo nginx -t
 

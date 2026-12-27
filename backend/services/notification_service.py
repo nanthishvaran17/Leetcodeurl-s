@@ -42,18 +42,42 @@ _init_firebase_admin()
 
 
 def _is_stale_fcm_exception(exc: Exception) -> bool:
-    """Detect unregistered/invalid/not-found FCM exceptions by both class name and message text."""
+    """Detect only genuinely unregistered/invalid-token FCM errors (never payload/link schema errors)."""
     err_type = type(exc).__name__.upper()
     err_str = str(exc).upper()
-    return (
-        "UNREGISTERED" in err_type
-        or "INVALIDARGUMENT" in err_type
-        or "NOTFOUND" in err_type
-        or "UNREGISTERED" in err_str
-        or "INVALID_ARGUMENT" in err_str
-        or "NOT_FOUND" in err_str
-        or "NOT FOUND" in err_str
-    )
+    if "UNREGISTERED" in err_type or "NOTFOUND" in err_type or "SENDERIDMISMATCH" in err_type:
+        return True
+    if any(kw in err_str for kw in (
+        "UNREGISTERED",
+        "REGISTRATION_TOKEN_NOT_REGISTERED",
+        "NOT A VALID FCM REGISTRATION TOKEN",
+        "SENDER_ID_MISMATCH",
+        "REQUESTED ENTITY WAS NOT FOUND",
+    )):
+        return True
+    return False
+
+
+def _resolve_fcm_https_link(route: Optional[str]) -> Optional[str]:
+    """Return a valid HTTPS URL for WebpushFCMOptions.link, or None if only HTTP is available."""
+    raw_base = (
+        os.environ.get("BASE_SITE_URL")
+        or os.environ.get("FRONTEND_ORIGIN")
+        or "https://nandha-leetcode.duckdns.org"
+    ).strip().rstrip("/")
+    if raw_base.startswith("http://nandha-leetcode.duckdns.org"):
+        raw_base = "https://" + raw_base[len("http://"):]
+    eff = (route or "/").strip()
+    if eff.startswith("https://"):
+        return eff
+    if eff.startswith("http://"):
+        if eff.startswith("http://nandha-leetcode.duckdns.org"):
+            return "https://" + eff[len("http://"):]
+        return None
+    if not eff.startswith("/"):
+        eff = f"/{eff}"
+    candidate = f"{raw_base}{eff}"
+    return candidate if candidate.startswith("https://") else None
 
 
 EVENT_CATEGORY_MAP = {
@@ -599,15 +623,16 @@ class NotificationService:
             except Exception as _ws_err:
                 logger.warning(f"[NOTIF-DEBUG] WEBSOCKET_DISPATCH_ERROR: {_ws_err}")
 
-            # 2. Firestore Real-time Sync
+            # 2. Firestore Real-time Sync (chunked <= 450 writes per batch; Firestore limit is 500)
             if FIREBASE_ADMIN_AVAILABLE and firestore and firebase_admin and firebase_admin._apps:
                 try:
                     db_fs = firestore.client()
-                    batch = db_fs.batch()
-                    for item in firestore_batch_items:
-                        doc_ref = db_fs.collection('notifications').document(item["id"])
-                        batch.set(doc_ref, item)
-                    batch.commit(retry=None, timeout=4.0)
+                    for fs_start in range(0, len(firestore_batch_items), 450):
+                        batch = db_fs.batch()
+                        for item in firestore_batch_items[fs_start : fs_start + 450]:
+                            doc_ref = db_fs.collection('notifications').document(item["id"])
+                            batch.set(doc_ref, item)
+                        batch.commit(retry=None, timeout=4.0)
                 except Exception as fs_err:
                     logger.warning(f"[NOTIF_ENGINE] Firestore sync notice: {fs_err}")
 
@@ -615,8 +640,7 @@ class NotificationService:
             fcm_dispatched = 0
             if FIREBASE_ADMIN_AVAILABLE and messaging and firebase_admin and firebase_admin._apps:
                 is_high_priority = eff_priority in ("high", "critical")
-                base_site_url = os.environ.get("BASE_SITE_URL", os.environ.get("FRONTEND_ORIGIN", "http://13.53.231.6")).rstrip("/")
-                fcm_link = eff_route if eff_route.startswith("http") else f"{base_site_url}{eff_route}"
+                fcm_link = _resolve_fcm_https_link(eff_route)
                 
                 is_global = (recipient_scope or "").upper() in ("ALL", "GLOBAL")
                 target_uids = set()
@@ -829,9 +853,7 @@ class NotificationService:
                                 tag=eff_event_id,
                                 require_interaction=True
                             ),
-                            fcm_options=messaging.WebpushFCMOptions(
-                                link=fcm_link
-                            )
+                            **({"fcm_options": messaging.WebpushFCMOptions(link=fcm_link)} if fcm_link else {})
                         )
                     )
                     fcm_messages.append(fcm_msg)
@@ -855,7 +877,7 @@ class NotificationService:
                             fcm_dispatched += batch_resp.success_count
                             for idx, resp in enumerate(batch_resp.responses):
                                 if not resp.success and resp.exception is not None:
-                                    logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(resp.exception).__name__}")
+                                    logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(resp.exception).__name__}: {resp.exception}")
                                     if _is_stale_fcm_exception(resp.exception):
                                         stale_tokens.append(tok_chunk[idx])
                             continue
@@ -868,7 +890,7 @@ class NotificationService:
                             fcm_dispatched += 1
                             logger.info(f"[FCM] send_success notification_id={eff_event_id}")
                         except Exception as fcm_err:
-                            logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(fcm_err).__name__}")
+                            logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(fcm_err).__name__}: {fcm_err}")
                             if _is_stale_fcm_exception(fcm_err):
                                 stale_tokens.append(tok_chunk[idx])
 
@@ -920,7 +942,7 @@ class NotificationService:
                             """
                             action_btn = None
                             if eff_route:
-                                base_site_url = os.environ.get("BASE_SITE_URL", os.environ.get("FRONTEND_ORIGIN", "http://13.53.231.6")).rstrip("/")
+                                base_site_url = os.environ.get("BASE_SITE_URL", os.environ.get("FRONTEND_ORIGIN", "https://nandha-leetcode.duckdns.org")).rstrip("/")
                                 full_url = f"{base_site_url}{eff_route}" if not eff_route.startswith("http") else eff_route
                                 action_btn = f'<a href="{full_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 24px; text-decoration:none; border-radius:6px; font-weight:bold;">View in System</a>'
                             

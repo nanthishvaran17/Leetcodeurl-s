@@ -291,8 +291,13 @@ async def _deferred_startup_tasks():
                     def _run_sunday_recovery_sync() -> Optional[str]:
                         with _SL() as _recovery_db:
                             today_str = now_ist.strftime("%Y-%m-%d")
+                            today_candidates = [
+                                now_ist.strftime("%d.%m.%Y"),
+                                today_str,
+                                now_ist.strftime("%d-%m-%Y"),
+                            ]
                             existing_session = _recovery_db.query(WeeklySession).filter(
-                                WeeklySession.session_date == today_str
+                                WeeklySession.session_date.in_(today_candidates)
                             ).first()
 
                             if not existing_session or existing_session.status in ("SCHEDULED", "DISCOVERED"):
