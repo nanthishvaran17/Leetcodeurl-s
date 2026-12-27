@@ -1532,7 +1532,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
     let cancelled = false;
     setIsPreviewLoading(true);
-    api.get(`/contests/sessions/${selectedSessionId}/matrix?dept=ALL&year=ALL&attendance=ALL&paginated=false`)
+    const previewQuery = expectedCount > 2000
+      ? `/contests/sessions/${selectedSessionId}/matrix?dept=ALL&year=ALL&attendance=ALL&paginated=true&page=1&limit=1000`
+      : `/contests/sessions/${selectedSessionId}/matrix?dept=ALL&year=ALL&attendance=ALL&paginated=false`;
+    api.get(previewQuery)
       .then(res => {
         if (cancelled) return;
         const items = res.data?.items || res.data?.rows || [];

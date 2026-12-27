@@ -7,11 +7,12 @@ import time
 import re
 import inspect
 import datetime
+from types import SimpleNamespace
 from typing import Dict, Any, Optional, List, Tuple, Callable
 from sqlalchemy.orm import Session
 
 from backend.database import SessionLocal
-from backend.models import Student, WeeklySession, WeeklyPublicResult, PreviousWeekParticipationRecord
+from backend.models import Student, Department, WeeklySession, WeeklyPublicResult, PreviousWeekParticipationRecord
 from backend.services.canonical_contest_engine import invalidate_canonical_cache
 from backend.cache import cache
 from backend.logger import logger
@@ -445,6 +446,7 @@ class OfficialContestRankingService:
         shard_index: Optional[int] = None,
         shard_count: Optional[int] = None,
         priority_reg_nos: Optional[List[str]] = None,
+        retain_results: bool = True,
     ) -> Dict[str, Any]:
         """
         100% Cloudflare-Proof Universal Contest Solver Engine.
@@ -566,16 +568,41 @@ class OfficialContestRankingService:
             logger.info(f"[GRAPHQL_SCAN] Contest {contest_slug} is scheduled in the future (starts at {contest_start_ts}, current={now_ts}). Cleanly returning 0 solvers.")
             return {}
 
-        students = db.query(Student).filter(
-            Student.is_active == True,
-            Student.username.isnot(None),
-            ~Student.reg_no.like("REG_%"),
-            ~Student.reg_no.like("TEST%")
-        ).all()
+        # Lightweight column projection + streaming yield_per(1000) keeps Python RAM O(N_minimal) even at 10k-1M rows
+        student_rows = (
+            db.query(
+                Student.id,
+                Student.reg_no,
+                Student.name,
+                Student.username,
+                Department.code,
+                Student.year_level,
+            )
+            .outerjoin(Department, Student.department_id == Department.id)
+            .filter(
+                Student.is_active == True,
+                Student.username.isnot(None),
+                ~Student.reg_no.like("REG_%"),
+                ~Student.reg_no.like("TEST%")
+            )
+            .yield_per(1000)
+        )
+        students = [
+            SimpleNamespace(
+                id=sid,
+                reg_no=reg_no,
+                name=name,
+                username=uname,
+                department=SimpleNamespace(code=dept_code) if dept_code else None,
+                year_level=yr_lvl,
+            )
+            for sid, reg_no, name, uname, dept_code, yr_lvl in student_rows
+            if uname and str(uname).strip()
+        ]
 
         if target_dept or target_year:
             students = filter_students_by_dept_and_year(students, target_dept, target_year)
-        valid_students = [s for s in students if s.username and s.username.strip()]
+        valid_students = students
         valid_students = partition_students_shard(valid_students, shard_index=shard_index, shard_count=shard_count)
         if priority_reg_nos:
             prio_set = {str(r).strip().upper() for r in priority_reg_nos if r}
@@ -751,7 +778,8 @@ class OfficialContestRankingService:
                                             for i in range(4) if q_solves[i] == 1
                                         ]
                                     }
-                                    matched_results[student.reg_no] = row_payload
+                                    if retain_results or on_batch_scanned is None:
+                                        matched_results[student.reg_no] = row_payload
                                     if batch_collector is not None:
                                         batch_collector[student.reg_no] = row_payload
                                 return

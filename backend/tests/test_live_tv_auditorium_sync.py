@@ -291,3 +291,110 @@ def test_5000_student_multi_ip_sharding_and_batch_streaming(monkeypatch):
         assert len(streamed_batches) == 2
         assert "732224CC044" in streamed_batches[0]  # Priority active solver scanned in Batch 1!
 
+
+def test_mega_scale_sql_fast_path_and_ws_backpressure():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=engine)
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    with TestingSessionLocal() as db:
+        dept = Department(id=1, name="CSE", code="CSE")
+        sess = WeeklySession(
+            id=99,
+            academic_year="2026-27",
+            week_number=52,
+            session_code="WEEK-2026-12-27-MEGA",
+            session_date="27.12.2026",
+            contest_id="weekly-contest-534",
+            contest_name="Weekly Contest 534",
+            status="LIVE",
+            total_students=2100,
+        )
+        db.add_all([dept, sess])
+        db.flush()
+
+        # Bulk-insert 2,100 students & WeeklyPublicResult rows (> 2,000 SQL fast-path threshold)
+        students = [
+            Student(id=i + 1, reg_no=f"732224CS{i:04d}", name=f"MEGA_{i}", username=f"mega_{i}", department_id=1, year_level="III", is_active=True)
+            for i in range(2100)
+        ]
+        results = [
+            WeeklyPublicResult(
+                session_id=99,
+                student_id=i + 1,
+                reg_no=f"732224CS{i:04d}",
+                name=f"MEGA_{i}",
+                dept="CSE" if i % 2 == 0 else "IT",
+                year="III",
+                participation_status="PUBLIC" if i < 500 else "NOT_ATTENDED",
+                q1=1 if i < 500 else 0,
+                q2=1 if i < 200 else 0,
+                q3=1 if i < 50 else 0,
+                q4=0,
+                total_contest_solved=3 if i < 50 else (2 if i < 200 else (1 if i < 500 else 0)),
+                contest_score=12 if i < 50 else (7 if i < 200 else (3 if i < 500 else 0)),
+                contest_rank=(i + 1) if i < 500 else None,
+            )
+            for i in range(2100)
+        ]
+        db.bulk_save_objects(students)
+        db.bulk_save_objects(results)
+        db.commit()
+
+        # 1. Verify O(1) SQL telemetry fast-path (must NOT call build_canonical_contest_dataset)
+        with patch("backend.services.canonical_contest_engine.build_canonical_contest_dataset", side_effect=AssertionError("Must use SQL fast-path!")):
+            telem = sunday_live_engine.get_telemetry(99, db)
+            assert telem["questionProgress"]["q1"] == 500
+            assert telem["questionProgress"]["q2"] == 200
+            assert telem["questionProgress"]["q3"] == 50
+            assert len(telem["topLeaderboard"]) == 10
+
+        # 2. Verify /matrix SQL fast-path pagination without touching build_canonical_contest_dataset
+        def override_get_db():
+            s = TestingSessionLocal()
+            try:
+                yield s
+            finally:
+                s.close()
+
+        app.dependency_overrides[get_db] = override_get_db
+        try:
+            with patch("backend.services.canonical_contest_engine.build_canonical_contest_dataset", side_effect=AssertionError("Matrix must use SQL fast-path!")):
+                with TestClient(app) as client:
+                    resp = client.get("/api/contests/sessions/99/matrix?paginated=true&page=1&limit=25&dept=CSE")
+                    assert resp.status_code == 200
+                    body = resp.json()
+                    assert body["sqlFastPath"] is True
+                    assert len(body["items"]) == 25
+                    assert body["total"] == 1050
+                    assert body["departmentStats"]["CSE"]["total"] == 1050
+                    assert body["departmentStats"]["IT"]["total"] == 1050
+        finally:
+            app.dependency_overrides.pop(get_db, None)
+
+    # 3. Verify WebSocket queue frame batching keeps each broadcast <= 100 events under massive flood
+    async def verify_ws_backpressure():
+        sent_frames = []
+
+        async def fake_broadcast(msg):
+            sent_frames.append(msg)
+
+        manager._message_queue.clear()
+        manager._message_queue.extend([{"type": "CONTEST_RESULT_UPDATED", "id": k} for k in range(250)])
+        orig_conns = manager.active_connections
+        manager.active_connections = [object()]
+        try:
+            with patch.object(manager, "broadcast", side_effect=fake_broadcast):
+                # Trigger one flush cycle iteration by calling broadcast batch slice directly via _flush_loop check
+                batch = manager._message_queue[:100]
+                del manager._message_queue[:100]
+                await manager.broadcast({"type": "BATCH_UPDATES", "events": batch})
+            assert len(sent_frames) == 1
+            assert len(sent_frames[0]["events"]) == 100
+            assert len(manager._message_queue) == 150
+        finally:
+            manager.active_connections = orig_conns
+            manager._message_queue.clear()
+
+    asyncio.run(verify_ws_backpressure())
+

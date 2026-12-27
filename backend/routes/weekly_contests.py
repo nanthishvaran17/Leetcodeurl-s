@@ -1593,6 +1593,188 @@ def get_session_matrix(
         # The default for the query param is False, so if we got the Query object, it should be False
         paginated = False
 
+    # Mega-scale SQL fast-path (>= 2,000 results in session -> never load 10k-1M+ rows into Python RAM)
+    from sqlalchemy import func, or_, case
+    total_wpr_in_sess = int(
+        db.query(func.count(WeeklyPublicResult.id))
+        .filter(WeeklyPublicResult.session_id == session_id)
+        .scalar() or 0
+    )
+    if paginated and total_wpr_in_sess > 2000:
+        from backend.services.authorization_service import get_authorized_student_ids
+        from backend.services.canonical_contest_engine import normalize_dept_param, normalize_year_param
+
+        authorized_ids = get_authorized_student_ids(db, current_user)
+        q = db.query(WeeklyPublicResult, Student.username).outerjoin(Student, WeeklyPublicResult.student_id == Student.id).filter(
+            WeeklyPublicResult.session_id == session_id
+        )
+        if authorized_ids is not None:
+            q = q.filter(WeeklyPublicResult.student_id.in_(authorized_ids))
+
+        norm_dept = normalize_dept_param(final_dept)
+        norm_year = normalize_year_param(final_year)
+        if norm_dept != "ALL":
+            q = q.filter(WeeklyPublicResult.dept == norm_dept)
+        if norm_year != "ALL":
+            q = q.filter(WeeklyPublicResult.year == norm_year)
+
+        att_u = str(final_attendance or "ALL").strip().upper()
+        if att_u in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "OFFICIAL"):
+            q = q.filter(WeeklyPublicResult.participation_status.in_(("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED")))
+        elif att_u in ("VIRTUAL", "VIRTUAL_ATTENDED"):
+            q = q.filter(WeeklyPublicResult.participation_status.in_(("VIRTUAL", "VIRTUAL_ATTENDED")))
+        elif att_u in ("NOT_ATTENDED", "ABSENT", "NOT ATTENDED"):
+            q = q.filter(WeeklyPublicResult.participation_status.in_(("NOT_ATTENDED", "PUBLIC_NOT_ATTENDED", "ABSENT")))
+
+        if benchmark and isinstance(benchmark, str) and benchmark.strip().upper() != "ALL":
+            b_u = benchmark.strip().lower()
+            if b_u == "taken":
+                q = q.filter(WeeklyPublicResult.participation_status.in_(("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "VIRTUAL", "VIRTUAL_ATTENDED")))
+            elif b_u == "q4":
+                q = q.filter(WeeklyPublicResult.total_contest_solved >= 4)
+            elif b_u == "q3":
+                q = q.filter(WeeklyPublicResult.total_contest_solved == 3)
+            elif b_u == "q2":
+                q = q.filter(WeeklyPublicResult.total_contest_solved == 2)
+            elif b_u == "q1":
+                q = q.filter(WeeklyPublicResult.total_contest_solved == 1)
+            elif b_u == "q0":
+                q = q.filter(WeeklyPublicResult.total_contest_solved == 0)
+
+        if search and isinstance(search, str) and search.strip():
+            like_pat = f"%{search.strip()}%"
+            q = q.filter(
+                or_(
+                    WeeklyPublicResult.name.ilike(like_pat),
+                    WeeklyPublicResult.reg_no.ilike(like_pat),
+                    Student.username.ilike(like_pat),
+                )
+            )
+
+        if sort_by in ("score", "solved"):
+            q = q.order_by(WeeklyPublicResult.contest_score.desc(), WeeklyPublicResult.total_contest_solved.desc(), WeeklyPublicResult.contest_rank.asc())
+        elif sort_by == "rank":
+            q = q.order_by(case((WeeklyPublicResult.contest_rank.is_(None), 1), else_=0), WeeklyPublicResult.contest_rank.asc())
+        else:
+            q = q.order_by(WeeklyPublicResult.total_contest_solved.desc(), WeeklyPublicResult.contest_score.desc(), WeeklyPublicResult.id.asc())
+
+        filtered_total = int(q.count() or 0)
+        offset = (page - 1) * limit
+        paged_rows = q.offset(offset).limit(limit).all()
+
+        sql_telem = sunday_live_engine._compute_live_sql_telemetry(session_id, db)
+
+        def _sql_group_breakdown(group_col):
+            grp_q = db.query(
+                group_col,
+                func.count(WeeklyPublicResult.id),
+                func.coalesce(func.sum(case((WeeklyPublicResult.participation_status.in_(("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED")), 1), else_=0)), 0),
+                func.coalesce(func.sum(case((WeeklyPublicResult.participation_status.in_(("VIRTUAL", "VIRTUAL_ATTENDED")), 1), else_=0)), 0),
+                func.coalesce(func.sum(case((WeeklyPublicResult.total_contest_solved >= 4, 1), else_=0)), 0),
+                func.coalesce(func.sum(case((WeeklyPublicResult.total_contest_solved == 3, 1), else_=0)), 0),
+                func.coalesce(func.sum(case((WeeklyPublicResult.total_contest_solved == 2, 1), else_=0)), 0),
+                func.coalesce(func.sum(case((WeeklyPublicResult.total_contest_solved == 1, 1), else_=0)), 0),
+            ).filter(WeeklyPublicResult.session_id == session_id)
+            if authorized_ids is not None:
+                grp_q = grp_q.filter(WeeklyPublicResult.student_id.in_(authorized_ids))
+            out_map = {}
+            for key_val, tot_c, pub_c, virt_c, q4_c, q3_c, q2_c, q1_c in grp_q.group_by(group_col).all():
+                k = str(key_val or "Unknown")
+                tot_i, pub_i, virt_i = int(tot_c or 0), int(pub_c or 0), int(virt_c or 0)
+                out_map[k] = {
+                    "name": k,
+                    "total": tot_i,
+                    "public": pub_i,
+                    "virtual": virt_i,
+                    "not_attended": max(0, tot_i - pub_i - virt_i),
+                    "pending": 0,
+                    "errors": 0,
+                    "q4": int(q4_c or 0),
+                    "q3": int(q3_c or 0),
+                    "q2": int(q2_c or 0),
+                    "q1": int(q1_c or 0),
+                    "participation_pct": round(((pub_i + virt_i) / max(1, tot_i)) * 100, 2) if tot_i > 0 else 0.0,
+                }
+            return out_map
+
+        dept_stats_sql = _sql_group_breakdown(WeeklyPublicResult.dept)
+        year_stats_sql = _sql_group_breakdown(WeeklyPublicResult.year)
+        matrix_items = []
+        for r_obj, s_uname in paged_rows:
+            st_u = str(r_obj.participation_status or "NOT_ATTENDED").upper()
+            canon_st = "PUBLIC" if st_u in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED") else ("VIRTUAL" if st_u in ("VIRTUAL", "VIRTUAL_ATTENDED") else "NOT_ATTENDED")
+            is_att = canon_st in ("PUBLIC", "VIRTUAL")
+            matrix_items.append({
+                "id": r_obj.student_id,
+                "student_id": r_obj.student_id,
+                "reg_no": r_obj.reg_no,
+                "name": r_obj.name,
+                "dept": r_obj.dept,
+                "year": r_obj.year,
+                "username": s_uname or "",
+                "participation_status": canon_st,
+                "status": canon_st,
+                "q1": r_obj.q1 if is_att and r_obj.q1 is not None else "—",
+                "q2": r_obj.q2 if is_att and r_obj.q2 is not None else "—",
+                "q3": r_obj.q3 if is_att and r_obj.q3 is not None else "—",
+                "q4": r_obj.q4 if is_att and r_obj.q4 is not None else "—",
+                "finish_time": r_obj.finish_time,
+                "q1_observed_seconds": r_obj.q1_observed_seconds,
+                "q2_observed_seconds": r_obj.q2_observed_seconds,
+                "q3_observed_seconds": r_obj.q3_observed_seconds,
+                "q4_observed_seconds": r_obj.q4_observed_seconds,
+                "total_solved": r_obj.total_contest_solved if is_att and r_obj.total_contest_solved is not None else "—",
+                "total_contest_solved": r_obj.total_contest_solved if is_att and r_obj.total_contest_solved is not None else "—",
+                "score": r_obj.contest_score if is_att and r_obj.contest_score is not None else 0,
+                "rank": r_obj.contest_rank if r_obj.contest_rank is not None else "—",
+                "contest_rank": r_obj.contest_rank if r_obj.contest_rank is not None else "—",
+                "rating": round(float(r_obj.contest_rating), 1) if r_obj.contest_rating else "Unrated",
+                "contest_rating": round(float(r_obj.contest_rating), 1) if r_obj.contest_rating else "Unrated",
+                "contest_global_rank": "Unrated",
+                "global_rank": "Unrated",
+                "source_status": "AUTHENTIC_VERIFIED" if is_att or canon_st == "NOT_ATTENDED" else "UNVERIFIED",
+                "fetch_status": "LeetCode GraphQL",
+            })
+
+        metrics_sql = {
+            "totalStudents": total_wpr_in_sess,
+            "totalCount": total_wpr_in_sess,
+            "officialAttended": sql_telem["publicCount"],
+            "actual": sql_telem["publicCount"],
+            "public": sql_telem["publicCount"],
+            "virtualAttended": sql_telem["virtualCount"],
+            "virtual": sql_telem["virtualCount"],
+            "notAttended": max(0, total_wpr_in_sess - sql_telem["publicCount"] - sql_telem["virtualCount"]),
+            "participationPercentage": round(((sql_telem["publicCount"] + sql_telem["virtualCount"]) / max(1, total_wpr_in_sess)) * 100, 2),
+            "questionProgress": {
+                "q1": sql_telem["q1"],
+                "q2": sql_telem["q2"],
+                "q3": sql_telem["q3"],
+                "q4": sql_telem["q4"],
+                "totalSolved": sql_telem["totalSolved"],
+                "avgSolved": sql_telem["avgSolved"],
+            },
+            "topPerformers": sql_telem["topLeaderboard"][:3],
+        }
+        return {
+            "items": matrix_items,
+            "total": filtered_total,
+            "page": page,
+            "limit": limit,
+            "metrics": metrics_sql,
+            "departmentStats": dept_stats_sql,
+            "yearStats": year_stats_sql,
+            "scopedDepartmentStats": dept_stats_sql,
+            "scopedYearStats": year_stats_sql,
+            "statusCounts": {
+                "PUBLIC": sql_telem["publicCount"],
+                "VIRTUAL": sql_telem["virtualCount"],
+                "NOT_ATTENDED": max(0, total_wpr_in_sess - sql_telem["publicCount"] - sql_telem["virtualCount"]),
+            },
+            "dataQualityIssues": [],
+            "sqlFastPath": True,
+        }
+
     canonical_data = build_canonical_contest_dataset(
         session_id=session_id, db=db, current_user=current_user,
         dept=final_dept, year=final_year, attendance=final_attendance

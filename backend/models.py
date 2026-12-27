@@ -310,8 +310,11 @@ class WeeklyPublicResult(Base):
     __table_args__ = (
         UniqueConstraint("session_id", "student_id", name="uq_weekly_public_results_session_student"),
         Index("ix_weekly_public_results_session_student", "session_id", "student_id"),
+        Index("ix_weekly_public_results_session_reg", "session_id", "reg_no"),
         Index("ix_weekly_public_results_session_dept_year", "session_id", "dept", "year"),
         Index("ix_weekly_public_results_participation", "session_id", "participation_status"),
+        Index("ix_weekly_public_results_solved_rank", "session_id", "total_contest_solved", "contest_rank"),
+        Index("ix_weekly_public_results_questions", "session_id", "q1", "q2", "q3", "q4"),
         CheckConstraint("total_contest_solved >= 0 AND total_contest_solved <= 4", name="check_total_contest_solved_range"),
     )
 

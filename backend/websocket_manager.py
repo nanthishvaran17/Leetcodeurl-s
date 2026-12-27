@@ -368,17 +368,23 @@ class ConnectionManager:
         self.unsubscribe_all(websocket)
 
     async def _flush_loop(self):
-        """Background loop that flushes queued messages in batches."""
+        """Background loop that flushes queued messages in bounded frames (safe for 10k-1M+ student surges)."""
+        MAX_QUEUE_BACKLOG = 5000
+        FRAME_BATCH_LIMIT = 100
         while True:
             await asyncio.sleep(self._batch_interval)
             if not self.active_connections:
+                if len(self._message_queue) > MAX_QUEUE_BACKLOG:
+                    del self._message_queue[:-MAX_QUEUE_BACKLOG]
                 continue
             if not self._message_queue:
                 continue
                 
-            # Take all currently queued messages
-            batch = self._message_queue[:]
-            self._message_queue.clear()
+            # Bound frame payload size to <= 100 events so TVs never freeze on large sweeps
+            if len(self._message_queue) > MAX_QUEUE_BACKLOG:
+                del self._message_queue[:-MAX_QUEUE_BACKLOG]
+            batch = self._message_queue[:FRAME_BATCH_LIMIT]
+            del self._message_queue[:FRAME_BATCH_LIMIT]
             
             if batch:
                 await self.broadcast({"type": "BATCH_UPDATES", "events": batch})
