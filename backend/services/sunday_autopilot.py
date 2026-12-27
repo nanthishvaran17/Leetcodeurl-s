@@ -1306,6 +1306,16 @@ class SundayAutopilotCoordinator:
             res = await asyncio.to_thread(weekly_contest_autopilot.phase_3_live_monitoring_cycle, session_id, None)
         else:
             res = weekly_contest_autopilot.phase_3_live_monitoring_cycle(session_id, db)
+        # Main-loop self-healing watchdog: ensure continuous 20s live engine is running during Sunday live window
+        target_sid = (res or {}).get("session_id") or session_id
+        if target_sid:
+            try:
+                from backend.services.weekly_session_manager import sunday_live_engine
+                if not sunday_live_engine.is_running and not sunday_live_engine.is_paused:
+                    asyncio.create_task(sunday_live_engine.run_live_sync_cycle(int(target_sid), SessionLocal))
+                    logger.info(f"[AUTOPILOT_WATCHDOG] Auto-started sunday_live_engine on main loop for session {target_sid}")
+            except Exception as _watch_err:
+                logger.warning(f"[AUTOPILOT_WATCHDOG] Note spawning live engine: {_watch_err}")
         try:
             from backend.websocket_manager import connection_manager
             await connection_manager.broadcast({

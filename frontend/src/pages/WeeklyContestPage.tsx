@@ -1157,8 +1157,14 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       }, 20000);
     }
 
+    const handleReconnectRefresh = () => {
+      if (isMounted) pollTelemetry();
+    };
+    window.addEventListener('online', handleReconnectRefresh);
+
     return () => {
       isMounted = false;
+      window.removeEventListener('online', handleReconnectRefresh);
       if (interval) clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

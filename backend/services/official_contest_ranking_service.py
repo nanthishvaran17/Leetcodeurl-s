@@ -15,6 +15,10 @@ from backend.services.canonical_contest_engine import invalidate_canonical_cache
 from backend.cache import cache
 from backend.logger import logger
 
+# In-memory cache of official LeetCode contest metadata & 4 question slugs per contest_slug
+# Format: { contest_slug: (cached_at_ts, start_ts, end_ts, q_slugs, q_keys) }
+_LIVE_CONTEST_META_CACHE: Dict[str, Tuple[float, int, int, List[str], List[str]]] = {}
+
 def resolve_contest_slug(session: WeeklySession) -> str:
     """
     Resolves the official LeetCode slug for any Weekly or Biweekly contest.
@@ -436,26 +440,41 @@ class OfficialContestRankingService:
         q_slugs: List[str] = []
         q_keys: List[str] = []
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            try:
-                c_resp = await client.post(
-                    "https://leetcode.com/graphql",
-                    json={"query": contest_query, "variables": {"titleSlug": contest_slug}},
-                    headers=headers
-                )
-                if c_resp.status_code == 200:
-                    c_data = (c_resp.json().get("data") or {}).get("contest") or {}
-                    contest_start_ts = int(c_data.get("startTime") or 0)
-                    duration = int(c_data.get("duration") or 5400)
-                    contest_end_ts = contest_start_ts + duration
-                    for q in c_data.get("questions") or []:
-                        q_slug = (q.get("titleSlug") or "").strip().lower()
-                        if q_slug:
-                            q_slugs.append(q_slug)
-                            q_keys.append(str(q.get("questionId") or q_slug))
-                    logger.info(f"[GRAPHQL_SCAN] Contest {contest_slug} metadata: Start={contest_start_ts}, End={contest_end_ts}, Questions={q_slugs}")
-            except Exception as e:
-                logger.warning(f"[GRAPHQL_SCAN] Metadata query failed for {contest_slug}: {e}")
+        cached_meta = _LIVE_CONTEST_META_CACHE.get(contest_slug)
+        if cached_meta and (time.time() - cached_meta[0]) < 3600 and cached_meta[3]:
+            _, contest_start_ts, contest_end_ts, q_slugs, q_keys = cached_meta
+            q_slugs = list(q_slugs)
+            q_keys = list(q_keys)
+        else:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                for meta_attempt in range(3):
+                    try:
+                        c_resp = await client.post(
+                            "https://leetcode.com/graphql",
+                            json={"query": contest_query, "variables": {"titleSlug": contest_slug}},
+                            headers=headers
+                        )
+                        if c_resp.status_code == 200:
+                            c_data = (c_resp.json().get("data") or {}).get("contest") or {}
+                            contest_start_ts = int(c_data.get("startTime") or 0)
+                            duration = int(c_data.get("duration") or 5400)
+                            contest_end_ts = contest_start_ts + duration
+                            for q in c_data.get("questions") or []:
+                                q_slug = (q.get("titleSlug") or "").strip().lower()
+                                if q_slug:
+                                    q_slugs.append(q_slug)
+                                    q_keys.append(str(q.get("questionId") or q_slug))
+                            if q_slugs:
+                                _LIVE_CONTEST_META_CACHE[contest_slug] = (
+                                    time.time(), contest_start_ts, contest_end_ts, list(q_slugs), list(q_keys)
+                                )
+                                logger.info(f"[GRAPHQL_SCAN] Contest {contest_slug} metadata: Start={contest_start_ts}, End={contest_end_ts}, Questions={q_slugs}")
+                                break
+                        elif c_resp.status_code in (429, 403):
+                            await asyncio.sleep(1.0 + meta_attempt)
+                    except Exception as e:
+                        logger.warning(f"[GRAPHQL_SCAN] Metadata query attempt {meta_attempt + 1} failed for {contest_slug}: {e}")
+                        await asyncio.sleep(0.5)
 
         # Fallback to ContestProblemAccuracyEngine if GraphQL metadata was empty
         if not q_slugs:
@@ -545,11 +564,13 @@ class OfficialContestRankingService:
         sem = asyncio.Semaphore(concurrency)
         limits = httpx.Limits(max_connections=concurrency * 2, max_keepalive_connections=concurrency)
         matched_results: Dict[str, Any] = {}
+        throttled_students: List[Student] = []
 
         async with httpx.AsyncClient(headers=headers, limits=limits, timeout=12.0) as client:
-            async def scan_single_student(student: Student):
+            async def scan_single_student(student: Student, max_attempts: int = 3, record_throttle: bool = True):
                 uname = student.username.strip()
-                for attempt in range(2):
+                last_status = None
+                for attempt in range(max_attempts):
                     async with sem:
                         try:
                             resp = await client.post(
@@ -557,6 +578,7 @@ class OfficialContestRankingService:
                                 json={"query": student_query, "variables": {"username": uname}},
                                 timeout=10.0
                             )
+                            last_status = resp.status_code
                             if resp.status_code == 200:
                                 d = resp.json().get("data") or {}
                                 hist = d.get("userContestRankingHistory") or []
@@ -667,16 +689,29 @@ class OfficialContestRankingService:
                                     }
                                 return
                             elif resp.status_code in (429, 403):
-                                await asyncio.sleep(0.8)
+                                await asyncio.sleep(1.2 * (attempt + 1))
                         except Exception:
-                            await asyncio.sleep(0.3)
+                            await asyncio.sleep(0.4 * (attempt + 1))
+                if record_throttle and last_status in (429, 403, None):
+                    throttled_students.append(student)
 
-            # Run in batches of 30 to ensure steady non-blocking progress
-            batch_size = 30
+            # Pass 1: Bounded batch scanning with gentle pacing to avoid AWS IP 429 throttles
+            batch_size = 20
             for i in range(0, len(valid_students), batch_size):
                 chunk = valid_students[i:i + batch_size]
-                tasks = [scan_single_student(s) for s in chunk]
+                tasks = [scan_single_student(s, max_attempts=3, record_throttle=True) for s in chunk]
                 await asyncio.gather(*tasks)
+                if i + batch_size < len(valid_students):
+                    await asyncio.sleep(0.08)
+
+            # Pass 2: Cooldown recovery sweep for any transiently throttled/timed-out students
+            if throttled_students:
+                logger.info(f"[GRAPHQL_SCAN] Running Pass-2 cooldown recovery for {len(throttled_students)} students...")
+                await asyncio.sleep(2.0)
+                for i in range(0, len(throttled_students), 10):
+                    chunk = throttled_students[i:i + 10]
+                    await asyncio.gather(*[scan_single_student(s, max_attempts=2, record_throttle=False) for s in chunk])
+                    await asyncio.sleep(0.2)
 
         # Compute internal ranking for participants who don't have global rank yet
         participants = list(matched_results.values())

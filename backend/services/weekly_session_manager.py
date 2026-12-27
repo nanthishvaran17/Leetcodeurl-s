@@ -2179,11 +2179,11 @@ class SundayLiveContestEngine:
                     contest_slug = resolve_contest_slug(session)
                     logger.info(f"[SUNDAY_LIVE_ENGINE] Scanning official ranking API for {contest_slug}...")
 
-                    # Scan Official LeetCode Live Ranking API via 100% Cloudflare-Proof GraphQL
+                    # Scan Official LeetCode Live Ranking API via 100% Cloudflare-Proof GraphQL (bounded concurrency against 429s)
                     scanned_solvers = await OfficialContestRankingService.scan_via_graphql_contest_engine(
                         contest_slug=contest_slug,
                         db=db,
-                        concurrency=25
+                        concurrency=12
                     )
 
                     # Get existing public results for this session
@@ -2227,14 +2227,15 @@ class SundayLiveContestEngine:
                         old_q4 = wpr.q4 or 0
                         old_rank = wpr.contest_rank
 
-                        new_total = solver.get("total_solved", 0)
-                        new_q1 = solver.get("q1", 0)
-                        new_q2 = solver.get("q2", 0)
-                        new_q3 = solver.get("q3", 0)
-                        new_q4 = solver.get("q4", 0)
-                        new_rank = solver.get("rank")
-                        new_score = solver.get("score", 0)
-                        finish_time = solver.get("finish_time")
+                        # Monotonic preservation during live window: once a Q1..Q4 solve is verified, never regress to 0
+                        new_q1 = max(old_q1, int(solver.get("q1", 0) or 0))
+                        new_q2 = max(old_q2, int(solver.get("q2", 0) or 0))
+                        new_q3 = max(old_q3, int(solver.get("q3", 0) or 0))
+                        new_q4 = max(old_q4, int(solver.get("q4", 0) or 0))
+                        new_total = max(old_total, new_q1 + new_q2 + new_q3 + new_q4)
+                        new_rank = solver.get("rank") or old_rank
+                        new_score = max(int(wpr.contest_score or 0), (new_q1 * 3) + (new_q2 * 4) + (new_q3 * 5) + (new_q4 * 6))
+                        finish_time = solver.get("finish_time") or wpr.finish_time
 
                         has_change = (
                             is_new or

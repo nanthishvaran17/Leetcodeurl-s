@@ -170,6 +170,22 @@ def test_live_tv_auditorium_end_to_end_auto_start_and_sync(monkeypatch):
             assert telem["questionProgress"]["q2"] == 1
             assert telem["questionProgress"]["totalSolved"] == 2
             assert len(telem["liveEvents"]) >= 2
+
+            # Monotonic guard check: if a subsequent sweep returns 0/incomplete, Q1+Q2 MUST NEVER regress to 0
+            async def fake_partial_drop_scan(contest_slug, db, concurrency=12, **kwargs):
+                return {
+                    "732224CC001": {
+                        "total_solved": 0, "q1": 0, "q2": 0, "q3": 0, "q4": 0, "rank": None, "score": 0,
+                    }
+                }
+
+            with patch("backend.services.official_contest_ranking_service.OfficialContestRankingService.scan_via_graphql_contest_engine", side_effect=fake_partial_drop_scan), \
+                 patch("backend.services.weekly_session_manager.asyncio.sleep", side_effect=stop_after_first_sweep), \
+                 patch.object(manager, "broadcast", side_effect=capture_broadcast):
+                await SundayLiveContestEngine.run_live_sync_cycle(sunday_live_engine, 45, TestingSessionLocal)
+
+            wpr = db2.query(WeeklyPublicResult).filter_by(session_id=45, reg_no="732224CC001").first()
+            assert wpr.q1 == 1 and wpr.q2 == 1 and wpr.total_contest_solved == 2
         finally:
             sunday_live_engine.is_running = False
             manager._message_queue.clear()
